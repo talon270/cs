@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+__THEMEHEAD__
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>__LANG__ Drill</title>
 <style>
@@ -11,8 +12,11 @@
    · layout     sticky nav left, one white slab right; stacks under 860px
    · lessons    IN / OUT cells, check-yourself questions, warning boxes
    · session    question, answer, feedback; shared by round quizzes and review
-   Cream only, by choice: designs.md records that the dark version of this
-   look was seen and turned down. Fonts: ten WOFF subsets embedded below as
+   Themes: cream is the light look for every course. A course with a dark
+   palette (the C drill: Monolith, drill/palette-c-dark.css, picked
+   2026-12-11) also gets the dark tokens, the head script and a Light / Dark /
+   System switch (System is the default); a course without one gets none of
+   the three. Plan: PLAN-c-drill-dark.md. Fonts: ten WOFF subsets embedded below as
    data: URIs (build/gen_fonts.py), so the page looks the same on any machine
    and never asks the network.
    ========================================================================== */
@@ -75,6 +79,11 @@ nav { position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); display
 .foot .links { display: flex; flex-wrap: wrap; gap: 6px 14px }
 .foot button { all: unset; cursor: pointer; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; color: var(--ink); font-weight: 600 }
 .foot button:focus-visible { outline: 3px solid var(--accent) }
+/* Theme: three buttons in one row, the current one filled, as a plate's picked option is. */
+.foot .theme { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px }
+.foot .theme button { min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center; border: 2px solid var(--line); background: var(--surface);
+  font: 700 12px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; text-decoration: none; color: var(--ink) }
+.foot .theme button[aria-pressed="true"] { background: var(--ink); color: var(--bg) }
 
 main:focus { outline: none }
 main { container: main / inline-size; min-width: 0; background: var(--surface); border: var(--bw) solid var(--line); box-shadow: 8px 8px 0 var(--shadow); padding: clamp(18px, 3.5vw, 36px) }
@@ -145,6 +154,9 @@ kbd { font: 700 11px/1 var(--mono); border: 2px solid currentColor; padding: 2px
 .opt.wrong { background: var(--accent); color: var(--accent-ink) }
 .opt.wrong .k::after { content: " ✗" }
 .opt.right code, .opt.wrong code { background: transparent; color: inherit; border-color: currentColor }
+/* Code in a table's dark head row: the head's colours, framed, as on an answer above.
+   With the code cell's own pale ground it read 1.1:1 (PLAN-c-drill-dark.md B3). */
+th code { background: transparent; color: inherit; border-color: currentColor }
 .opt[disabled] { pointer-events: none }
 .opt pre { margin: 0; padding: 6px 10px; border-width: 2px; background: var(--surface-2); color: var(--ink) }
 .opt pre::before { content: none }
@@ -256,8 +268,12 @@ details.check > :not(summary) { margin: 0; padding: 0 14px 12px 46px }
 :root { --rs-on: #d42a1f; --rs-off: #6b2b22; --lamp-on: #ffc933; --lamp-pane: #fff1b0; --lamp-off: #3d3631; --lamp-pane-off: #2a2420;
   --ray: #c98500; --stone: #cfc8b8; --wood: #e6d3a6; --field: #edf0df; --lid: #c49a5a; --tile: rgba(17, 17, 17, .07);
   --belt: #2f2f2f; --chevron: #f2b705;
+  /* A sign's board and lettering. Light: ink and paper, as before. A dark palette sets its own:
+     a pale board would put the yellow format text at 1.33:1 (PLAN-c-drill-dark.md A1). */
+  --sign: var(--ink); --sign-ink: var(--bg);
   /* Colour changes: 215 ms on a damped spring, no overshoot. Moves use --spring. */
   --quick: 215ms linear(0, .039, .129, .239, .352, .459, .555, .639, .709, .768, .816, .855, .886, .911, .931, .946, .958, .968, .975, .981, .985, .989, .992, .994, 1) }
+__THEMECSS__
 .plate { margin: 16px 0; background: var(--surface); border: var(--bw) solid var(--line); box-shadow: var(--sh); min-width: 0 }
 .plate > figcaption { padding: 10px 14px; border-bottom: 2px solid var(--line); font-size: 15px; text-wrap: pretty }
 .plate > figcaption b { font-weight: 800 }
@@ -380,9 +396,9 @@ pre.trace .ln.now { background: var(--accent-soft); border-left-color: var(--acc
 .plate .belt rect { fill: var(--belt) }
 .plate .belt polyline { fill: none; stroke: var(--chevron); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
 .plate .comb rect { fill: var(--stone); stroke: var(--ink); stroke-width: 2.5 }
-.plate .sign .board { fill: var(--ink); stroke: var(--ink); stroke-width: 2.5; transition: stroke var(--quick), stroke-width var(--quick) }
+.plate .sign .board { fill: var(--sign); stroke: var(--ink); stroke-width: 2.5; transition: stroke var(--quick), stroke-width var(--quick) }
 .plate .sign.new .board { stroke: var(--accent); stroke-width: 5 }
-.plate .sign text { fill: var(--bg) }
+.plate .sign text { fill: var(--sign-ink) }
 .plate .sign text.fmt { fill: var(--lamp-on) }
 .plate .sign text.shown { font-size: 22px; font-weight: 800 }
 .plate text.digit { font-size: 18px; font-weight: 800 }
@@ -460,6 +476,7 @@ pre.trace .ln.now { background: var(--accent-soft); border-left-color: var(--acc
       <div class="navgroup"><h4>Every day</h4><div class="navlist" id="nav-day"></div></div>
       <div class="navgroup"><h4>Learn → quiz rounds</h4><div class="navlist" id="nav-rounds"></div></div>
       <div class="foot">
+__THEMEUI__
         <span>Progress saves in this browser only.</span>
         <div class="links">
           <button id="backupBtn" type="button">Back up</button>
@@ -586,6 +603,31 @@ pre.trace .ln.now { background: var(--accent-soft); border-left-color: var(--acc
     }
     return migrate(parsed);
   }
+  /* ---- theme: Light, Dark or System (PLAN-c-drill-dark.md) ------------
+     The choice is state.theme. Missing or unknown reads as System, so a schema-1
+     state needs no migration. The <head> script applies a saved choice before the
+     first paint; this applies it after a click, a restore, an undo or a reset. */
+  const THEMES = ["system", "light", "dark"];
+  function themeOf(s) { return THEMES.includes(s && s.theme) ? s.theme : "system"; }
+  function applyTheme() {
+    const t = themeOf(state);
+    if (t === "system") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = t;
+    document.querySelectorAll("[data-theme-pick]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.themePick === t)));
+  }
+  // A restore, an undo or a reset swaps the whole state. A theme is a preference, not
+  // progress: the new state keeps the current one unless it carries its own.
+  function replaceState(next) {
+    const t = themeOf(state);
+    state = next;
+    if (!THEMES.includes(state.theme) && t !== "system") state.theme = t;
+    applyTheme();
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-theme-pick]");
+    if (!b) return;
+    state.theme = b.dataset.themePick; save(); applyTheme();
+  });
   function save() {
     if (readOnly || !storageOK) return;
     try { localStorage.setItem(KEY, JSON.stringify(state)); }
@@ -991,7 +1033,7 @@ pre.trace .ln.now { background: var(--accent-soft); border-left-color: var(--acc
       let prev = null;
       try { prev = JSON.parse(localStorage.getItem(KEY + ".before-" + label)); } catch (e) {}
       if (!prev) { d.firstChild.textContent = "The copy could not be read, so nothing was undone."; return; }
-      state = migrate(prev); save(); d.remove(); go(current);
+      replaceState(migrate(prev)); save(); d.remove(); go(current);
     };
   }
   function restoreFrom(text) {
@@ -1002,7 +1044,7 @@ pre.trace .ln.now { background: var(--accent-soft); border-left-color: var(--acc
     if (typeof s.v === "number" && s.v > SCHEMA_VERSION) { banner(`<b>Restore refused.</b> The backup is schema ${s.v}; this file reads ${SCHEMA_VERSION}. Nothing was changed.`, { dismiss: true }); return; }
     if (readOnly || !storageOK) { banner("<b>Restore refused.</b> This page is not saving, so a restore would be lost on reload.", { dismiss: true }); return; }
     snapshot("restore");
-    state = migrate(s); save();
+    replaceState(migrate(s)); save();
     go(current);
     offerUndo("restore", `<b>Restored</b> ${Object.keys(state.cards).length} cards. The state before it was kept.`);
   }
@@ -1026,11 +1068,12 @@ pre.trace .ln.now { background: var(--accent-soft); border-left-color: var(--acc
     dlg.close();
     if (readOnly || !storageOK) { banner("<b>Reset refused.</b> This page is not saving.", { dismiss: true }); return; }
     snapshot("reset");
-    state = blank(); save(); go("today");
+    replaceState(blank()); save(); go("today");
     offerUndo("reset", "<b>Progress reset.</b> The state before it was kept.");
   };
 
   window.Drill.version = SCHEMA_VERSION;
+  applyTheme();
   const [startId, startTab] = (location.hash || "").slice(1).split("/");
   go(startId || "today", startTab);
 })();

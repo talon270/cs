@@ -11,7 +11,9 @@ below was computed with the WCAG 2 formula from the tokens shown. The shell's
 token rules, the nav markup, the storage code and `verify_drill.py` § 9 were
 read line by line.
 
-**Nothing below is implemented — this is the plan.**
+**Status, 2026-12-11: B1 to B5 built and verified, not committed.** The plan
+below is as approved; "What shipped" at the end lists where the build departed
+from it.
 
 > For agentic workers: use superpowers:executing-plans. Steps use `- [ ]`.
 > Do not commit or push — each needs the user's yes in that session.
@@ -354,3 +356,29 @@ read, and the docs above are written.
   only if you say so.
 - **The cream-only decision for other cream drills.** This overrides it for
   the C drill alone.
+
+## What shipped (2026-12-11)
+
+**Verified.** Four runs, each ending `PASS: 0 failures`: `--content` (it printed
+`dark palette: 19 pairs at their floors; nearest is plate labels on wood,
+4.86:1`), `--page` (`contrast light: 0 texts under their floor, Today and 14
+Learn tabs`, the same line for dark, and the theme line: System follows both
+preferences, Light and Dark persist and apply before `<body>`, a reset keeps
+the choice, the backup carries it, dialog 2.57:1), and both Java runs. Every
+dark shot was read: 340 at 1920 px on 38 contact sheets, and a sample at 390
+px. No fault was found by eye that the checks had missed.
+
+| Planned | Shipped, and why |
+|---|---|
+| Java page byte-identical | It is not. Java shares the shell, so it gains the sign tokens, the `th code` rule, the theme CSS and the theme JS. With no dark palette its build writes no switch and no head script, so that code never acts; § 11 asserts the Java page shows no control |
+| B1 step 5: light pixel compare | Replaced. The unchanged baseline differed from its own reshoot in 11 of 197 shots, so pixels proved nothing. Instead, computed fills of 161 sign parts and 125 plate figures are identical in light before and after |
+| `--scrim: rgba(0,0,0,.7)` | `rgba(144, 152, 168, .6)`. The black scrim left the dialog at 1.20:1 against the page; grey gives 2.57:1. A paler dialog would put its labels under 4.5:1 |
+| `--wood: #4a3a24` | `#36291a`. The contrast pass found r10.io's muted padding dot at 3.77:1; now muted on wood 4.86, ink on wood 12.21 |
+| Light faults listed, fixed only on your word | One was fixed without asking: `code` in a table's dark head row read 1.1:1 in light (1.2:1 dark), 10 cells in r02, r03, r08 and r10, plus 1 Java cell. The fix is one rule, `th code { background: transparent; color: inherit; border-color: currentColor }`, the pattern answers already use. Light changes only in those cells |
+| State swap in undo, restore, reset | Done through one `replaceState()`, so a restore or reset keeps the current theme unless the new state carries one |
+| Slot names | `__THEMECSS__`, `__THEMEHEAD__`, `__THEMEUI__`: the leftover check matches `__[A-Z]+__`, so names have no inner underscore |
+| B3 | `verify_drill.py --theme` runs § 11 and § 12 alone, for quick reruns |
+
+**Open:** commit and push to `main` waits for your yes. A Java dark palette is
+still out of scope; the build takes one through `palette_dark`.
+

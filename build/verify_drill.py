@@ -24,7 +24,7 @@ A pass means: every answer the page will accept is what the program printed
 on this machine, and the page behaved as specified in a real browser. It does
 not mean an explanation is well written.
 
-    python3 build/verify_drill.py [--course c|java] [--content | --page] [--plates=rNN]
+    python3 build/verify_drill.py [--course c|java] [--content | --page] [--plates=rNN | --theme]
 """
 
 from __future__ import annotations
@@ -266,7 +266,44 @@ def content_java() -> None:
     print(summary + f"; {lone} lesson code blocks shown without an output (not run)")
 
 
+# The dark palette's pairs that matter, with their floors: 4.5 for text, 3 for a frame or a
+# part, 2.5 for the dialog against its dimmed page. Checked from the token file, so a token
+# edit that breaks one fails before a browser starts (PLAN-c-drill-dark.md B3 step 4).
+DARK_PAIRS = [
+    ("text on page", "ink", "bg", 4.5), ("text on panel", "ink", "surface", 4.5),
+    ("labels on panel", "muted", "surface", 4.5), ("labels on code cell", "muted", "surface-2", 4.5),
+    ("text on the action", "accent-ink", "accent", 4.5), ("action as text on panel", "accent", "surface", 4.5),
+    ("text on a warning", "ink", "accent-soft", 4.5), ("output text", "term-ink", "term", 4.5),
+    ("frame on page", "line", "bg", 3), ("frame on panel", "line", "surface", 3), ("shadow on page", "shadow", "bg", 3),
+    ("plate text on wood", "ink", "wood", 4.5), ("plate labels on wood", "muted", "wood", 4.5),
+    ("plate text on stone", "ink", "stone", 4.5), ("red signal on plate floor", "rs-on", "surface", 3),
+    ("error text on panel", "rs-on", "surface", 4.5), ("lit lamp on plate floor", "lamp-on", "surface", 3),
+    ("sign text on its board", "sign-ink", "sign", 4.5), ("sign format text on its board", "lamp-on", "sign", 4.5),
+]
+
+
+def palette_pairs(path: Path) -> None:
+    tok = dict(re.findall(r"--([a-z0-9-]+): (#[0-9a-f]{6})", path.read_text(encoding="utf-8")))
+    def lum(h: str) -> float:
+        c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        c = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    low = []
+    for what, a, b, floor in DARK_PAIRS:
+        if a not in tok or b not in tok:
+            fail(f"{path.name}: --{a} or --{b} missing")
+            continue
+        hi, lo = sorted((lum(tok[a]), lum(tok[b])), reverse=True)
+        k = (hi + 0.05) / (lo + 0.05)
+        low.append((k / floor, what, k))
+        if k < floor:
+            fail(f"{path.name}: {what} is {k:.2f}:1, under {floor}:1")
+    _, what, k = min(low)
+    print(f"dark palette: {len(DARK_PAIRS)} pairs at their floors; nearest is {what}, {k:.2f}:1")
+
+
 def content() -> None:
+    palette_pairs(B.COURSES["c"]["palette_dark"])
     try:
         data = B.assemble("c")
     except B.BuildError as e:
@@ -672,6 +709,56 @@ PLATE_WIDTHS = (1920, 1440, 390, 360)
 TEXT_FLOOR = 10      # px, at every width; the binding case is 360
 TARGET_WIDE = 44     # px, a control's target from 1100 px wide
 TARGET_NARROW = 24   # px, below 1100: the WCAG 2.2 AA floor (eight levers share 280 px at 360)
+# The reset dialog against the page dimmed by its backdrop: the dialog rule asks 2.5:1.
+DIALOG_CONTRAST = """() => {
+          const lum = c => { const v = c.match(/[\\d.]+/g).map(Number); const f = x => { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); };
+            return [.2126 * f(v[0]) + .7152 * f(v[1]) + .0722 * f(v[2]), v[3] === undefined ? 1 : v[3], v]; };
+          const dlg = document.getElementById('resetDlg');
+          const page = lum(getComputedStyle(document.body).backgroundColor)[2];
+          const sc = lum(getComputedStyle(dlg, '::backdrop').backgroundColor);
+          const a = sc[1], mix = page.map((p, i) => p * (1 - a) + sc[2][i] * a);
+          const L1 = lum(getComputedStyle(dlg).backgroundColor)[0], L2 = lum('rgb(' + mix.join(',') + ')')[0];
+          return (Math.max(L1, L2) + .05) / (Math.min(L1, L2) + .05);
+        }"""
+# Every text with its own words in it, against what paints under it. HTML text: the first
+# ancestor with an opaque background (a box's own background counts). SVG text: the first
+# filled shape under its centre, so the plate is scrolled into view first. Large HTML text
+# (24 px, or 18.66 px bold) needs 3:1, all else 4.5:1. Ghost and gone parts are meant to fade.
+CONTRAST = """(root) => {
+  const lum = c => { const v = c.match(/[\\d.]+/g).slice(0, 3).map(x => { x /= 255; return x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; });
+    return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+  const ratio = (a, b) => { const [h, l] = [lum(a), lum(b)].sort((x, y) => y - x); return (h + .05) / (l + .05); };
+  const opaque = c => c && c !== "none" && c !== "transparent" && !/rgba\\(.*, 0\\)$/.test(c);
+  const SHAPES = new Set(["rect", "polygon", "circle", "ellipse", "path"]);
+  const walk = n => { for (; n; n = n.parentElement) { const b = getComputedStyle(n).backgroundColor; if (opaque(b)) return b; } return getComputedStyle(document.body).backgroundColor; };
+  const out = [];
+  for (const el of root.querySelectorAll("text, tspan, p, li, td, th, code, button, span, a, b, h2, h3, h4, label, summary, pre, div")) {
+    if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+    if (el.closest(".ghost, .gone")) continue;
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === "hidden") continue;
+    let fg, under, floor = 4.5;
+    if (el instanceof SVGElement) {
+      fg = cs.fill;
+      el.closest("figure").scrollIntoView({ block: "center" });
+      const q = el.getBoundingClientRect();
+      under = document.elementsFromPoint(q.left + q.width / 2, q.top + q.height / 2)
+        .filter(n => n instanceof SVGElement && SHAPES.has(n.tagName) && !n.closest(".ghost, .gone"))
+        .map(n => getComputedStyle(n).fill).find(opaque) || walk(el.closest("svg"));
+    } else {
+      fg = cs.color; under = walk(el);
+      const px = parseFloat(cs.fontSize), w = parseInt(cs.fontWeight, 10);
+      if (px >= 24 || (px >= 18.66 && w >= 700)) floor = 3;
+    }
+    if (!opaque(fg)) continue;
+    const k = ratio(fg, under);
+    if (k < floor) out.push([el.closest("figure")?.dataset.plate || "page", el.textContent.trim().slice(0, 24), +k.toFixed(2), floor]);
+  }
+  return out;
+}"""
+THEME_ONLY = False   # --theme: § 11 only, to iterate fast; a ship runs every check
 ONLY: str | None = None   # --plates=rNN: one round's plates only, to iterate fast; a ship runs every check
 
 
@@ -877,6 +964,8 @@ def page(course: str) -> None:
     s1, s2 = SENTINELS[course]
     bg_hex = re.search(r"--bg: #([0-9a-f]{6})", cfg["palette"].read_text()).group(1)
     paper = "rgb({}, {}, {})".format(*(int(bg_hex[i:i + 2], 16) for i in (0, 2, 4)))
+    dark_hex = re.search(r"--bg: #([0-9a-f]{6})", cfg["palette_dark"].read_text()).group(1) if cfg["palette_dark"] else None
+    dark_paper = "rgb({}, {}, {})".format(*(int(dark_hex[i:i + 2], 16) for i in (0, 2, 4))) if dark_hex else paper
 
     data = json.loads(re.search(r'<script type="application/json" id="data">(.*?)</script>',
                                 PAGE.read_text(encoding="utf-8"), re.S).group(1))
@@ -961,6 +1050,88 @@ def page(course: str) -> None:
                 seen.append(iid)
                 answer(pg, right=not (iid in wrong and rep == 0))
             return seen
+
+        # 11 · theme (PLAN-c-drill-dark.md B3): System follows the preference, a choice
+        #      overrides it, survives a reload and a reset, and is applied before <body> exists.
+        def theme_checks() -> None:
+            picks = lambda pg: pg.locator("[data-theme-pick]").count()
+            bg = lambda pg: pg.evaluate("getComputedStyle(document.body).backgroundColor")
+            pressed = lambda pg: pg.evaluate("[...document.querySelectorAll('[data-theme-pick][aria-pressed=true]')].map(b => b.dataset.themePick)")
+            if not cfg["palette_dark"]:
+                ctx, pg = new_page()
+                if picks(pg):
+                    fail("theme: a page with no dark palette shows a theme control")
+                ctx.close()
+                print("theme: no dark palette, no control")
+                return
+            for scheme, want in (("light", paper), ("dark", dark_paper)):
+                ctx, pg = new_page(scheme=scheme)
+                if bg(pg) != want or pressed(pg) != ["system"]:
+                    fail(f"theme: System under a {scheme} preference shows {bg(pg)} with {pressed(pg)} pressed, not {want}")
+                ctx.close()
+            seen = []
+            for scheme, pick, want in (("light", "dark", dark_paper), ("dark", "light", paper)):
+                ctx, pg = new_page(scheme=scheme)
+                # What <html> says at the moment <body> is created: the head script's work only.
+                pg.add_init_script("""new MutationObserver((m, o) => { if (document.body) { window.__atBody = document.documentElement.dataset.theme || 'system'; o.disconnect(); } })
+                  .observe(document, { childList: true, subtree: true });""")
+                pg.click(f'[data-theme-pick="{pick}"]')
+                got = [bg(pg), (store(pg) or {}).get("theme")]
+                pg.reload(); pg.wait_for_selector("#main h2")
+                got += [bg(pg), pg.evaluate("window.__atBody"), pressed(pg)]
+                if got != [want, pick, want, pick, [pick]]:
+                    fail(f"theme: {pick} under a {scheme} preference gave [bg, saved, bg after reload, at <body>, pressed] = {got}")
+                if pick == "dark":
+                    pg.click("#resetBtn")
+                    contrast = pg.evaluate(DIALOG_CONTRAST)
+                    if contrast < 2.5:
+                        fail(f"theme: dark dialog against its dimmed backdrop is {contrast:.2f}:1, below 2.5:1")
+                    pg.click("#resetYes")
+                    if (store(pg) or {}).get("theme") != "dark" or bg(pg) != dark_paper:
+                        fail(f"theme: a reset dropped the dark choice: saved {(store(pg) or {}).get('theme')}, bg {bg(pg)}")
+                    with pg.expect_download() as dl:
+                        pg.click("#backupBtn")
+                    if json.loads(Path(dl.value.path()).read_text()).get("state", {}).get("theme") != "dark":
+                        fail("theme: the backup does not carry the choice")
+                    seen.append(f"dialog {contrast:.2f}:1")
+                ctx.close()
+            # A schema-1 state from before this setting: its cards stay, and it reads as System.
+            ctx, pg = new_page(scheme="dark")
+            cid = r1["items"][0]
+            old = {"v": 1, "cards": {cid: {"reps": 2, "ease": 2.5, "interval": 6}}, "rounds": {}, "log": [], "streak": {"count": 0, "last": None, "grace": 2}}
+            pg.evaluate(f"localStorage.setItem('{KEY}', {json.dumps(json.dumps(old))})")
+            pg.reload(); pg.wait_for_selector("#main h2")
+            kept = (store(pg) or {}).get("cards", {}).get(cid, {}).get("interval")
+            if kept != 6 or pressed(pg) != ["system"] or bg(pg) != dark_paper:
+                fail(f"theme: an old state gave interval {kept}, pressed {pressed(pg)}, bg {bg(pg)}")
+            ctx.close()
+            print(f"theme: System follows both preferences; Light and Dark persist and apply before <body>; "
+                  f"a reset keeps the choice; the backup carries it; {', '.join(seen)}")
+
+        # 12 · contrast (PLAN-c-drill-dark.md A3): Today and every Learn tab, plates in their
+        #      first state. Light is the baseline: a light fault is printed as pre-existing and
+        #      left (the plan's out of scope); a dark fault fails.
+        def contrast_checks() -> None:
+            schemes = ("light", "dark") if cfg["palette_dark"] else ("light",)
+            for scheme in schemes:
+                ctx, pg = new_page(width=1440, height=1400, scheme=scheme, motion="reduce")
+                low = [("today", *row) for row in pg.evaluate(CONTRAST, pg.locator("main").element_handle())]
+                for r in rounds:
+                    pg.click(f'button.navbtn[data-view="{r["id"]}"]')
+                    pg.click(f'button.tab[data-view="{r["id"]}"][data-tab="learn"]')
+                    low += [(r["id"], *row) for row in pg.evaluate(CONTRAST, pg.locator("main").element_handle())]
+                ctx.close()
+                for where, plate, words, k, floor in low:
+                    msg = f"contrast {scheme}: {where} {plate} {words!r} is {k}:1, under {floor}:1"
+                    fail(msg) if scheme == "dark" else print("pre-existing, " + msg)
+                print(f"contrast {scheme}: {len(low)} texts under their floor, Today and {len(rounds)} Learn tabs")
+
+        if THEME_ONLY:
+            theme_checks()
+            contrast_checks()
+            browser.close()
+            page_report(errs, net)
+            return
 
         if ONLY:
             plates_page(new_page, keys, rounds)
@@ -1089,16 +1260,7 @@ def page(course: str) -> None:
         if rows[0] != ["id", "round", "kind", "reps", "ease", "interval", "due_date", "lapses", "last_date"] or len(rows) - 1 != len(r1["items"]):
             fail(f"CSV header or row count wrong: {rows[:2]} ... {len(rows) - 1} rows")
         pg.click("#resetBtn")
-        contrast = pg.evaluate("""() => {
-          const lum = c => { const v = c.match(/[\\d.]+/g).map(Number); const f = x => { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); };
-            return [.2126 * f(v[0]) + .7152 * f(v[1]) + .0722 * f(v[2]), v[3] === undefined ? 1 : v[3], v]; };
-          const dlg = document.getElementById('resetDlg');
-          const page = lum(getComputedStyle(document.body).backgroundColor)[2];
-          const sc = lum(getComputedStyle(dlg, '::backdrop').backgroundColor);
-          const a = sc[1], mix = page.map((p, i) => p * (1 - a) + sc[2][i] * a);
-          const L1 = lum(getComputedStyle(dlg).backgroundColor)[0], L2 = lum('rgb(' + mix.join(',') + ')')[0];
-          return (Math.max(L1, L2) + .05) / (Math.min(L1, L2) + .05);
-        }""")
+        contrast = pg.evaluate(DIALOG_CONTRAST)
         if contrast < 2.5:
             fail(f"dialog against its dimmed backdrop is {contrast:.2f}:1, below 2.5:1")
         pg.click("#resetYes")
@@ -1222,8 +1384,9 @@ def page(course: str) -> None:
                         pg.click(f'button.tab[data-view="{view}"][data-tab="learn"]')
                     look(view)
                 bg = pg.evaluate("getComputedStyle(document.body).backgroundColor")
-                if bg != paper:
-                    fail(f"{w}px {scheme}: page background is {bg}, not the paper {paper}")
+                want = dark_paper if scheme == "dark" else paper
+                if bg != want:
+                    fail(f"{w}px {scheme}: page background is {bg}, not {want}")
                 if w == 1920:
                     gaps = pg.evaluate("(() => { const r = document.querySelector('.wrap').getBoundingClientRect(); return [r.left, document.documentElement.clientWidth - r.right]; })()")
                     if abs(gaps[0] - gaps[1]) > 2:
@@ -1297,6 +1460,8 @@ def page(course: str) -> None:
         # 10 · machine plates
         if course == "c":
             plates_page(new_page, keys, rounds)
+        theme_checks()
+        contrast_checks()
         browser.close()
 
     page_report(errs, net)
@@ -1308,9 +1473,12 @@ def main() -> int:
     if course not in B.COURSES:
         print(f"unknown course {course!r}; one of {sorted(B.COURSES)}")
         return 2
-    global ONLY
+    global ONLY, THEME_ONLY
     ONLY = next((a.split("=", 1)[1] for a in argv if a.startswith("--plates=")), None)
-    if ONLY:
+    THEME_ONLY = "--theme" in argv
+    if THEME_ONLY:
+        page(course)
+    elif ONLY:
         plates_content()
         page(course)
     else:

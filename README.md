@@ -97,6 +97,13 @@ six ideas a machine would explain worse keep their code cells alone. The machine
 language, the plate map and every departure from it are in
 `PLAN-c-drill-machines.md`.
 
+**Light, Dark or System, set at the foot of every page.** Light is the cream look;
+Dark is Monolith, a black page with grey-white text and periwinkle `#9FA8DA` taken
+from `life/Themes/monolith.txt`; System follows the device and is the default. The
+choice is saved with your cards, survives a reset and travels in a backup. The Java
+drill has no dark palette yet, so it shows no switch. `PLAN-c-drill-dark.md` has
+the plan and what shipped.
+
 **Every output answer was printed by two compilers, never typed.** The 151 output
 cards and 170 lesson cells are compiled and run under gcc 16.2.1 and clang 23.1.5,
 and again under gcc with AddressSanitizer and UndefinedBehaviorSanitizer, and both
@@ -115,6 +122,7 @@ xdg-open c-drill.html                          # learn, quiz, review
 TZ=Asia/Kolkata node build/drill/sched.test.js # the scheduler, as shipped
 python3 build/build_drill.py                   # -> c-drill.html
 python3 build/verify_drill.py                  # content under gcc + clang + sanitizers, then the browser
+python3 build/verify_drill.py --theme          # the Theme switch, and every text's contrast in both themes
 ```
 
 Building and verifying them:
@@ -222,6 +230,17 @@ but unset variable holds `0xFE` bytes — `-16843010` for an `int` — and shows
 Parameters, `static` locals and globals show from the first step. The first rule
 needed one fix: while a callee ran, `int a = next_ticket();` showed `a` as `32767`
 until the tracer counted a declaration as run only once its own frame moved on.
+
+**Dark is a second palette, never a filter.** An `invert()` filter would turn the
+plates' red signals cyan and their yellow lamps blue, so every colour in the dark
+look is a token of its own in `build/drill/palette-c-dark.css`, plates included.
+Each token pair is held to a floor, and `verify_drill.py` fails the build under it:
+19 pairs, the nearest being muted labels on wood at 4.86:1. Two plate faults
+surfaced only in dark and had to be fixed first: a sign's board, drawn in the ink
+colour, turned pale, and its yellow `%d` text read 1.33:1; and the wood behind
+a muted padding dot read 3.77:1. A pass over every text on every Learn tab, in both themes, now finds 0
+under its floor. It also found one fault older than dark: `code` in a table's dark
+head row read 1.1:1 in light too, in 10 cells.
 
 **`cuolingo` reads the study files and never writes them.** All `file://` pages
 in one Chromium profile share a single `localStorage` partition, so a stray

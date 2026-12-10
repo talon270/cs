@@ -50,10 +50,10 @@ import content_errors as E  # noqa: E402
 COURSES = {
     "c": dict(dir=HERE / "drill", out=CS / "c-drill.html", lang="C", banner="C DRILL",
               key="studyTools.cdrill.v1", slug="c-drill",
-              palette=(HERE / "drill" / "palette-c.css")),
+              palette=(HERE / "drill" / "palette-c.css"), palette_dark=(HERE / "drill" / "palette-c-dark.css")),
     "java": dict(dir=HERE / "drill-java", out=CS / "java-drill.html", lang="Java", banner="JAVA DRILL",
                  key="studyTools.jdrill.v1", slug="java-drill",
-                 palette=(HERE / "drill" / "palette-java.css")),
+                 palette=(HERE / "drill" / "palette-java.css"), palette_dark=None),
 }
 
 ID = re.compile(r"^r\d\d\.[a-z0-9-]+$")
@@ -416,13 +416,37 @@ def page_json(data: dict) -> str:
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 
+# Applies a saved Light or Dark before the first paint, so a dark choice never flashes cream.
+# System sets nothing: the CSS follows prefers-color-scheme on its own. Any failure is System.
+THEME_HEAD = ('<script>try{var t=JSON.parse(localStorage.getItem("__KEY__")).theme;'
+              'if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>')
+THEME_UI = """        <div class="theme" role="group" aria-label="Theme">
+          <button type="button" data-theme-pick="system" aria-pressed="true">System</button>
+          <button type="button" data-theme-pick="light" aria-pressed="false">Light</button>
+          <button type="button" data-theme-pick="dark" aria-pressed="false">Dark</button>
+        </div>"""
+
+
+def theme_css(cfg: dict) -> str:
+    """The dark palette twice: chosen (data-theme="dark"), and System under a dark preference.
+    A course with no dark palette gets nothing, so its page is the same as before dark existed."""
+    if not cfg.get("palette_dark"):
+        return ""
+    d = cfg["palette_dark"].read_text(encoding="utf-8").rstrip("\n")
+    return (f':root[data-theme="dark"] {{\n{d}\n}}\n'
+            f'@media (prefers-color-scheme: dark) {{ :root:not([data-theme="light"]) {{\n{d}\n}} }}')
+
+
 def page_html(course: str, embed_fonts: bool = True) -> tuple[str, dict]:
     """The finished page and its data. Without embed_fonts, the font rules are
     left out and not checked: gen_fonts.py reads the characters from that one."""
     cfg = COURSES[course]
     data = assemble(course)
     shell = (HERE / "drill" / "shell.html").read_text(encoding="utf-8")
-    for mark, value in (("__LANG__", cfg["lang"]), ("__BANNER__", cfg["banner"]), ("__KEY__", cfg["key"]),
+    dark = theme_css(cfg)
+    for mark, value in (("__THEMECSS__\n", dark + "\n" if dark else ""),
+                        ("__THEMEHEAD__\n", THEME_HEAD + "\n" if dark else ""),
+                        ("__THEMEUI__\n", THEME_UI + "\n" if dark else ""), ("__LANG__", cfg["lang"]), ("__BANNER__", cfg["banner"]), ("__KEY__", cfg["key"]),
                         ("__SLUG__", cfg["slug"]), ("__PALETTE__", cfg["palette"].read_text(encoding="utf-8").rstrip("\n")),
                         # The plate runtime is shared: inert on a page with no plates.
                         ("__MACHINES__", (HERE / "drill" / "machines.js").read_text(encoding="utf-8"))):

@@ -5,7 +5,8 @@ the overlap check cannot see is read by eye. A static plate once, a pick
 plate once per option, a frames plate at its first, middle and last step,
 under reduced motion so each state is final when it is shot.
 
-Usage:  python3 build/shoot_plates.py PAGE ROUND WIDTH OUTDIR
+Usage:  python3 build/shoot_plates.py PAGE ROUND WIDTH OUTDIR [light|dark]
+The last argument is the colour-scheme preference; the page follows it on System.
 """
 from __future__ import annotations
 
@@ -18,11 +19,12 @@ from playwright.sync_api import sync_playwright
 
 def main() -> int:
     page, rid, width, out = pathlib.Path(sys.argv[1]), sys.argv[2], int(sys.argv[3]), pathlib.Path(sys.argv[4])
+    scheme = sys.argv[5] if len(sys.argv) > 5 else "light"
     out.mkdir(parents=True, exist_ok=True)
     shots = 0
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
-        pg = browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce")
+        pg = browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce", color_scheme=scheme)
         pg.goto(page.resolve().as_uri())
         pg.wait_for_selector("#main h2")
         pg.click(f'button.navbtn[data-view="{rid}"]')
@@ -49,7 +51,7 @@ def main() -> int:
                 fig.screenshot(path=str(out / f"{pid}-{width}.png"))
                 shots += 1
         browser.close()
-    print(f"{shots} screenshots of {rid} at {width}px in {out}")
+    print(f"{shots} screenshots of {rid} at {width}px, {scheme}, in {out}")
     return 0
 
 
