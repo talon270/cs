@@ -549,6 +549,13 @@ kbd{font-family:var(--mono);font-size:10.5px;line-height:1.5;padding:0 5px;borde
       }
     } catch (e2) {}
   }
+  /* Another tab or page saved: adopt its copy, so this page's next save can't
+     write its stale state over the other's progress (bridge.html writes into
+     this key too). No repaint: what is on screen updates on the next reload. */
+  window.addEventListener("storage", function (e) {
+    if (e.key !== KEY || !e.newValue) return;
+    try { state = migrate(JSON.parse(e.newValue)); } catch (e2) {}
+  });
   var storageOK = true;
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); }

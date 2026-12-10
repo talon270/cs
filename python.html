@@ -4090,6 +4090,13 @@ print("simpler model is usually the correct professional answer.")</pre><button 
     } catch (e2) {}
   }
 
+  /* Another tab or page saved: adopt its copy, so this page's next save can't
+     write its stale state over the other's progress (bridge.html writes into
+     this key too). No repaint: what is on screen updates on the next reload. */
+  window.addEventListener("storage", function (e) {
+    if (e.key !== KEY || !e.newValue) return;
+    try { state = migrate(JSON.parse(e.newValue)); } catch (e2) {}
+  });
   var storageOK = true;
   function save() {
     try {

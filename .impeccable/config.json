@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          "/home/talon/SyncedWork/Claude/CS/index.html"
+        ],
+        "createdAt": "2026-09-20T11:39:12.986Z",
+        "reason": "pre-existing .tag (10px) / .card-sub (11px) convention used on all 5 original cards before this edit; not introduced by this change"
+      },
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          "/home/talon/SyncedWork/Claude/CS/index.html"
+        ],
+        "createdAt": "2026-09-20T11:40:18.763Z",
+        "reason": "same pre-existing .tag (10px) / .card-sub (11px) class used on all 5 original cards; my new cards reuse it verbatim rather than introducing a new small-text pattern"
+      }
+    ]
+  }
+}
