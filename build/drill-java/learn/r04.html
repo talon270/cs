@@ -1,0 +1,210 @@
+<div class="lesson-map"><b>What you need first:</b> round 3's conditions. This round repeats code: three loop statements, how to stop them early, loops inside loops, and the mistakes that make a loop run once too often, never, or forever.
+<ol><li>while</li><li>Ending on a sentinel</li><li>do-while</li><li>for</li><li>Which loop to use</li><li>Loop mistakes</li><li>Nested loops</li><li>break and continue</li><li>Worked examples: doubling, digits, GCD, primes</li></ol></div>
+
+<h3>1. while</h3>
+<pre class="code"><code>while (condition) {
+    body;
+}</code></pre>
+<p>Test the condition; if it is true, run the body and test again; stop when it is false. If it is false the first time, the body never runs. Each run of the body is an <b>iteration</b>.</p>
+<pre class="code"><code>int count = 0;
+while (count < 3) {
+    System.out.print(count + " ");
+    count++;
+}
+System.out.println(count);</code></pre>
+<pre class="out"><code>0 1 2 3</code></pre>
+<p>Trace it: count is 0, 1, 2 while the body runs; at 3 the test fails and the loop ends, and count is still 3 afterwards. Every while loop needs three things: a starting value, a test, and a change in the body that moves towards the test failing. Forget the change and the loop never ends.</p>
+<details class="check"><summary>How many times does <code>int k = 5; while (k &lt; 5) { k++; }</code> run its body?</summary><p>Zero. The test is false the first time, so the body is skipped.</p></details>
+
+<h3>2. Ending on a sentinel</h3>
+<p>When you do not know how many values are coming, agree on a special value that means "stop": a <b>sentinel</b>. Read one value before the loop, and the next at the end of the body:</p>
+<pre class="code"><code>// input: 5 7 -2 0 9
+Scanner in = new Scanner(System.in);
+int sum = 0;
+int data = in.nextInt();
+while (data != 0) {
+    sum += data;
+    data = in.nextInt();
+}
+System.out.println(sum);</code></pre>
+<pre class="out"><code>10</code></pre>
+<p>5 + 7 + (−2) = 10. The 0 ends the loop and is never added, and the 9 after it is never read. The sentinel must be a value that cannot be real data.</p>
+<p>The deck also shows <b>input redirection</b>: <code>java SentinelValue &lt; input.txt</code> feeds a file to the program as if it were typed. Scanner cannot tell the difference, which is how the checker for this drill feeds input to every cell.</p>
+<details class="check"><summary>Why read the first value before the loop instead of only inside it?</summary><p>So the test sees a real value the first time. Reading first and testing at the top means the sentinel is checked before it can be added.</p></details>
+
+<h3>3. do-while</h3>
+<pre class="code"><code>do {
+    body;
+} while (condition);</code></pre>
+<p>The body runs first and the test comes after, so the body always runs <b>at least once</b>. Note the semicolon after the closing bracket: here it is required.</p>
+<pre class="code"><code>int i = 10;
+do {
+    System.out.print(i + " ");
+    i++;
+} while (i < 5);
+System.out.println(i);</code></pre>
+<pre class="out"><code>10 11</code></pre>
+<p>The condition was false from the start, and the body still ran once.</p>
+<details class="check"><summary>A program asks "Play again? (y/n)" after each game. Which loop shape fits, and why?</summary><p>do-while: the first game is always played, and the question comes after it.</p></details>
+
+<h3>4. for</h3>
+<pre class="code"><code>for (start; condition; step) {
+    body;
+}</code></pre>
+<p>The order: <code>start</code> once; then test the condition, run the body, do the step, and test again; stop when the test fails. It is a while loop with its three parts on one line, which is why it suits counting:</p>
+<pre class="code"><code>for (int i = 10; i > 0; i -= 3)
+    System.out.print(i + " ");
+System.out.println();</code></pre>
+<pre class="out"><code>10 7 4 1</code></pre>
+<p>A variable declared in the start, like <code>int i</code> here, exists only inside the loop. Using it after the loop is a compile error, <code>cannot find symbol</code>. Declare it before the loop if you need its last value.</p>
+<p>The start and the step may hold several parts, separated by commas. Any part may be left empty; an empty condition counts as true, so <code>for (;;)</code> loops until a <code>break</code>, like <code>while (true)</code>.</p>
+<pre class="code"><code>for (int i = 0, j = 10; i < j; i += 3, j -= 2)
+    System.out.print(i + "," + j + " ");
+System.out.println();</code></pre>
+<pre class="out"><code>0,10 3,8</code></pre>
+<p>After 3,8 the step makes i 6 and j 6; <code>6 &lt; 6</code> is false, so the loop ends.</p>
+<p class="tip"><b>Coming from C.</b> All three loops work as in C (c-drill round 5). Two differences: the condition must be a boolean, and a variable declared in the for is gone after it.</p>
+<details class="check"><summary>How many times does <code>for (int i = 1; i &lt; 10; i++)</code> run? And with <code>i &lt;= 10</code>?</summary><p>9 times (1 to 9), then 10 times (1 to 10). From a to b with <code>&lt;</code> is b − a passes; with <code>&lt;=</code> it is one more.</p></details>
+
+<h3>5. Which loop to use</h3>
+<p>Any loop can be written in any of the three forms, so the choice is about clarity:</p>
+<table><tr><th>You know</th><th>Use</th></tr>
+<tr><td>how many passes, or you are counting</td><td><code>for</code></td></tr>
+<tr><td>only when to stop (until 0 is typed, until it doubles)</td><td><code>while</code></td></tr>
+<tr><td>that the body must run before the first test</td><td><code>do-while</code></td></tr></table>
+<details class="check"><summary>Rewrite <code>for (int i = 0; i &lt; n; i++) { body; }</code> as a while loop.</summary><p><code>int i = 0; while (i &lt; n) { body; i++; }</code>. (The one difference: here i still exists after the loop.)</p></details>
+
+<h3>6. Loop mistakes</h3>
+<h4>A semicolon after the header</h4>
+<pre class="code"><code>int n = 0;
+for (int i = 0; i < 5; i++);
+{
+    n++;
+}
+System.out.println(n);</code></pre>
+<pre class="out"><code>1</code></pre>
+<p>The <code>;</code> is the loop's whole body: it runs five times doing nothing. The block below is an ordinary block after the loop, so it runs once. javac gives no warning for this one, even with every warning on. <code>while (i &lt; 10);</code> is worse: its empty body never changes i, so the loop never ends.</p>
+<h4>Testing a double for equality</h4>
+<pre class="code"><code>double sum = 0;
+for (int i = 0; i < 10; i++)
+    sum += 0.1;
+System.out.println(sum + " " + (sum == 1.0));</code></pre>
+<pre class="out"><code>0.9999999999999999 false</code></pre>
+<p>Ten steps of 0.1 do not add up to exactly 1.0 (round 2, section 8). So <code>for (double x = 0; x != 1.0; x += 0.1)</code> steps past 1.0 without ever equalling it and never stops. Control loops with an int count, or with <code>&lt;</code> instead of <code>!=</code>.</p>
+<h4>A loop javac can prove never runs</h4>
+<pre class="code"><code>public class Never {
+    public static void main(String[] args) {
+        int i = 0;
+        while (false) {
+            i++;
+        }
+    }
+}</code></pre>
+<pre class="out"><code>Never.java:4: error: unreachable statement</code></pre>
+<p>Java refuses code that can never run. The same rule stops a statement after <code>for (;;) { }</code> with no break: javac can see the loop never ends, so the line after it is unreachable.</p>
+<details class="check"><summary>A loop over a counter <code>i</code> runs once too many. What two things do you check first?</summary><p>The start value and the comparison: starting at 0 versus 1, and <code>&lt;</code> versus <code>&lt;=</code>. Off-by-one mistakes live there.</p></details>
+
+<h3>7. Nested loops</h3>
+<p>A loop inside a loop runs its whole course once for every pass of the outer loop. The inner loop's limit can use the outer variable:</p>
+<pre class="code"><code>for (int i = 1; i <= 3; i++) {
+    for (int j = 1; j <= i; j++)
+        System.out.print(j);
+    System.out.println();
+}</code></pre>
+<pre class="out"><code>1
+12
+123</code></pre>
+<p>A multiplication table is the classic case: the outer loop picks the row, the inner loop walks the columns.</p>
+<pre class="code"><code>for (int i = 1; i <= 3; i++) {
+    for (int j = 1; j <= 4; j++)
+        System.out.print(i * j + "\t");
+    System.out.println();
+}</code></pre>
+<pre class="out"><code>1	2	3	4
+2	4	6	8
+3	6	9	12</code></pre>
+<p><code>"\t"</code> is a tab, which lines the columns up. If the outer loop runs n times and the inner m times, the inner body runs n × m times in all.</p>
+<details class="check"><summary>The outer loop runs 4 times and the inner loop runs from 0 to the outer variable i (i from 0 to 3, inclusive). How many inner passes in total?</summary><p>1 + 2 + 3 + 4 = 10.</p></details>
+
+<h3>8. break and continue</h3>
+<p><code>break</code> leaves the loop at once. <code>continue</code> skips the rest of this pass and goes on to the next test (in a for loop, after doing the step).</p>
+<pre class="code"><code>int sum = 0, number = 0;
+while (number < 20) {
+    number++;
+    sum += number;
+    if (sum >= 50)
+        break;
+}
+System.out.println(number + " " + sum);</code></pre>
+<pre class="out"><code>10 55</code></pre>
+<pre class="code"><code>int sum = 0;
+for (int n = 1; n <= 10; n++) {
+    if (n % 3 == 0)
+        continue;
+    sum += n;
+}
+System.out.println(sum);</code></pre>
+<pre class="out"><code>37</code></pre>
+<p>The second skips 3, 6 and 9: 55 − 18 = 37.</p>
+<p>In nested loops, a plain <code>break</code> or <code>continue</code> acts on the <b>innermost</b> loop only. Java also lets you name a loop with a <b>label</b> and break or continue that one:</p>
+<pre class="code"><code>outer:
+for (int i = 1; i <= 3; i++) {
+    for (int j = 1; j <= 3; j++) {
+        if (j == 2)
+            continue outer;
+        if (i == 3)
+            break outer;
+        System.out.print(i + "" + j + " ");
+    }
+}
+System.out.println();</code></pre>
+<pre class="out"><code>11 21</code></pre>
+<p>When j reaches 2, <code>continue outer</code> moves straight to the next i. When i is 3, <code>break outer</code> ends both loops. (<code>i + "" + j</code> joins the two digits as text instead of adding them.)</p>
+<p class="tip"><b>Coming from C.</b> break and continue are C's (c-drill round 5). Labels are new: C needs a <code>goto</code> or a flag to leave two loops at once, Java says <code>break outer</code>.</p>
+<details class="check"><summary>Inside two nested loops, a plain <code>break</code> runs in the inner one. What happens next?</summary><p>The inner loop ends and the outer loop carries on with the statement after the inner loop, then its next pass.</p></details>
+
+<h3>9. Worked examples: doubling, digits, GCD, primes</h3>
+<h4>When does the tuition double?</h4>
+<p>Fees of 10,000 rise 7% a year. The number of years is unknown, so: while.</p>
+<pre class="code"><code>double tuition = 10000;
+int year = 0;
+while (tuition < 20000) {
+    tuition = tuition * 1.07;
+    year++;
+}
+System.out.println(year + " " + (int) tuition);</code></pre>
+<pre class="out"><code>11 21048</code></pre>
+<h4>Reversing digits</h4>
+<pre class="code"><code>int n = 1230, rev = 0;
+while (n != 0) {
+    rev = rev * 10 + n % 10;
+    n /= 10;
+}
+System.out.println(rev);</code></pre>
+<pre class="out"><code>321</code></pre>
+<p><code>% 10</code> takes the last digit off n and <code>rev * 10 +</code> puts it on the end of rev. The 0 of 1230 becomes a leading zero, which an int cannot show.</p>
+<h4>Greatest common divisor</h4>
+<p>Euclid: replace (a, b) with (b, a % b) until b is 0; then a is the GCD.</p>
+<pre class="code"><code>int a = 84, b = 36;
+while (b != 0) {
+    int t = a % b;
+    a = b;
+    b = t;
+}
+System.out.println(a);</code></pre>
+<pre class="out"><code>12</code></pre>
+<h4>Primes</h4>
+<p>n is prime if no d from 2 up to √n divides it. Test <code>d * d &lt;= n</code> rather than calling a square root, and stop at the first divisor:</p>
+<pre class="code"><code>for (int n = 2; n <= 20; n++) {
+    boolean prime = true;
+    for (int d = 2; d * d <= n; d++)
+        if (n % d == 0) {
+            prime = false;
+            break;
+        }
+    if (prime)
+        System.out.print(n + " ");
+}
+System.out.println();</code></pre>
+<pre class="out"><code>2 3 5 7 11 13 17 19</code></pre>
+<details class="check"><summary>Why is testing divisors up to √n enough?</summary><p>If n = d × e with both factors above √n, then d × e would be more than n. So any factor pair has one member at or below √n, and the loop finds that one.</p></details>

@@ -1,0 +1,95 @@
+<section data-id="r03.t2-rule">
+<p><b>The idea.</b> <code>a / b</code> is integer division, so both arguments are the int 2. <code>%d</code> prints the first correctly. <code>%.2f</code> tells printf to read a double, and it was handed an int.</p>
+<p>That mismatch is <b>undefined behaviour</b>: printf reads a double from where a double would be, and an int is not there. On this machine it happens to print <code>0.00</code> under both gcc and clang, which looks like a plausible answer and is not one. gcc warns <i>format '%f' expects argument of type 'double', but argument 3 has type 'int'</i> [-Wformat].</p>
+<p><b>Common wrong answers.</b> 2.50 assumes the division kept its fraction. 2.00 assumes printf converts the int. It does neither: the fix is <code>(double)a / b</code>.</p>
+</section>
+<section data-id="r03.t3-rule">
+<p><b>The idea.</b> The order in which a function's arguments are evaluated is <b>unspecified</b>, and changing <code>i</code> twice with nothing to order the two changes is <b>undefined behaviour</b>.</p>
+<p>On this machine gcc prints <code>6 7</code> and clang prints <code>5 7</code>, from the same source. Both compilers warn (gcc: -Wsequence-point; clang: -Wunsequenced). The defensible exam answer names the rule; any number you write is one compiler's accident.</p>
+</section>
+<section data-id="r03.true-value">
+<p><b>The idea.</b> A comparison in C is an <code>int</code>: exactly 1 if true, exactly 0 if false. The standard guarantees it.</p>
+<ol><li><code>7 &gt; 3</code> → 1.</li><li><code>2 &gt; 9</code> → 0.</li><li><code>5 == 5</code> → 1.</li></ol>
+<p>1 + 0 + 1 = <b>2</b>. The deck's "true may not be 1" applies to a value being <i>tested</i>, such as <code>if (7)</code>, not to what a comparison produces.</p>
+</section>
+<section data-id="r03.mod-float">
+<p><b>The idea.</b> <code>%</code> is defined only for integers. With a double operand gcc stops: <i>invalid operands to binary % (have 'double' and 'int')</i>.</p>
+<p>The other three are fine: <code>7 % 2</code> is 1, <code>-7 % 2</code> is −1 (the remainder takes the left operand's sign), and <code>7 / 2.0</code> is 3.5. For a floating-point remainder, <code>&lt;math.h&gt;</code> has <code>fmod</code>.</p>
+</section>
+<section data-id="r03.float-equal">
+<p><b>The idea.</b> 0.1, 0.2 and 0.3 all have endless binary expansions, so each is stored as the nearest double. The rounding errors do not cancel: <code>0.1 + 0.2</code> is 0.30000000000000004, and the stored 0.3 is 0.29999999999999999.</p>
+<p>They differ, so <code>==</code> gives <b>0</b>. Compare doubles with a tolerance: the absolute difference below something like 1e-9.</p>
+</section>
+<section data-id="r03.int-div">
+<p><b>The idea.</b> int / int throws the fraction away, truncating <b>toward zero</b>.</p>
+<ol><li><code>17 / 5</code>: 3.4 → <code>3</code>.</li><li><code>17 % 5</code>: 17 − 15 → <code>2</code>.</li><li><code>-17 / 5</code>: −3.4 → toward zero → <code>-3</code>.</li></ol>
+<p><b>Common wrong answer.</b> −4, rounding down instead of toward zero. Python's <code>//</code> gives −4; C gives −3.</p>
+</section>
+<section data-id="r03.neg-mod">
+<p><b>The idea.</b> The remainder takes the sign of the <b>left</b> operand, because <code>(a / b) * b + a % b</code> must equal <code>a</code>, and <code>/</code> truncates toward zero.</p>
+<ol><li><code>-17 % 5</code>: <code>-17 / 5</code> is −3; −3 × 5 = −15; −17 − (−15) = <code>-2</code>.</li><li><code>17 % -5</code>: <code>17 / -5</code> is −3; −3 × −5 = 15; 17 − 15 = <code>2</code>.</li></ol>
+<p>So <code>n % 2 == 1</code> is false for every negative odd n: it is −1. Test oddness with <code>n % 2 != 0</code>.</p>
+</section>
+<section data-id="r03.mixed">
+<p><b>The idea.</b> Each operator decides int or double from its own two operands, in precedence order.</p>
+<ol><li><code>3 / 2 * 5.0</code>: <code>3 / 2</code> first, in ints → 1; then 1 × 5.0 → <code>5.0</code>.</li><li><code>5 + 25 / 4 * 2.0 + 3</code>: <code>25 / 4</code> → 6; 6 × 2.0 → 12.0; 5 + 12.0 + 3 → <code>20.0</code>.</li><li><code>9 / 5</code> → <code>1</code>.</li></ol>
+<p><b>Common wrong answer.</b> 7.5 for the first: the 5.0 arrives after the fraction is already gone.</p>
+</section>
+<section data-id="r03.cast-place">
+<p><b>The idea.</b> A cast converts one value at the point where it is written.</p>
+<ol><li><code>x = a / b</code>: integer division gives 2, then stored as 2.0.</li><li><code>(float)a / b</code>: a becomes 10.0 first, so the division is 10.0 / 4 → 2.5.</li><li><code>(float)(a / b)</code>: the brackets divide first, in ints → 2, then convert → 2.0.</li></ol>
+<p>Output: <code>2.0 2.5 2.0</code>. Cast an operand, not the result.</p>
+</section>
+<section data-id="r03.compound">
+<p><b>The idea.</b> <code>a op= b</code> means <code>a = a op b</code>. Track a line by line.</p>
+<ol><li>100 + 10 → 110.</li><li>110 × 2 → 220.</li><li>220 / 3 → 73 (integer division; 73.33 is truncated).</li><li>73 % 7 → 73 − 70 → <b>3</b>.</li></ol>
+</section>
+<section data-id="r03.pre-post">
+<p><b>The idea.</b> Prefix gives the new value; postfix gives the old value. Both change the variable.</p>
+<ol><li><code>x = 50 + ++a</code>: a becomes 11, and ++a is 11 → x = 61. Prints <code>61 11 </code>.</li><li><code>x = a++ + --b</code>: a++ is 11 (a becomes 12); --b is 19 (b becomes 19) → x = 30.</li><li>Prints <code>30 12 19</code>.</li></ol>
+<p>Whole line: <code>61 11 30 12 19</code>. This is legal because each variable changes only once in each expression.</p>
+</section>
+<section data-id="r03.short-circuit">
+<p><b>The idea.</b> <code>&amp;&amp;</code> skips its right side when the left is false; <code>||</code> skips its right side when the left is true.</p>
+<ol><li><code>a != 0</code> is false, so <code>b / a</code> never runs — no division by zero — and the <code>if</code> body is skipped.</li><li><code>a == 0</code> is true, so <code>++b</code> never runs; c = 1.</li><li>b is still 5.</li></ol>
+<p>Output: <code>5 1</code>. <b>Common wrong answer.</b> <code>6 1</code>, which assumes <code>++b</code> ran.</p>
+</section>
+<section data-id="r03.assign-and">
+<p><b>The idea.</b> <code>&amp;&amp;</code> binds tighter than <code>=</code>, so this is <code>a = (3 &amp;&amp; (b = 4))</code>, and an assignment's value is the value it stored.</p>
+<ol><li>3 is non-zero, so true; <code>&amp;&amp;</code> goes on to the right side.</li><li><code>b = 4</code> stores 4 in b and has the value 4: true.</li><li>true &amp;&amp; true is exactly 1, so a = 1.</li></ol>
+<p>Output: <code>1 4</code>. With <code>b = 0</code> inside instead, a would be 0.</p>
+</section>
+<section data-id="r03.bitwise">
+<p><b>The idea.</b> Write the operands in binary and apply the rule column by column. 12 is <code>1100</code>, 10 is <code>1010</code>.</p>
+<ol><li>AND: <code>1000</code> → 8.</li><li>OR: <code>1110</code> → 14.</li><li>XOR (1 where they differ): <code>0110</code> → 6.</li><li><code>1 &lt;&lt; 4</code>: 1 shifted left 4 places → <code>10000</code> → 16.</li></ol>
+</section>
+<section data-id="r03.bit-prec">
+<p><b>The idea.</b> <code>==</code> binds tighter than <code>&amp;</code>. Without brackets, the comparison happens first.</p>
+<ol><li><code>x &amp; 1 == 0</code> is <code>x &amp; (1 == 0)</code> → <code>6 &amp; 0</code> → <b>0</b>, whatever x is.</li><li><code>(x &amp; 1) == 0</code>: 6 is <code>110</code>, its last bit is 0, so <code>0 == 0</code> → <b>1</b>.</li></ol>
+<p>gcc and clang both warn about the first form [-Wparentheses]. The warning is right: bracket every bitwise test.</p>
+</section>
+<section data-id="r03.ternary">
+<p><b>The idea.</b> <code>c ? x : y</code> is x when c is true, y otherwise.</p>
+<ol><li><code>m &gt; n</code> is 5 &gt; 9, false → big = n = 9.</li><li><code>big % 2</code> is 1, which is true → <code>"odd"</code>.</li></ol>
+<p>Output: <code>9 odd</code>. <code>%s</code> prints a string.</p>
+</section>
+<section data-id="r03.avg3">
+<p><b>The idea.</b> Add in ints, divide by a double.</p>
+<ol><li>Read three ints with three <code>&amp;</code>s.</li><li><code>(a + b + c) / 3.0</code> → 5 / 3.0 = 1.666…</li><li><code>%.2f</code> rounds → <code>1.67</code>.</li></ol>
+<p><b>Common slip.</b> <code>/ 3</code> gives 1, and printing an int with <code>%.2f</code> is the undefined behaviour from the first card.</p>
+</section>
+<section data-id="r03.digit-sum">
+<p><b>The idea.</b> <code>/ 10</code> drops the last digit; <code>% 10</code> keeps only the last digit.</p>
+<ol><li>Hundreds: <code>n / 100</code> → 472 / 100 = 4.</li><li>Tens: <code>n / 10 % 10</code> → 47 % 10 = 7. (<code>/</code> and <code>%</code> are equal precedence, left to right.)</li><li>Ones: <code>n % 10</code> → 2.</li></ol>
+<p>4 + 7 + 2 = 13. Round 5 does the same for any number of digits with a loop.</p>
+</section>
+<section data-id="r03.swap">
+<p><b>The idea.</b> <code>a = b</code> destroys a's old value, so save it first.</p>
+<ol><li><code>tmp</code> keeps a's value, 3.</li><li><code>a = b</code> → a is 8.</li><li><code>b = tmp</code> → b is 3.</li></ol>
+<p><b>Common slip.</b> <code>a = b; b = a;</code> leaves both as 8. Round 7 shows why this cannot be put in a function without pointers.</p>
+</section>
+<section data-id="r03.even-bit">
+<p><b>The idea.</b> An integer's last bit is 0 when it is even. <code>n &amp; 1</code> keeps only that bit.</p>
+<p>It works for negatives because of two's complement: −3 is <code>…11111101</code>, last bit 1; −8 is <code>…11111000</code>, last bit 0.</p>
+<p>The brackets are required: <code>n &amp; 1 == 0</code> means <code>n &amp; (1 == 0)</code>, which is always 0.</p>
+</section>

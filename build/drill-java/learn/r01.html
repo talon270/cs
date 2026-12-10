@@ -1,0 +1,142 @@
+<div class="lesson-map"><b>What you need first:</b> nothing. This round is about what happens between typing a Java program and seeing it run, and about the three ways a program can be wrong. Every later round assumes both.
+<ol><li>From source to a running program</li><li>The smallest program</li><li>print and println</li><li>Comments</li><li>How to read the code cells</li><li>Three kinds of error</li><li>Names, braces and style</li><li>JDK, JRE, JVM: the words</li></ol></div>
+
+<h3>1. From source to a running program</h3>
+<p>A processor understands only <b>machine code</b>: numbers that each mean "add these" or "jump there". You write Java, which people can read, and something has to translate it. Java does that in two steps.</p>
+<ol><li>You write <b>source code</b> in a file such as <code>Welcome.java</code>.</li><li>The compiler, <code>javac</code>, checks the whole file and translates it into <b>bytecode</b>, written to <code>Welcome.class</code>. Bytecode is machine code for an imaginary machine, the <b>Java Virtual Machine</b> (JVM).</li><li>The command <code>java Welcome</code> starts a JVM, which loads the bytecode and runs it on the real processor.</li></ol>
+<table><tr><th>Step</th><th>Command</th><th>Reads</th><th>Writes</th></tr>
+<tr><td>Compile</td><td><code>javac Welcome.java</code></td><td>the source</td><td><code>Welcome.class</code></td></tr>
+<tr><td>Run</td><td><code>java Welcome</code></td><td><code>Welcome.class</code></td><td>whatever the program prints</td></tr></table>
+<p>The same <code>.class</code> file runs on Windows, macOS and Linux, on any processor that has a JVM. That is what the deck means by <b>architecture-neutral</b> and <b>portable</b>, and by the slogan "write once, run anywhere".</p>
+<div class="warn"><b>Give <code>java</code> the class name, not the file name.</b> <code>java Welcome.class</code> fails with <code>Error: Could not find or load main class Welcome.class</code>: it looks for a class literally called <code>Welcome.class</code>. Run on this machine under OpenJDK 17.</div>
+<p class="tip"><b>Coming from C.</b> gcc turns C into machine code for one kind of processor, and that file runs only there (c-drill round 2). javac turns Java into bytecode, and the JVM does the last step on whatever machine you are on.</p>
+<details class="check"><summary>You copy <code>Welcome.class</code> from a Linux laptop to a Windows PC that has Java installed. Do you need to compile again?</summary><p>No. Bytecode is the same on every platform; the Windows JVM runs it as it is. You would compile again only if you changed the source.</p></details>
+
+<h3>2. The smallest program</h3>
+<pre class="code"><code>public class Welcome {
+    public static void main(String[] args) {
+        System.out.println("Welcome to Java!");
+    }
+}</code></pre>
+<pre class="out"><code>Welcome to Java!</code></pre>
+<p>Each part has a job:</p>
+<table><tr><th>Part</th><th>What it is</th></tr>
+<tr><td><code>public class Welcome</code></td><td>Every Java program lives inside at least one <b>class</b>. A <code>public</code> class must be saved in a file of the same name: <code>Welcome.java</code>.</td></tr>
+<tr><td><code>public static void main(String[] args)</code></td><td>The <b>main method</b>. The JVM starts here. Every word is required; round 6 explains each one.</td></tr>
+<tr><td><code>System.out.println(...)</code></td><td>A <b>statement</b>: one action. It prints its argument and then ends the line.</td></tr>
+<tr><td><code>;</code></td><td>Ends every statement.</td></tr>
+<tr><td><code>{ }</code></td><td>A <b>block</b>. The class block holds the method; the method block holds the statements.</td></tr>
+<tr><td><code>"Welcome to Java!"</code></td><td>A <b>string</b>: text, between double quotes.</td></tr></table>
+<p>Words such as <code>public</code>, <code>class</code>, <code>static</code> and <code>void</code> are <b>reserved words</b> (keywords): they mean one fixed thing to the compiler, so you cannot use them as names. Java is <b>case sensitive</b>: <code>Main</code> and <code>main</code> are different names, and <code>System</code> must have its capital S.</p>
+<p>One file may hold several classes, but only one of them may be <code>public</code>, and that one names the file. Two public classes in <code>Main.java</code> is a compile error:</p>
+<pre class="code"><code>public class Main {
+    public static void main(String[] args) {
+        System.out.println("hi");
+    }
+}
+
+public class Helper {
+}</code></pre>
+<pre class="out"><code>Main.java:7: error: class Helper is public, should be declared in a file named Helper.java</code></pre>
+<details class="check"><summary>Your file is <code>Hello.java</code> and it starts <code>public class Welcome</code>. What must you change?</summary><p>One of the two names: rename the file to <code>Welcome.java</code>, or the class to <code>Hello</code>. A public class and its file share a name.</p></details>
+
+<h3>3. print and println</h3>
+<p><code>System.out.println(x)</code> prints <code>x</code> and then a line break. <code>System.out.print(x)</code> prints <code>x</code> and stays on the same line. <code>System.out.println()</code> with nothing inside only ends the line.</p>
+<pre class="code"><code>System.out.print("A");
+System.out.println("B");
+System.out.print("C");
+System.out.println();
+System.out.println("D");</code></pre>
+<pre class="out"><code>AB
+C
+D</code></pre>
+<p>Text inside quotes prints exactly as written. Without quotes, Java works the expression out first:</p>
+<pre class="code"><code>System.out.println(1 + 2 * 3);
+System.out.println("1 + 2 * 3");</code></pre>
+<pre class="out"><code>7
+1 + 2 * 3</code></pre>
+<p class="tip"><b>Coming from C.</b> <code>printf("%d\n", x)</code> needed the <code>\n</code> and a format; <code>println</code> needs neither. Java has a <code>printf</code> too, with the same <code>%d</code> and <code>%.2f</code>: round 5 uses it.</p>
+<details class="check"><summary>How many lines does <code>System.out.print("x"); System.out.print("y");</code> print?</summary><p>One line, <code>xy</code>, and the cursor stays at its end: nothing ended the line.</p></details>
+
+<h3>4. Comments</h3>
+<p>The compiler ignores comments. They are for the next person who reads the code, usually you.</p>
+<ul><li><code>// …</code> runs to the end of the line.</li><li><code>/* … */</code> can cover many lines.</li><li><code>/** … */</code> is a <b>javadoc</b> comment: tools turn it into documentation pages. To the compiler it is just a comment.</li></ul>
+<pre class="code"><code>System.out.println("one");
+// System.out.println("two");
+/* System.out.println("three");
+System.out.println("four"); */
+System.out.println("five"); // after the code</code></pre>
+<pre class="out"><code>one
+five</code></pre>
+<details class="check"><summary>Does <code>/* outer /* inner */ still a comment? */</code> work as one comment?</summary><p>No. Block comments do not nest: the first <code>*/</code> ends it, so <code>still a comment? */</code> is read as code and javac refuses it.</p></details>
+
+<h3>5. How to read the code cells</h3>
+<p>Every code cell in this drill with an <b>OUT</b> cell under it was compiled and run on this machine, and the OUT cell is what it printed. Most cells are <b>fragments</b>: a few statements, not a whole class. A fragment runs inside this wrapper, which the cells leave out to save space:</p>
+<pre class="code"><code>import java.util.*;
+import java.io.*;
+public class Main {
+    public static void main(String[] args) throws Exception {
+        // the fragment goes here
+    }
+}</code></pre>
+<p>The <code>import</code> lines make <code>Scanner</code>, <code>ArrayList</code>, the file classes of round 11 and their relatives usable by their short names (round 2). <code>throws Exception</code> lets a fragment call code that may fail without the <code>try</code> blocks round 11 teaches. A cell that starts with its own <code>class</code> is a whole file and runs as written.</p>
+<p>Everything is compiled at the <b>Java 8</b> level, the version your textbook teaches, with every warning turned into an error. Newer Java accepts things like <code>var x = 1;</code>; at the Java 8 level javac refuses them, so nothing here teaches a dialect the course does not mark.</p>
+<details class="check"><summary>A cell reads <code>System.out.println("hi");</code> and nothing else. What is the file that actually ran?</summary><p>The wrapper above with that line inside <code>main</code>: a class <code>Main</code> in <code>Main.java</code>.</p></details>
+
+<h3>6. Three kinds of error</h3>
+<table><tr><th>Kind</th><th>Found by</th><th>What you see</th></tr>
+<tr><td><b>Syntax error</b> (compile error)</td><td>javac, before anything runs</td><td>an <code>error:</code> line with the file and line number; no <code>.class</code> is written</td></tr>
+<tr><td><b>Runtime error</b></td><td>the JVM, while running</td><td>the program stops with an <b>exception</b></td></tr>
+<tr><td><b>Logic error</b></td><td>you, by checking the result</td><td>nothing: it runs and prints the wrong answer</td></tr></table>
+<h4>Syntax errors</h4>
+<p>Two mistakes in five lines: <code>main</code> has lost its <code>void</code>, and the string has lost its closing quote. javac reports both and writes nothing:</p>
+<pre class="code"><code>public class ShowErrors {
+    public static main(String[] args) {
+        System.out.println("Welcome to Java);
+    }
+}</code></pre>
+<pre class="out"><code>ShowErrors.java:2: error: invalid method declaration; return type required
+ShowErrors.java:3: error: unclosed string literal</code></pre>
+<p>Read the first error first. One real mistake can cause several messages below it, and fixing the first often clears the rest.</p>
+<h4>Runtime errors</h4>
+<p>This compiles. It fails only when the division actually happens:</p>
+<pre class="code"><code>public class ShowRuntime {
+    public static void main(String[] args) {
+        int zero = 0;
+        System.out.println("before");
+        System.out.println(10 / zero);
+        System.out.println("after");
+    }
+}</code></pre>
+<pre class="out"><code>before
+Exception in thread "main" java.lang.ArithmeticException: / by zero</code></pre>
+<p><code>after</code> never prints: the exception stops the program at that line. The JVM also prints where it happened (<code>at ShowRuntime.main(ShowRuntime.java:5)</code>), left out above. Round 11 shows how to catch an exception instead of dying.</p>
+<p class="tip"><b>Coming from C.</b> Dividing an int by zero in C is undefined behaviour: anything may happen (c-drill round 3). In Java the rule is fixed: integer division by zero always throws <code>ArithmeticException</code>.</p>
+<h4>Logic errors</h4>
+<p>To convert 35 °C to Fahrenheit, F = 9/5 × C + 32 = 95. Written with whole numbers:</p>
+<pre class="code"><code>System.out.println((9 / 5) * 35 + 32);
+System.out.println((9.0 / 5) * 35 + 32);</code></pre>
+<pre class="out"><code>67
+95.0</code></pre>
+<p><code>9 / 5</code> divides two whole numbers, so Java keeps the whole part, 1, and the answer is 1 × 35 + 32 = 67. Write one side as <code>9.0</code> and the division keeps its fraction, 1.8. Round 2 gives the rule. Note also that a decimal result prints with <code>.0</code>: <code>95.0</code>, not <code>95</code>.</p>
+<details class="check"><summary>javac compiled your program, it ran to the end, and it printed nothing wrong that you noticed. Has it got no errors?</summary><p>Only no syntax or runtime errors that this run reached. A logic error gives no message at all, and a runtime error may hide on a path this run did not take. Test with inputs whose answer you know.</p></details>
+
+<h3>7. Names, braces and style</h3>
+<table><tr><th>Name of a</th><th>Convention</th><th>Example</th></tr>
+<tr><td>class</td><td>every word capitalised</td><td><code>ComputeArea</code></td></tr>
+<tr><td>method or variable</td><td>first word lower case, later words capitalised</td><td><code>radius</code>, <code>computeArea</code></td></tr>
+<tr><td>constant</td><td>all capitals, words joined by <code>_</code></td><td><code>MAX_VALUE</code></td></tr></table>
+<p>These are conventions, not rules: javac accepts <code>class computeArea</code>. Every Java programmer reads them as rules, so follow them. The deck asks for <b>end-of-line</b> braces (the <code>{</code> on the line that opens the block) and consistent indentation, as in every cell here.</p>
+<details class="check"><summary>Which of these is a class, which a variable and which a constant: <code>totalMarks</code>, <code>PI</code>, <code>StudentRecord</code>?</summary><p><code>StudentRecord</code> is a class, <code>totalMarks</code> a variable, <code>PI</code> a constant.</p></details>
+
+<h3>8. JDK, JRE, JVM: the words</h3>
+<table><tr><th>Term</th><th>Meaning</th></tr>
+<tr><td><b>JVM</b></td><td>Java Virtual Machine: the program that runs bytecode.</td></tr>
+<tr><td><b>JRE</b></td><td>Java Runtime Environment: a JVM plus the standard library. Enough to run programs.</td></tr>
+<tr><td><b>JDK</b></td><td>Java Development Kit: the JRE plus the tools to make programs, <code>javac</code> above all. This machine has OpenJDK 17.</td></tr>
+<tr><td><b>API</b></td><td>The standard library: classes such as <code>System</code>, <code>String</code>, <code>Math</code> and <code>Scanner</code>, ready to use.</td></tr>
+<tr><td><b>IDE</b></td><td>An editor that compiles and runs for you: Eclipse, NetBeans, IntelliJ.</td></tr>
+<tr><td><b>Java SE / EE / ME</b></td><td>Standard Edition (desktop and console programs: this course), Enterprise Edition (servers), Micro Edition (small devices).</td></tr></table>
+<p>Versions run from JDK 1.0 (1995) through Java 8 (2014), the version your textbook teaches, to today's numbered releases every six months. Code written for Java 8 still compiles on newer JDKs; the reverse is not true.</p>
+<p>The deck's list of Java's features comes down to four that you will meet in this drill: <b>object-oriented</b> (rounds 9–12), <b>robust</b> (the compiler catches many mistakes, and exceptions catch the rest: round 11), <b>portable</b> (section 1) and <b>multithreaded</b> (round 13).</p>
+<details class="check"><summary>A friend can run Java programs but <code>javac</code> is "command not found". What do they have, and what do they need?</summary><p>A JRE: a JVM and the library. To compile they need a JDK, which adds <code>javac</code>.</p></details>

@@ -1,0 +1,360 @@
+<div class="lesson-map"><b>What you need first:</b> rounds 9 and 10. A run-time error stops the program with a stack of messages. Exception handling lets the program catch the error and carry on, or end cleanly. The second half reads and writes text files, where errors you cannot prevent (a missing file) are routine.
+<ol><li>Three kinds of error</li><li>An exception stops the program</li><li>try and catch</li><li>Exceptions travel up the call stack</li><li>Several catch blocks, and their order</li><li>The exception class hierarchy</li><li>Checked and unchecked: catch or declare</li><li>Throwing your own: throw and throws</li><li>What an exception object tells you</li><li>finally</li><li>Rethrowing and chaining</li><li>Writing your own exception class</li><li>When to use exceptions</li><li>The File class</li><li>Writing a file: PrintWriter</li><li>try-with-resources</li><li>Reading a file: Scanner</li></ol></div>
+
+<h3>1. Three kinds of error</h3>
+<table><tr><th>Kind</th><th>Example</th><th>Who finds it</th></tr>
+<tr><td><b>Syntax</b> (compile) error</td><td>a missing <code>;</code>, an undeclared variable</td><td>javac, before the program runs</td></tr>
+<tr><td><b>Logic</b> error</td><td><code>10 / 5 - 3</code> where <code>10 / (5 - 3)</code> was meant</td><td>you, by testing and tracing; the program runs and gives a wrong answer</td></tr>
+<tr><td><b>Run-time</b> error</td><td>dividing by zero, a missing file, bad input</td><td>the JVM, while the program runs</td></tr></table>
+<p>This round is about the third kind. Java calls a run-time error an <b>exception</b>.</p>
+<details class="check"><summary>A program prints 4 instead of 5 and does not crash. Which kind of error?</summary><p>A logic error. No exception happened; the program computed the wrong thing.</p></details>
+
+<h3>2. An exception stops the program</h3>
+<p>When an exception is not handled, the JVM prints its name, its message and where it happened, and the program ends. Nothing after the failing statement runs:</p>
+<pre class="code"><code>public class Quotient {
+    static int divide(int a, int b) {
+        int q = a / b;
+        System.out.println("Inside");
+        return q;
+    }
+
+    public static void main(String[] args) {
+        System.out.println("Start");
+        divide(20, 0);
+        System.out.println("End");
+    }
+}</code></pre>
+<pre class="out"><code>Start
+Exception in thread "main" java.lang.ArithmeticException: / by zero</code></pre>
+<p>You could test <code>b == 0</code> first with an if. But divide cannot know what its caller wants done about it: print a warning, ask again, give up. Exceptions let the method that <b>detects</b> the problem hand it to the code that knows how to <b>handle</b> it.</p>
+<details class="check"><summary>Which lines of Quotient never print?</summary><p>Inside and End. The exception leaves divide at the division, and main never resumes.</p></details>
+
+<h3>3. try and catch</h3>
+<p>Put the statements that may fail in a <code>try</code> block. After it, a <code>catch</code> block names an exception type and handles it:</p>
+<pre class="code"><code>int zero = 0;
+try {
+    System.out.print("A ");
+    int x = 10 / zero;
+    System.out.print("B ");
+} catch (ArithmeticException e) {
+    System.out.print("C ");
+}
+System.out.println("D");</code></pre>
+<pre class="out"><code>A C D</code></pre>
+<p>When a statement in the try throws, the rest of the try is <b>skipped</b>: B never prints. Control jumps to a matching catch, and after the catch the program continues normally with D. If nothing throws, the catch is skipped. The variable <code>e</code> holds the exception object (section 9).</p>
+<p>A common use: re-ask until the user types a number. Scanner's <code>nextInt</code> throws <code>InputMismatchException</code> on a token that is not an int, and leaves that token unread, so the handler must skip it:</p>
+<pre class="code"><code>Scanner in = new Scanner("12 x 7");
+int sum = 0;
+while (in.hasNext()) {
+    try {
+        sum += in.nextInt();
+    } catch (InputMismatchException e) {
+        System.out.print("skip " + in.next() + " ");
+    }
+}
+System.out.println(sum);</code></pre>
+<pre class="out"><code>skip x 19</code></pre>
+<p><code>new Scanner("12 x 7")</code> reads from a string instead of the keyboard, which makes Scanner code easy to test.</p>
+<details class="check"><summary>The handler above did not call <code>in.next()</code>. What would happen?</summary><p>An endless loop: nextInt would fail on x again and again, because a failed nextInt does not consume the token.</p></details>
+
+<h3>4. Exceptions travel up the call stack</h3>
+<p>If the method where an exception happens has no matching catch, the method ends at once and the exception passes to its caller, then to that caller's caller, until some method catches it. If even main does not, the program stops. Every method it passes through is abandoned mid-way:</p>
+<pre class="code"><code>public class Stack {
+    static void third() {
+        throw new IllegalArgumentException("Oops");
+    }
+
+    static void second() {
+        third();
+        System.out.print("2 ");
+    }
+
+    static void first() {
+        try {
+            second();
+            System.out.print("1 ");
+        } catch (IllegalArgumentException e) {
+            System.out.print("caught " + e.getMessage() + " ");
+        }
+        System.out.print("after ");
+    }
+
+    public static void main(String[] args) {
+        first();
+        System.out.println("main");
+    }
+}</code></pre>
+<pre class="out"><code>caught Oops after main</code></pre>
+<p>Nested try blocks work the same way: an inner try whose catches do not match passes the exception to the outer try.</p>
+<pre class="code"><code>int[] a = {4, 0};
+try {
+    try {
+        int x = 10 / a[1];
+        System.out.println("X");
+    } catch (ArrayIndexOutOfBoundsException e) {
+        System.out.println("Inner");
+    }
+    System.out.println("Y");
+} catch (ArithmeticException e) {
+    System.out.println("Outer");
+}
+System.out.println("Done");</code></pre>
+<pre class="out"><code>Outer
+Done</code></pre>
+<details class="check"><summary>In Stack, which method's catch handled the exception, and which methods were abandoned?</summary><p>first's catch handled it. third and second were abandoned, so "2 " and "1 " never printed.</p></details>
+
+<h3>5. Several catch blocks, and their order</h3>
+<p>A try can have several catches. Java tries them from top to bottom and runs the <b>first</b> whose type matches the exception, meaning the same class or a superclass of it. Only one catch runs.</p>
+<p>So a catch for a superclass placed above a catch for its subclass would take everything, and the lower catch could never run. javac refuses that order:</p>
+<pre class="code"><code>int z = 0;
+try {
+    System.out.println(1 / z);
+} catch (Exception e) {
+    System.out.println("E");
+} catch (ArithmeticException e) {
+    System.out.println("A");
+}</code></pre>
+<pre class="out"><code>Main.java:10: error: exception ArithmeticException has already been caught</code></pre>
+<p>Put the specific catches first and the general ones last.</p>
+<details class="check"><summary>A try has <code>catch (IndexOutOfBoundsException e)</code> and then <code>catch (RuntimeException e)</code>. An array index is out of bounds. Which runs?</summary><p>The first. ArrayIndexOutOfBoundsException is a subclass of IndexOutOfBoundsException, and the first match wins.</p></details>
+
+<h3>6. The exception class hierarchy</h3>
+<p>Every exception is an object of a class descended from <code>Throwable</code>:</p>
+<table><tr><th>Class</th><th>Means</th><th>Examples</th></tr>
+<tr><td><code>Error</code></td><td>a fault in the JVM or the system; not for your program to handle</td><td>OutOfMemoryError, StackOverflowError</td></tr>
+<tr><td><code>Exception</code></td><td>a problem your program can handle</td><td>IOException, FileNotFoundException</td></tr>
+<tr><td><code>RuntimeException</code> (a subclass of Exception)</td><td>usually a bug in the program</td><td>ArithmeticException, NullPointerException, IndexOutOfBoundsException, ClassCastException, IllegalArgumentException</td></tr></table>
+<p>Since catch matches subclasses, <code>catch (RuntimeException e)</code> catches all the run-time exceptions, and <code>catch (Exception e)</code> catches nearly everything.</p>
+<details class="check"><summary>Is <code>NumberFormatException</code> (from parseInt) caught by <code>catch (IllegalArgumentException e)</code>?</summary><p>Yes. NumberFormatException is a subclass of IllegalArgumentException.</p></details>
+
+<h3>7. Checked and unchecked: catch or declare</h3>
+<p><code>RuntimeException</code>, <code>Error</code> and their subclasses are <b>unchecked</b>: javac does not make you deal with them, because they mostly come from bugs you should fix rather than catch. Every other exception is <b>checked</b>: if code can throw one, javac insists the method either <b>catches</b> it or <b>declares</b> it with <code>throws</code> in its header.</p>
+<pre class="code"><code>public class Risky {
+    static void risky() {
+        throw new Exception("Checked");
+    }
+}</code></pre>
+<pre class="out"><code>Risky.java:3: error: unreported exception Exception; must be caught or declared to be thrown</code></pre>
+<p>Two fixes: <code>static void risky() throws Exception</code>, which passes the duty to every caller, or a try-catch inside risky. File operations throw checked exceptions (<code>FileNotFoundException</code>, <code>IOException</code>), because a missing file is not a bug: it can happen to a correct program.</p>
+<p>An unchecked exception may be declared with throws but need not be: <code>static void run() { throw new RuntimeException("X"); }</code> compiles.</p>
+<details class="check"><summary>Why does every fragment's wrapper in this drill declare <code>main(...) throws Exception</code>?</summary><p>So fragments can use files and other checked-exception code without try blocks. A real program should handle them.</p></details>
+
+<h3>8. Throwing your own: throw and throws</h3>
+<p><code>throw</code> is a statement that throws an exception object, usually a new one, now: <code>throw new IllegalArgumentException("Radius cannot be negative");</code>. One object per throw.</p>
+<p><code>throws</code> goes in a method header and lists the checked exceptions the method may pass to its caller: <code>void load() throws IOException, ParseException</code>.</p>
+<pre class="code"><code>class Circle {
+    private double radius;
+
+    void setRadius(double r) {
+        if (r < 0)
+            throw new IllegalArgumentException("Radius cannot be negative");
+        radius = r;
+    }
+
+    double getRadius() {
+        return radius;
+    }
+}
+
+public class Throw {
+    public static void main(String[] args) {
+        Circle c = new Circle();
+        try {
+            c.setRadius(5);
+            c.setRadius(-1);
+            System.out.println("not reached");
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage() + "; radius stays " + c.getRadius());
+        }
+    }
+}</code></pre>
+<pre class="out"><code>Radius cannot be negative; radius stays 5.0</code></pre>
+<p>Throwing before the assignment means a bad value never reaches the field.</p>
+<details class="check"><summary>throw or throws: which one is followed by an object, and which by class names?</summary><p>throw takes an object (<code>throw new X(...)</code>); throws lists class names in a header.</p></details>
+
+<h3>9. What an exception object tells you</h3>
+<table><tr><th>Method</th><th>Returns</th></tr>
+<tr><td><code>getMessage()</code></td><td>the message given to the constructor, or null</td></tr>
+<tr><td><code>toString()</code></td><td>the full class name, a colon and the message</td></tr>
+<tr><td><code>printStackTrace()</code></td><td>prints the exception and the chain of method calls it passed through (to System.err)</td></tr>
+<tr><td><code>getCause()</code></td><td>the exception this one wraps, or null (section 11)</td></tr></table>
+<pre class="code"><code>RuntimeException e = new RuntimeException("Invalid");
+System.out.println(e.getMessage());
+System.out.println(e);
+System.out.println(new ArithmeticException().getMessage());</code></pre>
+<pre class="out"><code>Invalid
+java.lang.RuntimeException: Invalid
+null</code></pre>
+<details class="check"><summary>A catch prints <code>e.getMessage()</code> for <code>10 / 0</code>. What appears?</summary><p><code>/ by zero</code>, the JVM's message for that exception.</p></details>
+
+<h3>10. finally</h3>
+<p>A <code>finally</code> block after the catches runs <b>whatever happens</b> in the try: normal end, a caught exception, an uncaught one, a return, a break. It is the place for cleanup that must not be skipped:</p>
+<pre class="code"><code>public class Finally {
+    static int value() {
+        try {
+            System.out.print("T ");
+            return 5;
+        } finally {
+            System.out.print("F ");
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.println(value());
+    }
+}</code></pre>
+<pre class="out"><code>T F 5</code></pre>
+<p>The return value 5 is held while finally runs, then returned. A <code>break</code> inside the try also runs finally on the way out:</p>
+<pre class="code"><code>for (int i = 0; i < 3; i++) {
+    try {
+        if (i == 1)
+            break;
+        System.out.print(i + " ");
+    } finally {
+        System.out.print("F" + i + " ");
+    }
+}
+System.out.println();</code></pre>
+<pre class="out"><code>0 F0 F1</code></pre>
+<p>A <code>return</code> inside finally replaces the try's return value, and even swallows an exception. javac's lint warns about it (<code>[finally] finally clause cannot complete normally</code>); never do it.</p>
+<details class="check"><summary>A try throws an exception that no catch matches. Does finally run?</summary><p>Yes, and then the exception carries on up to the caller.</p></details>
+
+<h3>11. Rethrowing and chaining</h3>
+<p>A catch can do some work (log the problem) and then pass the same exception on with <code>throw e;</code>:</p>
+<pre class="code"><code>public class Rethrow {
+    static void test() {
+        try {
+            throw new IllegalArgumentException("E");
+        } catch (IllegalArgumentException e) {
+            System.out.println("Inner " + e.getMessage());
+            throw e;
+        }
+    }
+
+    public static void main(String[] args) {
+        try {
+            test();
+            System.out.println("After");
+        } catch (RuntimeException e) {
+            System.out.println("Outer " + e.getMessage());
+        }
+    }
+}</code></pre>
+<pre class="out"><code>Inner E
+Outer E</code></pre>
+<p>A catch can also throw a <b>new</b> exception, which then replaces the first. To keep the original, pass it to the new one's constructor as the <b>cause</b>; this is a <b>chained exception</b>:</p>
+<pre class="code"><code>try {
+    try {
+        throw new IllegalArgumentException("root");
+    } catch (IllegalArgumentException e) {
+        throw new Exception("wrapper", e);
+    }
+} catch (Exception e) {
+    System.out.println(e.getMessage() + " " + e.getCause().getMessage());
+}</code></pre>
+<pre class="out"><code>wrapper root</code></pre>
+<details class="check"><summary>A catch for IllegalArgumentException throws <code>new IllegalStateException("Second")</code> without a cause. What does the outer catch see?</summary><p>Only the IllegalStateException with message Second. The first exception is lost.</p></details>
+
+<h3>12. Writing your own exception class</h3>
+<p>Use the library's exceptions when one fits. When the caller needs to tell your error apart, or needs extra data about it, extend <code>Exception</code> (checked) or <code>RuntimeException</code> (unchecked), and pass the message up with super:</p>
+<pre class="code"><code>class LowMarksException extends Exception {
+    LowMarksException(int marks) {
+        super("Fail: " + marks);
+    }
+}
+
+public class Marks {
+    static void check(int marks) throws LowMarksException {
+        if (marks < 40)
+            throw new LowMarksException(marks);
+        System.out.println("Pass: " + marks);
+    }
+
+    public static void main(String[] args) {
+        int[] all = {75, 35, 90};
+        try {
+            for (int m : all)
+                check(m);
+        } catch (LowMarksException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+}</code></pre>
+<pre class="out"><code>Pass: 75
+Fail: 35</code></pre>
+<p>90 is never checked: the exception left the loop. Because LowMarksException extends Exception, it is checked: check must declare it, and <code>catch (Exception e)</code> would also catch it.</p>
+<details class="check"><summary>How would you keep the marks inside the exception object for the handler to read?</summary><p>Store them in a field set in the constructor, with a getter: <code>int getMarks()</code>.</p></details>
+
+<h3>13. When to use exceptions</h3>
+<p>Exceptions separate error handling from the normal path, which makes code easier to read. But throwing costs time (an object, the stack unwinding), and a try-catch used for an ordinary, expected case hides the logic. Use them for <b>unexpected</b> conditions. Test expected ones with an if:</p>
+<pre class="code"><code>try {
+    System.out.println(refVar.toString());
+} catch (NullPointerException ex) {
+    System.out.println("refVar is null");
+}
+// better:
+if (refVar != null)
+    System.out.println(refVar.toString());
+else
+    System.out.println("refVar is null");</code></pre>
+<p>Throw an exception when the method that finds the problem cannot decide what to do about it; handle it in the method that can.</p>
+<details class="check"><summary>A method looks up a name that may legitimately be missing. Exception or return value?</summary><p>A return value (such as −1 or null) tested with an if: a missing name is an expected outcome, not an error.</p></details>
+
+<h3>14. The File class</h3>
+<p><code>java.io.File</code> holds a file or folder <b>name</b> and asks the operating system about it. It does not read or write contents.</p>
+<table><tr><th>Method</th><th>Returns</th></tr>
+<tr><td><code>exists()</code></td><td>true if the file or folder is there</td></tr>
+<tr><td><code>isFile()</code>, <code>isDirectory()</code></td><td>which kind it is</td></tr>
+<tr><td><code>length()</code></td><td>the size in bytes</td></tr>
+<tr><td><code>getName()</code>, <code>getAbsolutePath()</code></td><td>the name, the full path</td></tr>
+<tr><td><code>delete()</code>, <code>renameTo(f)</code>, <code>mkdir()</code></td><td>true if it worked</td></tr></table>
+<p>A relative name like <code>"scores.txt"</code> means a file in the folder the program was started from. Write paths with <code>/</code>, which works on every system; a <code>\</code> in a Java string must be doubled (round 5).</p>
+<details class="check"><summary>Does <code>new File("notes.txt")</code> create a file?</summary><p>No. It only makes an object holding the name. PrintWriter (next section) creates the file.</p></details>
+
+<h3>15. Writing a file: PrintWriter</h3>
+<p><code>new PrintWriter(file)</code> creates the file, or <b>empties</b> an existing one, and gives you the same print, println and printf as System.out. Close it when done, or the last lines may never reach the disk.</p>
+<pre class="code"><code>File f = new File("data.txt");
+try (PrintWriter out = new PrintWriter(f)) {
+    out.println("3 4");
+}
+try (PrintWriter out = new PrintWriter(f)) {
+    out.println("5");
+}
+try (Scanner in = new Scanner(f)) {
+    while (in.hasNextInt())
+        System.out.print(in.nextInt() + " ");
+}
+System.out.println();</code></pre>
+<pre class="out"><code>5</code></pre>
+<p>The second PrintWriter wiped "3 4". Creating a PrintWriter throws the checked <code>FileNotFoundException</code> if the file cannot be created (a missing folder, no permission).</p>
+<details class="check"><summary>How many bytes does a file hold after <code>out.println("Asha 90"); out.println("Dev 85");</code> on Linux?</summary><p>15: seven characters and a newline, then six and a newline. (On Windows each line ends with two characters, \r\n.)</p></details>
+
+<h3>16. try-with-resources</h3>
+<p>Files, scanners and network connections are <b>resources</b>: borrowed from the system and to be returned. A resource declared in brackets after <code>try</code> is closed automatically when the block ends, normally or by an exception:</p>
+<pre class="code"><code>try (PrintWriter out = new PrintWriter("scores.txt")) {
+    out.println("Asha 90");
+}   // out.close() runs here, always</code></pre>
+<p>Before Java 7 the close went in a finally block. The bracket form is shorter and cannot forget. Several resources go in one bracket, separated by semicolons.</p>
+<details class="check"><summary>A try-with-resources has no catch. Where does a FileNotFoundException go?</summary><p>Up to the caller, as from any try without a matching catch. The method must declare it, since it is checked.</p></details>
+
+<h3>17. Reading a file: Scanner</h3>
+<p>A Scanner built on a File reads it exactly as a keyboard Scanner reads input: <code>next()</code>, <code>nextInt()</code>, <code>nextLine()</code>, and <code>hasNext()</code> / <code>hasNextInt()</code> to ask whether more is coming. A missing file throws <code>FileNotFoundException</code>.</p>
+<pre class="code"><code>File f = new File("scores.txt");
+try (PrintWriter out = new PrintWriter(f)) {
+    out.println("Asha 90");
+    out.println("Dev 85");
+}
+int total = 0;
+try (Scanner in = new Scanner(f)) {
+    while (in.hasNext()) {
+        String name = in.next();
+        total += in.nextInt();
+    }
+}
+System.out.println(total + " " + f.length());</code></pre>
+<pre class="out"><code>175 15</code></pre>
+<p>The read loop asks hasNext before each record, so it stops cleanly at the end of the file. Tokens are separated by any whitespace, so line breaks do not matter to next and nextInt; <code>useDelimiter(",")</code> changes the separator, to read comma-separated data.</p>
+<p class="tip"><b>Coming from C.</b> PrintWriter and Scanner play the parts of <code>fprintf</code> and <code>fscanf</code>, and try-with-resources the part of <code>fclose</code> (c-drill round 14). A missing file is an exception, not a NULL pointer you must remember to test.</p>
+<details class="check"><summary>A file has a number per line but the last line is a word. What does a loop of <code>while (in.hasNext()) sum += in.nextInt();</code> do?</summary><p>Throws InputMismatchException at the word. Loop on <code>hasNextInt()</code> to stop there instead.</p></details>
+
+<p><b>Last pass:</b> the question bank file <code>Exception_Handling.pdf</code>. Its Q37 and Q39 are about static methods (round 9), and Q38 uses classes from outside the decks.</p>

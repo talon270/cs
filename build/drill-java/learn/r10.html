@@ -1,0 +1,429 @@
+<div class="lesson-map"><b>What you need first:</b> round 9. Inheritance lets a new class start from an existing one and add or change only what differs. Polymorphism lets one variable of the general type hold any of the specific ones, and the object, not the variable, decides which method runs.
+<ol><li>Superclass and subclass</li><li>What is inherited</li><li>Constructors are chained</li><li>The super keyword</li><li>Overriding a method</li><li>Overriding versus overloading</li><li>The Object class: toString</li><li>Polymorphism and dynamic binding</li><li>What javac checks, what the JVM picks</li><li>Casting objects and instanceof</li><li>equals</li><li>ArrayList: a growing list of objects</li><li>protected</li><li>final classes and methods</li></ol></div>
+
+<h3>1. Superclass and subclass</h3>
+<p>Circles, rectangles and triangles share a colour, a "filled" flag and a creation date. Writing those three times is the redundancy round 6 warned about. Instead, put what they share in one general class, <code>GeometricObject</code>, and make each shape a <b>subclass</b> of it:</p>
+<pre class="code"><code>class GeometricObject {
+    private String color = "white";
+
+    String getColor() {
+        return color;
+    }
+
+    void setColor(String color) {
+        this.color = color;
+    }
+}
+
+class Circle extends GeometricObject {
+    private double radius;
+
+    Circle(double radius) {
+        this.radius = radius;
+    }
+
+    double getArea() {
+        return radius * radius * Math.PI;
+    }
+}
+
+public class Shapes {
+    public static void main(String[] args) {
+        Circle c = new Circle(2);
+        c.setColor("red");
+        System.out.printf("%s %.2f%n", c.getColor(), c.getArea());
+    }
+}</code></pre>
+<pre class="out"><code>red 12.57</code></pre>
+<p><code>extends</code> names the <b>superclass</b> (also called parent or base class). Circle is the <b>subclass</b> (child, derived class). A Circle object has everything a GeometricObject has, plus its own radius and getArea. Moving from a general class down to more specific ones is <b>specialization</b>; spotting what several classes share and lifting it into one superclass is <b>generalization</b>. A class extends exactly one superclass.</p>
+<p>The test for using inheritance is "is a": a circle <b>is a</b> geometric object. A car <b>has an</b> engine, so Car gets an Engine field instead.</p>
+<details class="check"><summary>Circle's methods cannot read <code>color</code> directly. Why not, and how do they get it?</summary><p>color is private to GeometricObject, and private means that class only, subclasses included. They call the inherited getColor().</p></details>
+
+<h3>2. What is inherited</h3>
+<p>A subclass inherits the superclass's fields and methods. It can then:</p>
+<ul><li>add new fields and methods;</li><li><b>override</b> an inherited method: give its own version (section 5).</li></ul>
+<p>Private members are inherited in the sense that every Circle object contains a color, but Circle's own code cannot name them. <b>Constructors are not inherited</b> at all: a Circle cannot be made with a GeometricObject constructor.</p>
+<details class="check"><summary>GeometricObject has <code>setColor(String)</code>. Can you call <code>c.setColor("red")</code> on a Circle c?</summary><p>Yes. setColor is inherited, and it sets the color stored inside c.</p></details>
+
+<h3>3. Constructors are chained</h3>
+<p>Making a subclass object runs a superclass constructor first, all the way up the chain. If a constructor does not start with <code>this(...)</code> or <code>super(...)</code>, javac puts <code>super();</code> there for you. So constructors run from the top class down:</p>
+<pre class="code"><code>class Engine {
+    Engine() {
+        System.out.print("E ");
+    }
+}
+
+class Car extends Engine {
+    Car() {
+        System.out.print("C ");
+    }
+}
+
+class Racer extends Car {
+    Racer() {
+        System.out.print("R ");
+    }
+}
+
+public class Chain {
+    public static void main(String[] args) {
+        new Racer();
+        new Car();
+        System.out.println();
+    }
+}</code></pre>
+<pre class="out"><code>E C R E C</code></pre>
+<p>This is <b>constructor chaining</b>. The hidden <code>super()</code> needs a no-arg constructor in the superclass. If the superclass declares only constructors with parameters, a subclass that relies on the hidden call fails:</p>
+<pre class="code"><code>class Fruit {
+    Fruit(String name) {
+        System.out.println(name);
+    }
+}
+
+class Apple extends Fruit {
+}
+
+public class NoSuper {
+    public static void main(String[] args) {
+        new Apple();
+    }
+}</code></pre>
+<pre class="out"><code>NoSuper.java:7: error: constructor Fruit in class Fruit cannot be applied to given types;</code></pre>
+<p>Apple's default constructor is <code>Apple() { super(); }</code>, and there is no <code>Fruit()</code>. The fix is a constructor in Apple that calls <code>super("apple")</code>. A class meant to be extended usually gets a no-arg constructor for this reason.</p>
+<details class="check"><summary>Every class extends Object (section 7). Which constructor runs first when you write <code>new Racer()</code>?</summary><p>Object's. The chain goes Object, Engine, Car, Racer; only the last three print.</p></details>
+
+<h3>4. The super keyword</h3>
+<p><code>super</code> refers to the superclass part of the current object. Two uses, like <code>this</code>:</p>
+<ul><li><code>super(arguments)</code> calls a superclass constructor. It must be the <b>first statement</b>, and it is the only way to call one: writing the superclass's name, as in <code>Fruit("x")</code>, is a syntax error.</li><li><code>super.method(arguments)</code> calls the superclass's version of a method, even when this class overrides it.</li></ul>
+<pre class="code"><code>class Shape {
+    Shape(String name) {
+        System.out.print("S:" + name + " ");
+    }
+}
+
+class Square extends Shape {
+    Square() {
+        this(2);
+        System.out.print("Q ");
+    }
+
+    Square(int side) {
+        super("sq" + side);
+        System.out.print("q" + side + " ");
+    }
+}
+
+public class Super {
+    public static void main(String[] args) {
+        new Square();
+        System.out.println();
+    }
+}</code></pre>
+<pre class="out"><code>S:sq2 q2 Q</code></pre>
+<p><code>new Square()</code> chains to <code>Square(2)</code> with this, which chains to Shape with super. Each finishes before the code after its call. A constructor can start with this(...) or super(...), not both.</p>
+<details class="check"><summary>Why can't a constructor call <code>super(...)</code> after setting a field?</summary><p>The superclass part must be built before the subclass part touches anything, so the call is allowed only as the first statement.</p></details>
+
+<h3>5. Overriding a method</h3>
+<p>A subclass <b>overrides</b> an inherited instance method by declaring one with the <b>same signature</b> and a compatible return type. Calls on a subclass object then run the new version. Inside it, <code>super.name()</code> still reaches the old one, so an override can extend instead of replace:</p>
+<pre class="code"><code>class Vehicle {
+    String describe() {
+        return "vehicle";
+    }
+}
+
+class Bus extends Vehicle {
+    String describe() {
+        return super.describe() + ", bus";
+    }
+}
+
+class Minibus extends Bus {
+    String describe() {
+        return super.describe() + ", mini";
+    }
+}
+
+public class Override {
+    public static void main(String[] args) {
+        Vehicle v = new Minibus();
+        System.out.println(v.describe());
+    }
+}</code></pre>
+<pre class="out"><code>vehicle, bus, mini</code></pre>
+<p>Without the <code>super.</code>, <code>describe()</code> inside Bus would call Bus's own describe, which would call itself again forever.</p>
+<p>The rules javac enforces:</p>
+<table><tr><th>An override may not</th><th>javac says</th></tr>
+<tr><td>change the return type to an unrelated one (int to double)</td><td><code>return type double is not compatible with int</code></td></tr>
+<tr><td>be static when the original is an instance method</td><td><code>overriding method is static</code></td></tr>
+<tr><td>be less visible (public to package-private)</td><td><code>attempting to assign weaker access privileges; was public</code></td></tr>
+<tr><td>replace a final method (section 14)</td><td><code>overridden method is final</code></td></tr></table>
+<p>Two things cannot be overridden. A <b>private</b> method is invisible to the subclass, so a method of the same name there is a new, unrelated method. A <b>static</b> method redeclared in a subclass <b>hides</b> the old one instead: which one runs depends on the declared type, as section 9 shows.</p>
+<details class="check"><summary>A subclass makes an inherited <code>protected</code> method <code>public</code>. Legal?</summary><p>Yes. An override may widen access, only not narrow it.</p></details>
+
+<h3>6. Overriding versus overloading</h3>
+<p>Same name, same parameter types, in a subclass: <b>override</b>, the new method replaces the old for subclass objects. Same name, <b>different</b> parameter types: <b>overload</b>, both methods exist side by side (round 6). A subclass method meant to override but given a different parameter list quietly becomes an overload:</p>
+<pre class="code"><code>class B {
+    public void p(double i) {
+        System.out.println(i * 2);
+    }
+}
+
+class A extends B {
+    public void p(int i) {
+        System.out.println(i);
+    }
+}
+
+public class Overload {
+    public static void main(String[] args) {
+        A a = new A();
+        a.p(10);
+        a.p(10.0);
+    }
+}</code></pre>
+<pre class="out"><code>10
+20.0</code></pre>
+<p>An A now has both p(int) and the inherited p(double). <code>p(10)</code> picks p(int); <code>p(10.0)</code> can only use p(double), B's version. Had A declared <code>p(double)</code>, both calls would run A's version and print 10.0 twice.</p>
+<p>Writing <code>@Override</code> on the line above a method asks javac to check that it really overrides something; a slip in the parameter list then becomes a compile error instead of a silent overload.</p>
+<details class="check"><summary>Animal has <code>void show()</code>; Dog declares <code>void show(String s)</code>. What does <code>Animal a = new Dog(); a.show();</code> run?</summary><p>Animal's show(). Dog added an overload with a parameter; it did not override show().</p></details>
+
+<h3>7. The Object class: toString</h3>
+<p>Every class without an <code>extends</code> extends <code>java.lang.Object</code>, so every class is a subclass of Object, directly or not. Object's methods are inherited by everything. Two matter most:</p>
+<ul><li><code>toString()</code> returns a text form of the object. Object's version gives the class name, <code>@</code>, and a hash number, such as <code>Loan@15037e5</code>: rarely useful, so classes override it.</li><li><code>equals(Object)</code>, section 11.</li></ul>
+<p>println and string joining call toString for you:</p>
+<pre class="code"><code>class Point {
+    int x, y;
+
+    Point(int x, int y) {
+        this.x = x;
+        this.y = y;
+    }
+
+    public String toString() {
+        return "(" + x + ", " + y + ")";
+    }
+}
+
+public class ToString {
+    public static void main(String[] args) {
+        Point p = new Point(2, 3);
+        System.out.println(p);
+        System.out.println("at " + p + "!");
+    }
+}</code></pre>
+<pre class="out"><code>(2, 3)
+at (2, 3)!</code></pre>
+<p>toString is <code>public</code> in Object, so an override must be public too (section 5's access rule).</p>
+<details class="check"><summary>Why is <code>public String tostring()</code> (small s) a bug that javac does not catch?</summary><p>It is a new method, not an override, and println still calls Object's toString. <code>@Override</code> would catch it.</p></details>
+
+<h3>8. Polymorphism and dynamic binding</h3>
+<p>A class defines a type. A subclass defines a <b>subtype</b>: Circle is a subtype of GeometricObject, which is its <b>supertype</b>. A variable of a supertype can refer to an object of any subtype, and a subtype object can be passed wherever the supertype is expected. That is <b>polymorphism</b> ("many forms").</p>
+<p>When a method is called through such a variable, the JVM runs the version belonging to the <b>object's actual class</b>, not the variable's declared type. It starts at the object's class and searches up the chain until it finds the method. This is <b>dynamic binding</b>:</p>
+<pre class="code"><code>class Person {
+    public String toString() {
+        return "Person";
+    }
+}
+
+class Student extends Person {
+    public String toString() {
+        return "Student";
+    }
+}
+
+class Graduate extends Student {
+}
+
+public class Dynamic {
+    static void m(Object x) {
+        System.out.print(x + " ");
+    }
+
+    public static void main(String[] args) {
+        m(new Graduate());
+        m(new Student());
+        m(new Person());
+        m("text");
+        System.out.println();
+    }
+}</code></pre>
+<pre class="out"><code>Student Student Person text</code></pre>
+<p>Graduate has no toString of its own, so the search finds Student's. A String is an Object too, and its toString returns the text. One method, m, handles every type, and the right toString runs for each: <b>generic programming</b>. An array of the supertype works the same way: <code>Shape[] items</code> can hold circles and squares, and a loop calling <code>s.area()</code> runs each one's own area.</p>
+<p>Overloading is sometimes called compile-time polymorphism (javac picks the version) and overriding run-time polymorphism (the JVM picks).</p>
+<details class="check"><summary><code>Person p = new Graduate();</code> Whose toString does <code>p.toString()</code> run?</summary><p>Student's. The object is a Graduate; the search goes Graduate (none), then Student (found).</p></details>
+
+<h3>9. What javac checks, what the JVM picks</h3>
+<p>Two steps, two different types:</p>
+<table><tr><th>Step</th><th>When</th><th>Uses</th></tr>
+<tr><td><b>Matching</b>: does a method with this name and these argument types exist?</td><td>compile time</td><td>the variable's <b>declared</b> type</td></tr>
+<tr><td><b>Binding</b>: which override runs?</td><td>run time</td><td>the object's <b>actual</b> class</td></tr></table>
+<p>So a method that exists only in the subclass cannot be called through a supertype variable, even when the object has it: <code>Animal a = new Dog(); a.bark();</code> stops with <code>cannot find symbol</code>. javac looked in Animal.</p>
+<p>Only overridden instance methods are bound at run time. <b>Fields</b> and <b>static methods</b> are picked by the declared type:</p>
+<pre class="code"><code>class A {
+    int value = 4;
+
+    void print() {
+        System.out.println("A " + value);
+    }
+}
+
+class B extends A {
+    int value = 9;
+
+    void print() {
+        System.out.println("B " + value + " " + super.value);
+    }
+}
+
+public class Fields {
+    public static void main(String[] args) {
+        A ref = new B();
+        System.out.println(ref.value);
+        ref.print();
+    }
+}</code></pre>
+<pre class="out"><code>4
+B 9 4</code></pre>
+<p>A B object holds two fields named value. <code>ref.value</code> uses the declared type, A, and reads 4; <code>print()</code> is overridden, so B's version runs, and inside B the name value means B's own field. Giving a subclass a field with the superclass's name is legal but confusing; avoid it.</p>
+<details class="check"><summary>P and C both declare <code>static String greet()</code>. What does <code>P p = new C(); p.greet()</code> return?</summary><p>P's greet. Static methods are hidden, not overridden, so the declared type decides. javac also warns: call static methods through the class name, <code>P.greet()</code>.</p></details>
+
+<h3>10. Casting objects and instanceof</h3>
+<p>Assigning a subtype object to a supertype variable is always safe, and needs no cast: <code>Object o = new Student();</code>. This is <b>upcasting</b>, done implicitly. Going the other way needs an <b>explicit cast</b>, because javac only knows o's declared type:</p>
+<pre class="code"><code>class Student {
+}
+
+public class Down {
+    public static void main(String[] args) {
+        Object o = new Student();
+        Student b = o;
+    }
+}</code></pre>
+<pre class="out"><code>Down.java:7: error: incompatible types: Object cannot be converted to Student</code></pre>
+<p><code>Student b = (Student) o;</code> compiles. The cast is a promise to javac, and the JVM checks it when the line runs. A wrong promise throws:</p>
+<pre class="code"><code>class Fruit {
+}
+
+class Apple extends Fruit {
+}
+
+class Orange extends Fruit {
+}
+
+public class BadCast {
+    public static void main(String[] args) {
+        Fruit f = new Apple();
+        Orange o = (Orange) f;
+    }
+}</code></pre>
+<pre class="out"><code>Exception in thread "main" java.lang.ClassCastException: class Apple cannot be cast to class Orange (Apple and Orange are in unnamed module of loader 'app')</code></pre>
+<p>An apple is a fruit, but a fruit is not necessarily an orange. Test first with <code>instanceof</code>, which is true when the object is of that class or any subclass of it:</p>
+<pre class="code"><code>Object o = "text";
+System.out.println((o instanceof String) + " " + (o instanceof Object) + " " + (o instanceof Integer));
+if (o instanceof String)
+    System.out.println(((String) o).length());</code></pre>
+<pre class="out"><code>true true false
+4</code></pre>
+<p>Note the brackets in <code>((String) o).length()</code>: the dot binds tighter than the cast, so <code>(String) o.length()</code> would try to call length on the Object first.</p>
+<p class="tip"><b>Coming from C.</b> A C cast between pointer types is never checked (c-drill round 8). A Java object cast is checked every time it runs.</p>
+<details class="check"><summary>A cast changes what, exactly: the object, or the type javac uses for the expression?</summary><p>Only the type javac uses. The object is the same object, of the same class, before and after.</p></details>
+
+<h3>11. equals</h3>
+<p>Object's equals is <code>return this == obj;</code>: the same object, as <code>==</code> tests. String overrides it to compare characters (round 5). To compare your own objects by content, override it, with the parameter type <code>Object</code>:</p>
+<pre class="code"><code>class Coin {
+    int value;
+
+    Coin(int value) {
+        this.value = value;
+    }
+
+    public boolean equals(Object o) {
+        if (o instanceof Coin)
+            return value == ((Coin) o).value;
+        return false;
+    }
+
+    public int hashCode() {
+        return value;
+    }
+}
+
+class Token {
+    int value;
+
+    Token(int value) {
+        this.value = value;
+    }
+}
+
+public class Equals {
+    public static void main(String[] args) {
+        Coin a = new Coin(5), b = new Coin(5);
+        Token c = new Token(5), d = new Token(5);
+        System.out.println((a == b) + " " + a.equals(b) + " " + c.equals(d) + " " + a.equals("5"));
+    }
+}</code></pre>
+<pre class="out"><code>false true false false</code></pre>
+<p>Token keeps Object's equals, so two Tokens with the same value are still unequal. The instanceof test makes equals safe for any argument: a String, or null (<code>null instanceof Coin</code> is false). Writing <code>equals(Coin o)</code> instead would be an overload, and code that calls <code>equals(Object)</code> would never reach it.</p>
+<p><b>Override hashCode with equals, always.</b> Object also has <code>int hashCode()</code>, a number that hash-based collections (round 17) use to find an object fast. The rule: two objects that are equal must return the same hashCode. Object's version gives each object its own number, so after overriding equals alone, two equal Coins would land in different places and a set would keep both. javac's lint warns about exactly this (<code>[overrides] Class Coin overrides equals, but neither it nor any superclass overrides hashCode method</code>). Build hashCode from the same fields equals compares: <code>return value;</code> here, or <code>return 31 * x + y;</code> for two fields.</p>
+<details class="check"><summary>When is <code>==</code> the right test on objects?</summary><p>When you mean "the very same object", such as checking a reference against null, or whether two variables share one object.</p></details>
+
+<h3>12. ArrayList: a growing list of objects</h3>
+<p>An array's size is fixed at creation. <code>java.util.ArrayList</code> is a class that keeps a list which grows and shrinks as you add and remove. Name the element type in angle brackets; the empty pair on the right lets Java fill it in:</p>
+<pre class="code"><code>ArrayList&lt;String&gt; list = new ArrayList&lt;&gt;();
+list.add("a");
+list.add("b");
+list.add(0, "c");
+list.add("d");
+list.remove(1);
+System.out.println(list + " " + list.size() + " " + list.indexOf("d") + " " + list.contains("a"));</code></pre>
+<pre class="out"><code>[c, b, d] 3 2 false</code></pre>
+<p><code>add(0, "c")</code> inserts at index 0 and shifts the rest right; <code>remove(1)</code> takes out index 1 (now "a") and shifts the rest left. A list prints its elements directly.</p>
+<table><tr><th>Job</th><th>Array</th><th>ArrayList</th></tr>
+<tr><td>create</td><td><code>String[] a = new String[10];</code></td><td><code>ArrayList&lt;String&gt; l = new ArrayList&lt;&gt;();</code></td></tr>
+<tr><td>read</td><td><code>a[i]</code></td><td><code>l.get(i)</code></td></tr>
+<tr><td>replace</td><td><code>a[i] = "x";</code></td><td><code>l.set(i, "x");</code></td></tr>
+<tr><td>size</td><td><code>a.length</code></td><td><code>l.size()</code></td></tr>
+<tr><td>append, insert, remove</td><td>not possible</td><td><code>l.add("x")</code>, <code>l.add(i, "x")</code>, <code>l.remove(i)</code></td></tr></table>
+<p>Like an array of objects, a list holds <b>references</b>. Changing an object through the list changes the object every other reference sees:</p>
+<pre class="code"><code>import java.util.ArrayList;
+
+class Item {
+    int value;
+
+    Item(int value) {
+        this.value = value;
+    }
+}
+
+public class ListRefs {
+    public static void main(String[] args) {
+        ArrayList&lt;Item&gt; items = new ArrayList&lt;&gt;();
+        Item a = new Item(5);
+        items.add(a);
+        items.add(new Item(8));
+        items.add(a);
+        items.get(0).value += 3;
+        a.value *= 2;
+        System.out.println(items.get(0).value + " " + items.get(1).value + " " + items.get(2).value + " " + items.size());
+    }
+}</code></pre>
+<pre class="out"><code>16 8 16 3</code></pre>
+<p>The element type is checked: an <code>ArrayList&lt;Student&gt;</code> refuses a plain Person (<code>Person cannot be converted to Student</code>), while an <code>ArrayList&lt;Person&gt;</code> takes Students too, by polymorphism. A list holds objects only; round 17 covers lists of numbers, and the rest of the Collections Framework.</p>
+<details class="check"><summary>A list holds <code>[x, y, z]</code>. What does it hold after <code>remove(0)</code> then <code>add(1, "w")</code>?</summary><p><code>[y, w, z]</code>.</p></details>
+
+<h3>13. protected</h3>
+<p>Round 9 listed four access levels. The one that matters for inheritance is <code>protected</code>: usable in the same package and in subclasses, even subclasses in another package. Ordered from least to most visible:</p>
+<table><tr><th>Modifier</th><th>Same class</th><th>Same package</th><th>Subclass elsewhere</th><th>Any class</th></tr>
+<tr><td><code>private</code></td><td>yes</td><td>no</td><td>no</td><td>no</td></tr>
+<tr><td>(none)</td><td>yes</td><td>yes</td><td>no</td><td>no</td></tr>
+<tr><td><code>protected</code></td><td>yes</td><td>yes</td><td>yes</td><td>no</td></tr>
+<tr><td><code>public</code></td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr></table>
+<p>All the classes in one of this drill's files are in the same (unnamed) package, so package-private and protected behave alike here; the difference shows once code is split into packages.</p>
+<details class="check"><summary>A field should be hidden from other classes but usable by subclasses. Which modifier?</summary><p><code>protected</code>. (Many designers prefer private with a protected getter, so the subclass still cannot bypass the class's checks.)</p></details>
+
+<h3>14. final classes and methods</h3>
+<p><code>final</code> has three meanings, all "cannot change":</p>
+<ul><li>A <b>final variable</b> is a constant once set: <code>static final double PI = 3.14159;</code>.</li><li>A <b>final method</b> cannot be overridden (<code>overridden method is final</code>).</li><li>A <b>final class</b> cannot be extended (<code>cannot inherit from final</code>). String and Math are final classes, so no one can make a subclass that changes how they behave.</li></ul>
+<details class="check"><summary>Why might a bank's <code>Account</code> make <code>withdraw</code> final?</summary><p>So no subclass can replace the method that enforces the balance check.</p></details>
+
+<p><b>Last pass:</b> the question bank file <code>Abstraction_Encapsulation_Inheritance_Polymorphism.pdf</code>. About a third of its 50 questions use <code>abstract</code> classes; round 12 covers those, so leave them until then.</p>

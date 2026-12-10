@@ -1,0 +1,70 @@
+<section data-id="r01.bytecode">
+<p><b>The idea.</b> javac translates Java into bytecode for the JVM, one <code>.class</code> file per class.</p>
+<ol><li><code>javac Welcome.java</code> checks the whole source file.</li><li>If it finds no error, it writes <code>Welcome.class</code>, which holds bytecode.</li><li><code>java Welcome</code> later hands that bytecode to a JVM, which runs it.</li></ol>
+<p><b>Common wrong answer.</b> <code>Welcome.exe</code>, from thinking of javac as gcc. Java never makes a file for one processor; the JVM is what makes bytecode run on this one.</p>
+</section>
+<section data-id="r01.run-command">
+<p><b>The idea.</b> <code>java</code> takes a <b>class name</b>, and finds the file itself.</p>
+<ol><li>The class inside <code>Welcome.class</code> is called <code>Welcome</code>.</li><li>So the command is <code>java Welcome</code>, with no extension.</li></ol>
+<p><b>Common wrong answer.</b> <code>java Welcome.class</code>. It fails with <code>Could not find or load main class Welcome.class</code>, because no class has that name. <code>javac</code> is the one that takes a file name, with <code>.java</code>.</p>
+</section>
+<section data-id="r01.print-println">
+<p><b>The idea.</b> <code>print</code> stays on the line; <code>println</code> ends it, even with nothing to print.</p>
+<ol><li><code>print("A")</code>: <code>A</code>, cursor stays.</li><li><code>println("B")</code>: <code>B</code> then a line break, so line 1 is <code>AB</code>.</li><li><code>print("C")</code>: <code>C</code> starts line 2.</li><li><code>println()</code>: ends line 2 after <code>C</code>.</li><li><code>println("D")</code>: line 3 is <code>D</code>.</li></ol>
+<p><b>Common wrong answer.</b> A blank line between <code>C</code> and <code>D</code>, from reading <code>println()</code> as "print an empty line". It only ends the line it is on, and that line already holds <code>C</code>.</p>
+</section>
+<section data-id="r01.quotes">
+<p><b>The idea.</b> Outside quotes, Java works out the expression; inside quotes, the text is printed as it is.</p>
+<ol><li><code>1 + 2 * 3</code>: multiplication first, 1 + 6 = 7.</li><li><code>"1 + 2 * 3"</code> is a string, so it prints character for character.</li></ol>
+<p><b>Common wrong answer.</b> <code>9</code> on the first line, from adding before multiplying. Java uses the usual order: <code>*</code> before <code>+</code>.</p>
+</section>
+<section data-id="r01.comments">
+<p><b>The idea.</b> Comments are removed before anything runs.</p>
+<ol><li><code>one</code> prints.</li><li>The <code>//</code> line is a comment: <code>two</code> never prints.</li><li><code>/*</code> starts a comment that runs to <code>*/</code>, across two lines: <code>three</code> and <code>four</code> never print.</li><li><code>five</code> prints; the <code>//</code> after it hides only the rest of that line.</li></ol>
+<p><b>Common wrong answer.</b> <code>one four five</code>, from thinking a block comment ends at the end of its first line. It ends only at <code>*/</code>.</p>
+</section>
+<section data-id="r01.logic-int">
+<p><b>The idea.</b> An int divided by an int gives an int: the fraction is thrown away.</p>
+<ol><li><code>9 / 5</code> is 1.8 on paper, but both are ints, so Java gives 1.</li><li>1 × 35 = 35.</li><li>35 + 32 = 67.</li></ol>
+<p><b>Common wrong answer.</b> <code>95</code>, the answer the formula meant. This is the deck's logic error: it compiles, runs and is wrong.</p>
+</section>
+<section data-id="r01.logic-double">
+<p><b>The idea.</b> One decimal operand makes the division decimal, and a decimal result prints with a decimal point.</p>
+<ol><li><code>9.0 / 5</code> = 1.8.</li><li>1.8 × 35 = 63.0.</li><li>63.0 + 32 = 95.0. A double always prints at least one digit after the point.</li></ol>
+<p><b>Common wrong answer.</b> <code>95</code>. The value is right, but the type is double, so Java prints <code>95.0</code>.</p>
+</section>
+<section data-id="r01.expression">
+<p><b>The idea.</b> Brackets first, then <code>*</code> and <code>/</code>, then <code>+</code> and <code>-</code>; any double in a step makes that step's result a double.</p>
+<ol><li>Top: <code>2 * 3</code> = 6, then 4.5 + 6 = 10.5.</li><li>Bottom: <code>10 - 3.0</code> = 7.0.</li><li>10.5 / 7.0 = 1.5.</li></ol>
+<p><b>Common wrong answer.</b> <code>1</code>, from treating the division as whole-number division. Both sides are doubles here, so the fraction stays.</p>
+</section>
+<section data-id="r01.error-runtime">
+<p><b>The idea.</b> javac checks the form of the code, not the values it will meet. Integer division by zero is caught only when it happens.</p>
+<ol><li>The line is valid Java, so it compiles. (With every warning on, javac does warn <code>[divzero] division by zero</code>, because both numbers are written in the code.)</li><li>At run time the division happens and Java throws <code>ArithmeticException: / by zero</code>.</li><li>Nothing catches it, so the program stops with exit status 1.</li></ol>
+<p><b>Common wrong answer.</b> "It prints Infinity". That is what <code>1.0 / 0</code> gives, with a double. With two ints there is no infinity to give, so Java throws.</p>
+</section>
+<section data-id="r01.error-logic">
+<p><b>The idea.</b> No message at all and a wrong answer is the mark of a logic error.</p>
+<ol><li>A syntax error stops javac: there would be no program to run.</li><li>A runtime error stops the program with an exception: the run would not end normally.</li><li>This one ran to the end and printed 67, because <code>9 / 5</code> is 1 in whole numbers.</li></ol>
+<p><b>Common wrong answer.</b> "A runtime error", because the mistake showed up while running. The test is whether the JVM stopped the program; here it did not.</p>
+</section>
+<section data-id="r01.missing-void">
+<p><b>The idea.</b> Every method declares what it returns. <code>main</code> returns nothing, which Java writes as <code>void</code>.</p>
+<ol><li>javac reads <code>public static main(</code> and finds no return type before the name.</li><li>It stops with <code>invalid method declaration; return type required</code>.</li><li>No <code>.class</code> file is written, so nothing runs.</li></ol>
+<p><b>Common wrong answer.</b> "It compiles but the run fails". The missing word is a syntax error, so it never gets as far as running.</p>
+</section>
+<section data-id="r01.two-public">
+<p><b>The idea.</b> A file may hold many classes, but at most one public class, and the file is named after it.</p>
+<ol><li><code>Main</code> is public and the file is <code>Main.java</code>: fine.</li><li><code>Helper</code> is also public, and it is not in <code>Helper.java</code>.</li><li>javac says <code>class Helper is public, should be declared in a file named Helper.java</code>.</li></ol>
+<p><b>Common wrong answer.</b> "No: Helper has no main method". A class needs <code>main</code> only if you run it; most classes have none. The fix is to drop <code>public</code> from Helper or move it to its own file.</p>
+</section>
+<section data-id="r01.hello">
+<p><b>The idea.</b> The whole skeleton, every time: a public class, a main method, statements inside.</p>
+<ol><li><code>public class Main {</code>, saved as <code>Main.java</code>.</li><li><code>public static void main(String[] args) {</code>.</li><li>Two <code>println</code> calls, one per line of output.</li><li>Close both blocks.</li></ol>
+<p><b>Common wrong answer.</b> One <code>println("Hello, Java Bye")</code>: that is one line. Each <code>println</code> ends its own line.</p>
+</section>
+<section data-id="r01.fix-f">
+<p><b>The idea.</b> Make the division a double division, and the rest follows.</p>
+<ol><li><code>9.0 / 5</code> = 1.8.</li><li><code>1.8 * 35 + 32</code> = 95.0.</li></ol>
+<p><b>Common wrong answer.</b> <code>9 / 5 * 35 + 32.0</code>. The <code>.0</code> on 32 comes too late: <code>9 / 5</code> has already been worked out as 1, so this prints 67.0.</p>
+</section>

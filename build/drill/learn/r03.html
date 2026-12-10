@@ -1,0 +1,195 @@
+<div class="lesson-map"><b>What you need first:</b> round 2 (types, printf). An <b>operator</b> is a symbol that computes a value from one or more <b>operands</b>: in <code>a + b</code>, <code>+</code> is the operator. Most marks lost on CSD101's "evaluate by hand" questions come from three rules in this round: integer division, precedence, and what <code>++</code> does when.
+<ol><li>Arithmetic, and integer division</li><li>Mixed types and casts</li><li>Precedence and associativity</li><li>Assignment and its short forms</li><li>Comparisons and logic</li><li>Short-circuit evaluation</li><li>++ and --</li><li>Bitwise operators and shifts</li><li>The conditional operator</li><li>Floating-point comparison and overflow</li></ol></div>
+
+<h3>1. Arithmetic, and integer division</h3>
+<!--plate:r03.divide-->
+<h4 class="part">The machine</h4>
+<p>An arithmetic combinator takes two whole numbers and puts out one. Its signals carry no fractions, so set to divide it keeps the whole part and drops the rest; set to <code>%</code> it puts out what was left over. With two <code>int</code>s, C's <code>/</code> and <code>%</code> are that combinator.</p>
+<h4 class="part">The C</h4>
+<table><tr><th>Operator</th><th>Meaning</th><th>Example</th><th>Value</th></tr>
+<tr><td><code>+ - *</code></td><td>add, subtract, multiply</td><td><code>13 * 5</code></td><td>65</td></tr>
+<tr><td><code>/</code></td><td>divide</td><td><code>13 / 5</code></td><td>2</td></tr>
+<tr><td><code>%</code></td><td>remainder (modulo)</td><td><code>13 % 5</code></td><td>3</td></tr></table>
+<p><b>When both operands are integers, <code>/</code> is integer division</b>: the result is an integer and the fraction is thrown away. 13 / 5 is 2, not 2.6, and nothing rounds: 19 / 10 is 1. With negative numbers C truncates <b>toward zero</b>, so −17 / 5 is −3, and the remainder takes the sign of the left operand.</p>
+<pre class="code"><code>printf("%d %d %d\n", 17 / 5, 17 % 5, 19 / 10);
+printf("%d %d %d\n", -17 / 5, -17 % 5, 17 % -5);</code></pre><pre class="out"><code>3 2 1
+-3 -2 2</code></pre>
+<p>The rule that ties them together: <code>(a / b) * b + a % b == a</code>, always. For −17 and 5: −3 × 5 + (−2) = −17.</p>
+<p><code>%</code> works only on integers. <code>7.5 % 2</code> is a compile error: <i>invalid operands to binary %</i>.</p>
+<h4 class="part">The rule</h4>
+<p>Two <code>int</code>s divide to an <code>int</code>: the fraction is dropped, toward zero. <code>%</code> gives what is left over, with the sign of the left side, and works on integers only.</p>
+<details class="check"><summary>What are <code>23 % 6</code> and <code>5 / 4 + 10 % 4</code>? (Both are on the deck.)</summary><p>23 = 3 × 6 + 5, so <b>5</b>. Then 5 / 4 is 1 and 10 % 4 is 2, so <b>3</b>.</p></details>
+
+<h3>2. Mixed types and casts</h3>
+<!--plate:r03.mixed-->
+<h4 class="part">The machine</h4>
+<p>Put a converter on each input of the combinator. When an <code>int</code> meets a <code>double</code>, the operator adds a converter that turns the <code>int</code> into a <code>double</code> first. A cast is a converter you place yourself, on one value, and where you place it decides what it converts: an operand before the division, or the result after it, when the fraction is already gone.</p>
+<h4 class="part">The C</h4>
+<p>If <b>either</b> operand is a <code>double</code> (or <code>float</code>), the other is converted and the operation is done in floating point. So <code>9 / 5</code> is 1 but <code>9 / 5.0</code> is 1.8. Each operator decides this for itself, one step at a time, which is how a single expression can lose its fraction halfway through:</p>
+<pre class="code"><code>printf("%.1f %.1f %.1f\n", 3 / 2 * 5.0, 30.0 + 26 / 10 + 2 * 3.0, 5 + 25 / 4 * 2.0 + 3);</code></pre><pre class="out"><code>5.0 38.0 20.0</code></pre>
+<ol><li><code>3 / 2</code> happens first, in integers: 1. Then 1 × 5.0 = 5.0.</li>
+<li><code>26 / 10</code> is 2, an integer, before it meets 30.0.</li>
+<li><code>25 / 4</code> is 6; 6 × 2.0 = 12.0; 5 + 12.0 + 3 = 20.0.</li></ol>
+<p><b>Assignment converts to the left side's type.</b> Storing a double in an int drops the fraction; storing an int result in a float does not bring back a fraction that was already lost:</p>
+<pre class="code"><code>int a = 10, b = 4, c;
+float x;
+c = a / b;
+x = a / b;
+printf("%d %.1f\n", c, x);</code></pre><pre class="out"><code>2 2.0</code></pre>
+<p><code>x</code> is 2.0, not 2.5: <code>a / b</code> was already 2 before it was stored. The fix is a <b>cast</b>, <code>(type)value</code>, which converts one value. Where you put it matters:</p>
+<pre class="code"><code>int a = 10, b = 4;
+printf("%.1f %.1f %.1f\n", (float)a / b, (float)(a / b), a / (float)b);</code></pre><pre class="out"><code>2.5 2.0 2.5</code></pre>
+<p><code>(float)a / b</code> converts <code>a</code> first, so the division is in floating point. <code>(float)(a / b)</code> divides first, in integers, then converts the 2. A cast from double to int truncates toward zero: <code>(int)7.9</code> is 7 and <code>(int)-7.9</code> is −7.</p>
+<h4 class="part">The rule</h4>
+<p>One <code>double</code> operand makes the operation <code>double</code>. To keep a fraction, cast an operand before the operator runs; a cast on the result is too late.</p>
+
+<h3>3. Precedence and associativity</h3>
+<!--plate:r03.prec-->
+<h4 class="part">The machine</h4>
+<p>An expression is a circuit of combinators. Precedence is the wiring: it decides which inputs each operator takes, so <code>5 * -3</code> is wired up before the <code>+</code> that uses its result. Brackets rewire the circuit.</p>
+<h4 class="part">The C</h4>
+<p><b>Precedence</b> decides which operator goes first, like × before + in school. <b>Associativity</b> decides the order among operators of equal precedence. Highest first:</p>
+<table><tr><th>Operators</th><th>Associativity</th></tr>
+<tr><td><code>()</code> <code>[]</code> postfix <code>++ --</code></td><td>left to right</td></tr>
+<tr><td>prefix <code>++ --</code>, unary <code>- !</code> <code>~</code>, <code>(type)</code>, <code>sizeof</code>, <code>&amp;</code> <code>*</code></td><td>right to left</td></tr>
+<tr><td><code>* / %</code></td><td>left to right</td></tr>
+<tr><td><code>+ -</code></td><td>left to right</td></tr>
+<tr><td><code>&lt;&lt; &gt;&gt;</code></td><td>left to right</td></tr>
+<tr><td><code>&lt; &lt;= &gt; &gt;=</code></td><td>left to right</td></tr>
+<tr><td><code>== !=</code></td><td>left to right</td></tr>
+<tr><td><code>&amp;</code>, then <code>^</code>, then <code>|</code></td><td>left to right</td></tr>
+<tr><td><code>&amp;&amp;</code>, then <code>||</code></td><td>left to right</td></tr>
+<tr><td><code>?:</code></td><td>right to left</td></tr>
+<tr><td><code>= += -= *= /= %=</code> …</td><td>right to left</td></tr></table>
+<p class="tip"><b>The deck's table leaves out the shifts and the bitwise operators.</b> They matter: the shifts sit <i>below</i> <code>+</code> and <code>-</code>, and <code>&amp;</code> sits below <code>==</code>. Both are exam traps, and section 8 shows them.</p>
+<p>Work an expression by hand by bracketing it in precedence order. <code>(9 + 5 * -3) + 5 / 4</code>: unary minus, then <code>5 * -3</code> is −15, then 9 + (−15) is −6, then 5 / 4 is 1, so −5.</p>
+<pre class="code"><code>printf("%d\n", (9 + 5 * -3) + 5 / 4);</code></pre><pre class="out"><code>-5</code></pre>
+<h4 class="part">The rule</h4>
+<p>Bracket an expression in precedence order, then work it out from the innermost bracket. When two operators tie, associativity decides: most go left to right, and the unary operators, <code>?:</code> and assignment go right to left.</p>
+
+<h3>4. Assignment and its short forms</h3>
+<!--plate:r03.assign-->
+<h4 class="part">The machine</h4>
+<p>A compound assignment is an inserter that loops back on its own chest. <code>a += 10</code> takes the value out of <code>a</code>, passes it through a combinator that adds 10, and puts the result back in <code>a</code>.</p>
+<h4 class="part">The C</h4>
+<p>An assignment is itself an expression, and its value is the value stored. That is why <code>a = b = c = 5</code> works: <code>=</code> associates right to left, so <code>c = 5</code> happens first and has the value 5, which <code>b = </code> then stores, and so on.</p>
+<p>The left side must be something with a memory location — a variable — called an <b>l-value</b>. <code>5 = x</code> and <code>a + b = 3</code> are compile errors.</p>
+<p>The compound forms do the operation and store it back: <code>a += b</code> means <code>a = a + b</code>, and the same for <code>-= *= /= %=</code>.</p>
+<pre class="code"><code>int a = 100;
+a += 10; printf("%d ", a);
+a -= 10; printf("%d ", a);
+a *= 10; printf("%d ", a);
+a /= 10; printf("%d ", a);
+a %= 10; printf("%d\n", a);</code></pre><pre class="out"><code>110 100 1000 100 0</code></pre>
+<h4 class="part">The rule</h4>
+<p><code>a op= b</code> means <code>a = a op b</code>. The left side must be a variable, and the assignment's own value is the value it stored.</p>
+
+<h3>5. Comparisons and logic</h3>
+<!--plate:r03.logic-->
+<h4 class="part">The machine</h4>
+<p><code>&amp;&amp;</code>, <code>||</code> and <code>!</code> are gates. <code>&amp;&amp;</code> lights its lamp only when both inputs are on, <code>||</code> when either is, and <code>!</code> inverts its one input. A comparison works the same way: it lights or it does not, so its value is 1 or 0.</p>
+<h4 class="part">The C</h4>
+<p>The relational operators <code>&lt; &lt;= &gt; &gt;= == !=</code> compare two values. C has no separate true/false type in this course's style of code: <b>a comparison is an int, 1 if true and 0 if false</b>. When C <i>tests</i> a value — in an <code>if</code>, a loop, or with <code>!</code> — any non-zero value counts as true.</p>
+<pre class="code"><code>int p = 7, q = 9;
+printf("%d %d %d %d\n", 10 &gt; 20, 25 &lt; 35.5, 32 != 21, p &amp;&amp; q);</code></pre><pre class="out"><code>0 1 1 1</code></pre>
+<div class="warn"><b>The deck says a true comparison "will print 1 in most cases" but may not.</b> The C standard fixes it: <code>&lt;</code>, <code>==</code>, <code>&amp;&amp;</code>, <code>||</code>, <code>!</code> and the rest always produce exactly 1 or 0. What can be any non-zero value is something you <i>test</i>, such as <code>if (7)</code>. So <code>(a &gt; b) + (c &gt; d)</code> reliably counts how many are true.</div>
+<table><tr><th><code>A</code></th><th><code>B</code></th><th><code>A &amp;&amp; B</code></th><th><code>A || B</code></th><th><code>!A</code></th></tr>
+<tr><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+<tr><td>0</td><td>non-zero</td><td>0</td><td>1</td><td>1</td></tr>
+<tr><td>non-zero</td><td>0</td><td>0</td><td>1</td><td>0</td></tr>
+<tr><td>non-zero</td><td>non-zero</td><td>1</td><td>1</td><td>0</td></tr></table>
+<p>Arithmetic happens before comparison, and comparison before logic: <code>a + b &gt; c - d &amp;&amp; e</code> is <code>((a + b) &gt; (c - d)) &amp;&amp; e</code>.</p>
+<h4 class="part">The rule</h4>
+<p>Comparisons and logic operators give exactly 1 or 0. When C tests a value, any value that is not 0 counts as true.</p>
+
+<h3>6. Short-circuit evaluation</h3>
+<!--plate:r03.short-->
+<h4 class="part">The machine</h4>
+<p>The two sides of <code>&amp;&amp;</code> and <code>||</code> are machines in series, and the second receives power only when the first did not settle the answer. After a 0 into <code>&amp;&amp;</code>, or a 1 into <code>||</code>, the second machine stays dark, and nothing it would do happens.</p>
+<h4 class="part">The C</h4>
+<p><code>&amp;&amp;</code> and <code>||</code> evaluate left to right and <b>stop as soon as the answer is known</b>. If the left side of <code>&amp;&amp;</code> is false, the right side is never run; if the left side of <code>||</code> is true, the right side is never run. This is a guarantee, and code relies on it:</p>
+<pre class="code"><code>int a = 0, b = 5;
+if (a != 0 &amp;&amp; b / a &gt; 1)     /* b / a never runs, so no division by zero */
+    printf("big\n");
+int c = (a == 0 || ++b);        /* ++b never runs */
+printf("%d %d\n", b, c);</code></pre><pre class="out"><code>5 1</code></pre>
+<p>The deck's example 4 combines this with an assignment's value: in <code>a = 3 &amp;&amp; (b = 4)</code>, <code>&amp;&amp;</code> binds tighter than <code>=</code>, the left side 3 is true, so <code>b = 4</code> runs and is 4, also true, and <code>a</code> gets 1.</p>
+<pre class="code"><code>int a, b = 0;
+a = 3 &amp;&amp; (b = 4);
+printf("%d %d\n", a, b);</code></pre><pre class="out"><code>1 4</code></pre>
+<h4 class="part">The rule</h4>
+<p><code>&amp;&amp;</code> stops at the first false side and <code>||</code> at the first true side. Put the guard on the left: <code>a != 0 &amp;&amp; b / a &gt; 1</code>.</p>
+
+<h3>7. ++ and --</h3>
+<!--plate:r03.incdec-->
+<h4 class="part">The machine</h4>
+<p><code>++</code> is a ticket dispenser on a chest. <code>a++</code> hands out the number on the chest, then advances it; <code>++a</code> advances first and hands out the new number. Either way the chest ends one higher. Only the ticket differs.</p>
+<h4 class="part">The C</h4>
+<p><code>++</code> adds 1 to a variable and <code>--</code> subtracts 1. Each has two forms, and the difference is only the <b>value the expression produces</b>:</p>
+<ul><li><b>Prefix</b> <code>++a</code>: add 1, and the expression's value is the <i>new</i> a.</li>
+<li><b>Postfix</b> <code>a++</code>: add 1, and the expression's value is the <i>old</i> a.</li></ul>
+<pre class="code"><code>int a = 10, b = 20, x;
+x = 50 + ++a;  printf("x=%d a=%d\n", x, a);
+x = 50 + a++;  printf("x=%d a=%d\n", x, a);
+x = a++ + --b; printf("x=%d a=%d b=%d\n", x, a, b);</code></pre><pre class="out"><code>x=61 a=11
+x=61 a=12
+x=31 a=13 b=19</code></pre>
+<p>On a line by itself, <code>a++;</code> and <code>++a;</code> do the same thing: nothing reads the value.</p>
+<div class="warn"><b>The deck asks for <code>x = a++ - ++a</code> and leaves it as "??".</b> There is no answer to find. The expression changes <code>a</code> twice with nothing that fixes the order, which is <b>undefined behaviour</b>: the standard allows any result. gcc warns <i>operation on 'a' may be undefined</i> [-Wsequence-point]. The same goes for <code>printf("%d %d", i++, ++i)</code>, which prints <code>6 7</code> under gcc and <code>5 7</code> under clang on this machine. The rule to write in an exam: <b>never change a variable twice in one expression, or read it in the same expression that changes it</b>.</div>
+<h4 class="part">The rule</h4>
+<p>Prefix gives the new value and postfix the old. Never change a variable twice in one expression.</p>
+
+<h3>8. Bitwise operators and shifts</h3>
+<!--plate:r03.bitwise-->
+<h4 class="part">The machine</h4>
+<p>Lay two numbers out as rows of levers, one column per bit. A bitwise operator is a row of gates that works column by column: <code>&amp;</code> lights where both levers are on, <code>|</code> where either is, <code>^</code> where they differ. <code>~</code> flips every lever, and a shift slides the whole row along.</p>
+<h4 class="part">The C</h4>
+<p>These work on the individual bits of integers (round 1's binary).</p>
+<table><tr><th>Operator</th><th>Bit rule</th><th>12 and 10</th><th>Result</th></tr>
+<tr><td><code>&amp;</code> AND</td><td>1 only where both are 1</td><td>1100 &amp; 1010</td><td>1000 = 8</td></tr>
+<tr><td><code>|</code> OR</td><td>1 where either is 1</td><td>1100 | 1010</td><td>1110 = 14</td></tr>
+<tr><td><code>^</code> XOR</td><td>1 where they differ</td><td>1100 ^ 1010</td><td>0110 = 6</td></tr>
+<tr><td><code>~</code> NOT</td><td>flip every bit</td><td>~0</td><td>−1 (all ones)</td></tr>
+<tr><td><code>&lt;&lt; n</code></td><td>shift left n places</td><td>3 &lt;&lt; 2</td><td>12 (× 4)</td></tr>
+<tr><td><code>&gt;&gt; n</code></td><td>shift right n places</td><td>100 &gt;&gt; 2</td><td>25 (÷ 4)</td></tr></table>
+<pre class="code"><code>printf("%d %d %d %d %d %d\n", 12 &amp; 10, 12 | 10, 12 ^ 10, ~0, 3 &lt;&lt; 2, 100 &gt;&gt; 2);</code></pre><pre class="out"><code>8 14 6 -1 12 25</code></pre>
+<p><b><code>&amp;</code> is not <code>&amp;&amp;</code></b>, and <code>^</code> is not a power: <code>2 ^ 3</code> is 1 (0010 XOR 0011), not 8.</p>
+<p><b>Two precedence traps.</b> The shifts sit below <code>+</code>, so <code>1 &lt;&lt; 2 + 1</code> is <code>1 &lt;&lt; 3</code> = 8. And <code>&amp;</code> sits below <code>==</code>, so <code>x &amp; 1 == 0</code> means <code>x &amp; (1 == 0)</code>, which is always 0. Bracket every bitwise test: <code>(x &amp; 1) == 0</code>.</p>
+<pre class="code"><code>// warns: -Wparentheses, -Wshift-op-parentheses
+printf("%d %d\n", 1 &lt;&lt; 2 + 1, (1 &lt;&lt; 2) + 1);</code></pre><pre class="out"><code>8 5</code></pre>
+<p>The midsem's <code>7%7 + 7/7 - 7*7 &gt;&gt; 1</code> is the same trap: all the arithmetic first, giving −48, then the shift. Shifting a negative number right is implementation-defined; gcc and clang both give −24 here.</p>
+<h4 class="part">The rule</h4>
+<p>Bitwise operators work on each bit, and they sit low in precedence: bracket every bitwise test, as in <code>(x &amp; 1) == 0</code>.</p>
+
+<h3>9. The conditional operator</h3>
+<!--plate:r03.cond-->
+<h4 class="part">The machine</h4>
+<p><code>?:</code> is a selector. The condition decides which of two inputs passes through, and only the input that passes is ever worked out.</p>
+<h4 class="part">The C</h4>
+<p><code>condition ? x : y</code> is an expression: if the condition is true its value is <code>x</code>, otherwise <code>y</code>. Only the chosen side is evaluated.</p>
+<pre class="code"><code>int m = 5, n = 9;
+int big = m &gt; n ? m : n;
+printf("%d is %s\n", big, big % 2 ? "odd" : "even");</code></pre><pre class="out"><code>9 is odd</code></pre>
+<p><code>sizeof</code> is an operator too, not a function, which is why <code>sizeof x</code> works without brackets for a variable.</p>
+<h4 class="part">The rule</h4>
+<p><code>c ? x : y</code> is a value: <code>x</code> when <code>c</code> is not 0, otherwise <code>y</code>. Only the chosen side runs.</p>
+
+<h3>10. Floating-point comparison and overflow</h3>
+<!--plate:r03.float-->
+<h4 class="part">The machine</h4>
+<p>A <code>double</code> is a scale with marks, and a result can land only on a mark. 0.1 + 0.2 lands on the mark next to the one 0.3 is stored on, so <code>==</code> says no. An integer is a counter with a top: an <code>unsigned</code> one rolls over to 0, and a signed one has no rule for what comes next.</p>
+<h4 class="part">The C</h4>
+<p>Round 1 showed that 0.1 has no exact binary form. Arithmetic on approximations gives approximations, so <code>==</code> on doubles is unreliable:</p>
+<pre class="code"><code>double s = 0.1 + 0.2;
+printf("%d %.17f\n", s == 0.3, s);</code></pre><pre class="out"><code>0 0.30000000000000004</code></pre>
+<p>Compare with a tolerance instead: two doubles are "equal" when their difference is tiny.</p>
+<pre class="code"><code>double s = 0.1 + 0.2, diff = s - 0.3;
+if (diff &lt; 0) diff = -diff;
+printf("%d\n", diff &lt; 1e-9);</code></pre><pre class="out"><code>1</code></pre>
+<p>A <code>float</code> makes this worse. The deck's Celsius program stores 97.7 in a float, and printing it shows the float's nearest value:</p>
+<pre class="code"><code>float cent = 36.5f, fahr;
+fahr = cent * (9.0 / 5.0) + 32;
+printf("%f\n", fahr);</code></pre><pre class="out"><code>97.699997</code></pre>
+<p><b>Signed integer overflow is undefined behaviour.</b> <code>INT_MAX + 1</code> does not reliably wrap to <code>INT_MIN</code>; the compiler is allowed to assume it never happens and optimise accordingly. Unsigned types wrap by definition (round 1). If a sum might not fit in an <code>int</code>, use <code>long long</code>.</p>
+<h4 class="part">The rule</h4>
+<p>Compare doubles with a tolerance, never with <code>==</code>. Unsigned overflow wraps; signed overflow is undefined behaviour, so choose a type wide enough for the largest value.</p>

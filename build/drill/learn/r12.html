@@ -1,0 +1,205 @@
+<div class="lesson-map"><b>What you need first:</b> rounds 6–8 (arrays, functions, pointers). An array groups many values of <b>one</b> type. A <b>structure</b> groups values of <b>different</b> types that belong together — a student's name, roll number and marks — under one name, so they can be passed, copied and stored as one thing.
+<ol><li>Defining a structure</li><li>Initialising, and what the deck gets wrong</li><li>Members: the dot</li><li>Assignment copies everything; == compares nothing</li><li>typedef</li><li>Arrays of structures, structures of arrays</li><li>Structures and functions</li><li>Pointers to structures: the arrow</li><li>Size and padding</li><li>Unions, briefly</li></ol></div>
+
+<h3>1. Defining a structure</h3>
+<!--plate:r12.define-->
+<h4 class="part">The machine</h4>
+<p>A structure's definition is a blueprint for a chest with named compartments: name, roll_number, total_marks and dob, each as wide as its type. The compiler decides where each compartment starts, and leaves empty slots, <b>padding</b>, where the next one cannot start straight away. Nothing is built yet: a blueprint takes no room in the factory.</p>
+<h4 class="part">The C</h4>
+<pre class="code"><code>struct student {
+    char name[30];
+    int roll_number;
+    int total_marks;
+    char dob[11];
+};                         /* the semicolon is required */</code></pre>
+<p>This defines a new <b>type</b>, <code>struct student</code>. <code>student</code> is the <b>tag</b>; <code>name</code>, <code>roll_number</code> and the rest are its <b>members</b>, each with its own type. The definition reserves no memory: it is a template. Declaring variables of the type does:</p>
+<pre class="code"><code>struct student s1, s2, s3;</code></pre>
+<p>You can also declare variables in the definition itself, <code>struct student { … } s1, s2;</code>. Members can be anything — ints, arrays, pointers, other structs — and member names only need to be distinct within their struct.</p>
+<p class="tip"><b>The deck's bank-account exercise declares <code>int AcountNo[10];</code></b> for "account number: up to 10 integers". That is ten separate ints. It means ten <i>digits</i>, and a ten-digit number does not even fit in an <code>int</code> (the largest is 2,147,483,647). Store an account number as a string, <code>char account_no[11];</code> — you never do arithmetic on it.</p>
+<h4 class="part">The rule</h4>
+<p>A definition creates a <b>type</b>, not a variable, and ends with a semicolon. Declaring a variable of that type builds a chest.</p>
+
+<h3>2. Initialising, and what the deck gets wrong</h3>
+<!--plate:r12.init-->
+<h4 class="part">The machine</h4>
+<p>Initialising fills a new chest as it is built. Items without names go into the compartments in the blueprint's order; an item written <code>.marks =</code> goes into the compartment it names. A compartment that gets no item reads 0.</p>
+<h4 class="part">The C</h4>
+<p>Like an array: values in braces, in member order. Members not given are zero.</p>
+<pre class="code"><code>struct student { int roll; char name[20]; float marks; };
+struct student s1 = {1, "Kar", 90.5f};
+struct student s2 = {.marks = 72.0f, .roll = 2};     /* designated: by name, any order */
+printf("%d %s %.1f | %d [%s] %.1f\n", s1.roll, s1.name, s1.marks, s2.roll, s2.name, s2.marks);</code></pre><pre class="out"><code>1 Kar 90.5 | 2 [] 72.0</code></pre>
+<p>A <b>designated initialiser</b>, <code>.member = value</code>, names the member, so the order no longer matters and unnamed members still become zero. s2's name is an empty string.</p>
+<div class="warn"><b>The deck writes <code>{2, 'Jenny', 80.42}</code>.</b> Single quotes make a <i>character</i> constant, and <code>'Jenny'</code> is a multi-character one: an <code>int</code> whose value the compiler chooses, not the string "Jenny". It compiles with six warnings under clang, and what it stores is worse than garbage-looking: the brace list fills the <code>name</code> array element by element, so the int goes into <code>name[0]</code> as one byte, the 80.42 goes into <code>name[1]</code> as the character 80, and <code>marks</code> gets nothing.</div>
+<pre class="code"><code>// warns: -Woverflow, -Wmultichar, -Wmissing-braces
+struct student { int roll; char name[20]; float marks; };
+struct student s2 = {2, 'Jenny', 80.42};
+printf("roll=%d name=[%s] marks=%.2f\n", s2.roll, s2.name, s2.marks);</code></pre><pre class="out"><code>roll=2 name=[yP] marks=0.00</code></pre>
+<p>Strings take double quotes: <code>{2, "Jenny", 80.42f}</code>. (The same slide also writes <code>void main(0</code>.)</p>
+<h4 class="part">The rule</h4>
+<p>Braces fill the members in order, or by name with <code>.member = value</code>. Members you leave out are zero. A string takes double quotes.</p>
+
+<h3>3. Members: the dot</h3>
+<!--plate:r12.dot-->
+<h4 class="part">The machine</h4>
+<p>The dot opens one compartment of one chest. <code>s1.roll</code> is the roll compartment of s1, and you use it as you use any int chest: read it, add to it, or hand over its stop.</p>
+<h4 class="part">The C</h4>
+<p><code>variable.member</code> is the member, an ordinary variable of its own type: read it, assign it, pass its address.</p>
+<pre class="code"><code>// input: Rahul 101
+struct student { char name[20]; int roll; } s1;
+scanf("%19s %d", s1.name, &amp;s1.roll);       /* name is an array: no &amp; */
+s1.roll += 5;
+printf("Name: %s, roll: %d, third letter: %c\n", s1.name, s1.roll, s1.name[2]);</code></pre><pre class="out"><code>Name: Rahul, roll: 106, third letter: h</code></pre>
+<p>Dots chain for a struct inside a struct, and brackets mix in for arrays: <code>s1.marks[2]</code> is the third mark, <code>p.dob.year</code> is the year inside a date member.</p>
+<h4 class="part">The rule</h4>
+<p><code>variable.member</code> is one member of a struct variable: an ordinary variable of the member's type.</p>
+
+<h3>4. Assignment copies everything; == compares nothing</h3>
+<!--plate:r12.assign-->
+<h4 class="part">The machine</h4>
+<p><code>b = a</code> is one inserter that moves every compartment of a into b at once, arrays included. a keeps its values, and b is a separate chest afterwards. <code>a == b</code> means nothing for two chests, and the bots refuse to build it.</p>
+<h4 class="part">The C</h4>
+<p><b>Unlike arrays, structures can be assigned.</b> <code>b = a;</code> copies every member — including arrays inside the struct, element by element. The copy is independent afterwards.</p>
+<pre class="code"><code>struct marks { char who[8]; int m[3]; };
+struct marks a = {"Ana", {70, 80, 90}}, b;
+b = a;
+b.m[0] = 0;
+b.who[0] = 'E';
+printf("%s %d | %s %d\n", a.who, a.m[0], b.who, b.m[0]);</code></pre><pre class="out"><code>Ana 70 | Ena 0</code></pre>
+<p>Two things assignment cannot do. <b>Compare</b>: <code>if (a == b)</code> is a compile error (<i>invalid operands to binary ==</i>); compare the members you care about. And <b>mix types</b>: the deck's RECORD1 and RECORD2 have identical members but different tags, so they are different types and <code>rec1 = rec2;</code> is an error (<i>incompatible types when assigning</i>).</p>
+<h4 class="part">The rule</h4>
+<p>Assigning a struct copies every member. Structs cannot be compared with <code>==</code>, and only a struct of the same type can be assigned.</p>
+
+<h3>5. typedef</h3>
+<!--plate:r12.typedef-->
+<h4 class="part">The machine</h4>
+<p>typedef sticks a short name on a blueprint. <code>Frac half;</code> builds the same chest as writing the whole struct out: the label adds nothing to the chest.</p>
+<h4 class="part">The C</h4>
+<p><code>typedef</code> gives a type a new name. With structs it saves writing <code>struct</code> everywhere:</p>
+<pre class="code"><code>typedef struct {
+    int num, den;
+} Frac;
+
+Frac half = {1, 2};
+Frac f = half;
+f.num = 3;
+printf("%d/%d %d/%d\n", half.num, half.den, f.num, f.den);</code></pre><pre class="out"><code>1/2 3/2</code></pre>
+<p><code>Frac</code> is now a type name like <code>int</code>. The struct here has no tag at all, which is fine: the typedef name is enough.</p>
+<h4 class="part">The rule</h4>
+<p><code>typedef</code> <i>type name</i><code>;</code> makes <i>name</i> a second name for the type. It creates no new type and no variable.</p>
+
+<h3>6. Arrays of structures, structures of arrays</h3>
+<!--plate:r12.array-->
+<h4 class="part">The machine</h4>
+<p>An array of structs is a row of compartment chests at consecutive stops, each as wide as one struct. <code>s[i]</code> picks chest i, and <code>s[i].marks</code> opens one compartment of it.</p>
+<h4 class="part">The C</h4>
+<p>An array of structs is a table: one struct per row, one member per column. <code>s[i].marks</code> is row i's marks.</p>
+<pre class="code"><code>struct st { int roll; float marks; };
+struct st s[4] = {{1, 72.5f}, {2, 88.0f}, {3, 64.5f}, {4, 88.0f}};
+int best = 0;
+float total = 0;
+for (int i = 0; i &lt; 4; i++) {
+    total += s[i].marks;
+    if (s[i].marks &gt; s[best].marks)
+        best = i;
+}
+printf("top roll %d with %.1f, average %.2f\n", s[best].roll, s[best].marks, total / 4);</code></pre><pre class="out"><code>top roll 2 with 88.0, average 78.25</code></pre>
+<p>Sorting a table by one column uses round 9's sorts unchanged, except that the comparison looks at a member and the swap moves whole structs — which assignment makes easy:</p>
+<pre class="code"><code>struct st { int roll; float marks; };
+struct st s[4] = {{1, 72.5f}, {2, 88.0f}, {3, 64.5f}, {4, 91.0f}};
+for (int i = 0; i &lt; 3; i++)
+    for (int j = 0; j &lt; 3 - i; j++)
+        if (s[j].marks &lt; s[j + 1].marks) {      /* highest first */
+            struct st t = s[j];
+            s[j] = s[j + 1];
+            s[j + 1] = t;
+        }
+for (int i = 0; i &lt; 4; i++)
+    printf("%d ", s[i].roll);
+printf("\n");</code></pre><pre class="out"><code>4 2 1 3</code></pre>
+<p>A struct can hold arrays and other structs:</p>
+<pre class="code"><code>struct date { int d, m, y; };
+struct person { char name[10]; struct date dob; int marks[3]; };
+struct person p = {"Ana", {24, 9, 2003}, {81, 77, 90}};
+printf("%s %02d/%02d/%d, subject 3: %d\n", p.name, p.dob.d, p.dob.m, p.dob.y, p.marks[2]);</code></pre><pre class="out"><code>Ana 24/09/2003, subject 3: 90</code></pre>
+<h4 class="part">The rule</h4>
+<p><code>s[i].member</code> is a member of element i. Assignment moves whole structs, so a sort swaps rows with three assignments.</p>
+
+<h3>7. Structures and functions</h3>
+<!--plate:r12.pass-->
+<h4 class="part">The machine</h4>
+<p>Passing a struct builds a second chest in the function's machine and copies every compartment into it. A change to the copy is torn down with the machine. Passing <code>&amp;a</code> hands over a card naming a's stop instead, and the function changes main's chest itself.</p>
+<h4 class="part">The C</h4>
+<p>A struct is passed <b>by value</b>, like an int: the function gets a complete copy, and changes to it stay inside (trace T25). A function can also <b>return</b> a struct, which is the clean way to hand back several values at once.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+struct point { double x, y; };
+
+struct point midpoint(struct point a, struct point b)
+{
+    struct point m = {(a.x + b.x) / 2, (a.y + b.y) / 2};
+    return m;
+}
+
+int main(void)
+{
+    struct point p = {0, 0}, q = {4, 6};
+    struct point m = midpoint(p, q);
+    printf("(%.1f, %.1f)\n", m.x, m.y);
+    return 0;
+}</code></pre><pre class="out"><code>(2.0, 3.0)</code></pre>
+<p>Copying is fine for small structs. For a large one — the deck's RECORD has 480 bytes of addresses — or for a function that must change the caller's struct, pass a pointer instead.</p>
+<h4 class="part">The rule</h4>
+<p>A struct is passed and returned <b>by value</b>: a complete copy. Pass a pointer when the function must change the caller's struct, or when the struct is large.</p>
+
+<h3>8. Pointers to structures: the arrow</h3>
+<!--plate:r12.arrow-->
+<h4 class="part">The machine</h4>
+<p><code>p-&gt;age</code> is two moves: follow the card in p to its stop, then open the age compartment of the chest standing there. <code>(*p).age</code> writes the same two moves out in full.</p>
+<h4 class="part">The C</h4>
+<p>Given <code>struct person *p</code>, the member is <code>(*p).age</code>: dereference, then select. The brackets are required, because <code>.</code> binds tighter than <code>*</code> — <code>*p.age</code> means <code>*(p.age)</code>, an error. Since this is so common, C has a shorthand: <b><code>p-&gt;age</code></b> means <code>(*p).age</code>.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+struct person { char name[10]; int age; };
+
+void older(struct person p)      { p.age++; }      /* a copy */
+void older_ptr(struct person *p) { p-&gt;age++; }     /* the caller's struct */
+
+int main(void)
+{
+    struct person a = {"Ravi", 20};
+    older(a);
+    older_ptr(&amp;a);
+    older_ptr(&amp;a);
+    printf("%s %d\n", a.name, a.age);
+    return 0;
+}</code></pre><pre class="out"><code>Ravi 22</code></pre>
+<p>The first call changed a copy and was lost; the two pointer calls each changed <code>a</code>. Pass <code>const struct person *p</code> when a function only needs to read a large struct: no copy, and the compiler stops accidental writes.</p>
+<h4 class="part">The rule</h4>
+<p><code>p-&gt;member</code> means <code>(*p).member</code>. The brackets matter: <code>*p.member</code> means <code>*(p.member)</code>.</p>
+
+<h3>9. Size and padding</h3>
+<!--plate:r12.size-->
+<h4 class="part">The machine</h4>
+<p>Each compartment must start at a slot its type is read from fastest: a double at a multiple of 8, an int at a multiple of 4. The compiler leaves empty slots to get there, so the order of the members changes the size of the chest.</p>
+<h4 class="part">The C</h4>
+<p>A struct is at least the sum of its members, and often more. The processor reads an <code>int</code> fastest from an address that is a multiple of 4, and a <code>double</code> from a multiple of 8, so the compiler inserts unused <b>padding</b> bytes to line members up. Member order changes the total:</p>
+<pre class="code"><code>struct A { char a; double b; char c; };
+struct B { double b; char a; char c; };
+printf("%zu %zu\n", sizeof(struct A), sizeof(struct B));</code></pre><pre class="out"><code>24 16</code></pre>
+<p>Both hold 10 bytes of data. A pads 7 bytes after <code>a</code> and 7 after <code>c</code>; B packs the chars together and pads 6. These numbers are for this machine (x86-64 Linux); the rule that sizeof may exceed the sum holds everywhere. Use <code>sizeof</code>, never your own addition.</p>
+<h4 class="part">The rule</h4>
+<p><code>sizeof</code> a struct is at least the sum of its members, and often more, because of padding. Use <code>sizeof</code>, never your own sum.</p>
+
+<h3>10. Unions, briefly</h3>
+<!--plate:r12.union-->
+<h4 class="part">The machine</h4>
+<p>A union is one chest with several labels on the same slots. Writing through one label fills the slots; reading through another label reads those same slots, whatever was written last.</p>
+<h4 class="part">The C</h4>
+<p>CSD101's plan puts unions in the same week. A <b>union</b> looks like a struct, but all its members share the <b>same</b> memory: it is as big as its largest member, and holds one of them at a time. Writing one member and reading another reinterprets the same bytes:</p>
+<pre class="code"><code>union U { int i; unsigned char c[4]; } u;
+u.i = 0x41424344;
+printf("%zu %c %c\n", sizeof u, u.c[0], u.c[3]);</code></pre><pre class="out"><code>4 D A</code></pre>
+<p><code>c[0]</code> is the int's lowest byte, 0x44 ('D'), because this processor is <b>little-endian</b>: it stores the least significant byte first. A union saves space when a value is one of several types but never two at once; you usually pair it with a member that records which one.</p>
+<h4 class="part">The rule</h4>
+<p>A union's members share one block of memory, as large as its largest member. It holds one member's value at a time.</p>

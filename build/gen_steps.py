@@ -112,28 +112,220 @@ def locals_now(frame):
         block = block.superblock
     return out
 
-steps = []
-gdb.execute("break main")
-gdb.execute("run")
-base = os.path.basename(SRC)
-while True:
-    try:
-        frame = gdb.selected_frame()
-    except gdb.error:
-        break
-    sal = frame.find_sal()
-    fn = sal.symtab.filename if sal and sal.symtab else None
-    if fn and os.path.basename(fn) == base and sal.line:
-        steps.append([sal.line, frame.name() or "?", locals_now(frame)])
-    try:
-        gdb.execute("step", to_string=True)
-    except gdb.error:
-        break
-    try:
-        gdb.selected_frame()
-    except gdb.error:
-        break
-json.dump({"steps": steps, "gran": "line"}, open(OUT, "w"), separators=(",", ":"))
+def trace_lines():
+    """c.html's stepper: per line, the innermost frame's locals as gdb prints them."""
+    steps = []
+    gdb.execute("break main")
+    gdb.execute("run")
+    base = os.path.basename(SRC)
+    while True:
+        try:
+            frame = gdb.selected_frame()
+        except gdb.error:
+            break
+        sal = frame.find_sal()
+        fn = sal.symtab.filename if sal and sal.symtab else None
+        if fn and os.path.basename(fn) == base and sal.line:
+            steps.append([sal.line, frame.name() or "?", locals_now(frame)])
+        try:
+            gdb.execute("step", to_string=True)
+        except gdb.error:
+            break
+        try:
+            gdb.selected_frame()
+        except gdb.error:
+            break
+    json.dump({"steps": steps, "gran": "line"}, open(OUT, "w"), separators=(",", ":"))
+
+
+def trace_full():
+    """The C drill's machine plates (build/gen_plates.py), under TRACE_FULL=1.
+    Per step: the cell line about to run, every frame of the cell's file
+    (innermost first), each variable with its size, address and pointer target,
+    the file's globals, and everything printed so far, read from the redirected
+    stdout. gdb reads memory, not meaning, so three rules keep junk off a plate:
+      1. a local shows only after its declaration line has run in the current
+         entry of its block; a loop body's locals start again on every pass.
+         A line has run once its frame moves on from it: a call on the line
+         (int a = f();) has to return first
+      2. bytes still all 0xFE, the -ftrivial-auto-var-init=pattern fill, show as "?"
+      3. parameters, static locals and globals always show
+    Rule 2 has a known ceiling: a char that really holds 0xFE also shows "?".
+    A cell that allocates is linked with gen_plates.py's heap log: each step then
+    also holds "heap", every block the cell asked for (address, size asked for,
+    live or freed), and a pointer into a live block holds "block", the block's
+    elements from the pointer on, read through the pointer's type. A freed
+    block is never read: its bytes belong to the allocator again."""
+    import shlex
+    LOG = os.environ["TRACE_LOG"]
+    ARGS = json.loads(os.environ.get("TRACE_ARGS", "[]"))
+    LIMIT = int(os.environ.get("TRACE_LIMIT", "5000"))
+    base = os.path.basename(SRC)
+    fill = b"\xfe"
+
+    def mine(f):
+        sal = f.find_sal()
+        return bool(sal and sal.symtab and os.path.basename(sal.symtab.filename) == base)
+
+    def untouched(v):
+        if v.address is None or v.type.sizeof == 0:
+            return False
+        try:
+            raw = bytes(gdb.selected_inferior().read_memory(int(v.address), v.type.sizeof))
+        except gdb.MemoryError:
+            return False
+        return raw == fill * v.type.sizeof
+
+    def value(v):
+        t = v.type.strip_typedefs()
+        if t.code == gdb.TYPE_CODE_ARRAY:
+            lo, hi = t.range()
+            return [value(v[i]) for i in range(lo, hi + 1)]
+        if t.code in (gdb.TYPE_CODE_STRUCT, gdb.TYPE_CODE_UNION):
+            return {f.name: value(v[f.name]) for f in t.fields() if f.name}
+        return "?" if untouched(v) else str(v)
+
+    def entry(v):
+        rec = {"v": value(v), "size": v.type.sizeof}
+        if v.address is not None:
+            rec["at"] = int(v.address)
+        if v.type.strip_typedefs().code == gdb.TYPE_CODE_PTR and rec["v"] != "?":
+            rec["p"] = int(v)
+            el = v.type.strip_typedefs().target()
+            for b in HEAP or []:
+                if b["live"] and b["at"] <= rec["p"] < b["at"] + b["size"] and el.sizeof:
+                    n = (b["at"] + b["size"] - rec["p"]) // el.sizeof
+                    if n:
+                        rec["block"] = value(v.cast(el.array(n - 1).pointer()).dereference())
+                    break
+        return rec
+
+    def heap_now():
+        """The heap log's table, or None for a cell that does not allocate."""
+        try:
+            n = int(gdb.parse_and_eval("drill_heaps"))
+        except gdb.error:
+            return None
+        t = gdb.parse_and_eval("drill_heap")
+        return [{"at": int(t[i]["at"]), "size": int(t[i]["size"]), "live": bool(int(t[i]["live"]))}
+                for i in range(n)]
+
+    def chain(f):
+        out = []
+        try:
+            b = f.block()
+        except RuntimeError:
+            return out
+        while b is not None:
+            out.append(b)
+            if b.function is not None:
+                break
+            b = b.superblock
+        return out
+
+    def frame_vars(f, st):
+        out = {}
+        for b in chain(f):
+            ran = st["ran"].get((b.start, b.end), set())
+            for sym in b:
+                if not (sym.is_variable or sym.is_argument) or sym.name in out:
+                    continue
+                always = sym.is_argument or sym.addr_class == gdb.SYMBOL_LOC_STATIC
+                if not always and sym.line not in ran:
+                    continue   # rule 1; an outer variable of the same name still shows
+                try:
+                    out[sym.name] = entry(sym.value(f))
+                except Exception:
+                    pass
+        return out
+
+    def file_vars(f):
+        out = {}
+        try:
+            b = f.block()
+        except RuntimeError:
+            return out
+        for blk in (b.global_block, b.static_block):
+            for sym in blk:
+                if (sym.is_variable and sym.symtab and sym.name not in out
+                        and os.path.basename(sym.symtab.filename) == base):
+                    try:
+                        out[sym.name] = entry(sym.value())
+                    except Exception:
+                        pass
+        return out
+
+    # One state per frame of the cell's file, outermost first. A frame is known by
+    # its function and its return address, so two calls made from one line, or a
+    # call repeated after the caller ran a line, each start fresh.
+    frames = []
+    steps, over = [], False
+    HEAP = None
+    gdb.execute("break main")
+    gdb.execute("run " + " ".join(shlex.quote(a) for a in ARGS) + " < /dev/stdin > " + shlex.quote(LOG))
+    while True:
+        try:
+            f = gdb.selected_frame()
+        except gdb.error:
+            break
+        if mine(f):
+            stack, g = [], f
+            while g is not None:
+                if mine(g):
+                    stack.append(g)
+                g = g.older()
+            keys = []
+            for g in reversed(stack):
+                o = g.older()
+                keys.append((g.name() or "?", int(o.pc()) if o is not None else 0))
+            keep = 0
+            while keep < min(len(frames), len(keys)) and frames[keep]["key"] == keys[keep]:
+                keep += 1
+            del frames[keep:]
+            frames.extend({"key": k, "ran": {}, "chain": []} for k in keys[keep:])
+            top = frames[-1]
+            # A line counts as run once its own frame moves on from it, not when a
+            # call on it begins: while next_ticket() runs, the a in
+            # "int a = next_ticket();" holds stack junk with no fill pattern in it.
+            if top.get("pending"):
+                line_ran, blocks = top.pop("pending")
+                for k in blocks:
+                    top["ran"][k].add(line_ran)
+            now = [(b.start, b.end) for b in chain(f)]
+            for k in now:
+                if k not in top["chain"]:
+                    top["ran"][k] = set()
+            top["chain"] = now
+            line = f.find_sal().line
+            HEAP = heap_now()
+            steps.append({"line": line,
+                          "out": open(LOG, encoding="utf-8", errors="replace").read(),
+                          "stack": [{"fn": g.name() or "?", "locals": frame_vars(g, st)}
+                                    for g, st in zip(stack, reversed(frames))],
+                          "globals": file_vars(f)})
+            if HEAP is not None:
+                steps[-1]["heap"] = HEAP
+            top["pending"] = (line, now)
+            if len(steps) >= LIMIT:
+                over = True
+                break
+        try:
+            gdb.execute("step", to_string=True)
+            gdb.selected_frame()
+        except gdb.error:
+            break
+    last = steps[-1] if steps else {"stack": [], "globals": {}}
+    steps.append({"line": None, "out": open(LOG, encoding="utf-8", errors="replace").read(),
+                  "stack": last["stack"], "globals": last["globals"]})
+    if "heap" in last:
+        steps[-1]["heap"] = last["heap"]
+    json.dump({"steps": steps, "over": over}, open(OUT, "w"))
+
+
+if os.environ.get("TRACE_FULL") == "1":
+    trace_full()
+else:
+    trace_lines()
 ''' % VALUE_CHARS
 
 

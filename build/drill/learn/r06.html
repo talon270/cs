@@ -1,0 +1,211 @@
+<div class="lesson-map"><b>What you need first:</b> round 5 (for loops). An <b>array</b> is a numbered row of variables of one type under one name. Arrays and loops arrive together because a loop counter is exactly what you index an array with.
+<ol><li>Declaring an array, and index 0</li><li>How an array sits in memory</li><li>Initialising</li><li>Reading, printing, counting the elements</li><li>C does not check the bounds</li><li>Things you cannot do with a whole array</li><li>The standard array loops</li><li>Shifting, and the direction that breaks it</li><li>Two-dimensional arrays</li><li>A first look at char arrays</li></ol></div>
+
+<h3>1. Declaring an array, and index 0</h3>
+<!--plate:r06.declare-->
+<h4 class="part">The machine</h4>
+<p>An array is a row of identical chests under one name, set side by side and numbered from 0. <code>int marks[5];</code> builds five <code>int</code> chests, [0] to [4]. The place after [4] is bare floor: no chest stands there, and nothing marks where the row ends. <code>sizeof</code> weighs the whole row in bytes, so dividing it by one chest's bytes counts the chests.</p>
+<h4 class="part">The C</h4>
+<pre class="code"><code>int marks[5];        /* five ints: marks[0] to marks[4] */</code></pre>
+<p>The number in the brackets is the <b>size</b>: how many elements. Each element is reached by its <b>index</b>, its position, and <b>indexing starts at 0</b>. So an array of size 5 has indices 0, 1, 2, 3, 4, and <code>marks[5]</code> does not exist.</p>
+<table><tr><th>Element</th><th>marks[0]</th><th>marks[1]</th><th>marks[2]</th><th>marks[3]</th><th>marks[4]</th></tr>
+<tr><td>Which one</td><td>1st</td><td>2nd</td><td>3rd</td><td>4th</td><td>5th (last)</td></tr></table>
+<p>An index can be any integer expression: <code>a[i]</code>, <code>a[i + 1]</code>, <code>a[n - 1]</code>, even <code>a[a[0]]</code>. Each element is an ordinary variable: you can assign to it, read it, pass <code>&amp;a[i]</code> to scanf.</p>
+<p>The deck's first example reads numbers and prints them backwards, the job a set of separate variables cannot do:</p>
+<pre class="code"><code>// input: 4 ⏎ 1 2 3 4
+int n, A[100];
+scanf("%d", &amp;n);
+for (int i = 0; i &lt; n; ++i)
+    scanf("%d", &amp;A[i]);
+for (int i = n - 1; i &gt;= 0; --i)
+    printf("%d ", A[i]);
+printf("\n");</code></pre><pre class="out"><code>4 3 2 1</code></pre>
+<p>Declaring 100 and using n is the usual way to handle "I do not know how many yet": the size must be fixed when the array is created. n must never exceed 100.</p>
+<h4 class="part">The rule</h4>
+<p>An array of size n has the elements 0 to n − 1. Index n is one place past the end, and no element sits there.</p>
+
+<h3>2. How an array sits in memory</h3>
+<!--plate:r06.memory-->
+<h4 class="part">The machine</h4>
+<p>Memory is one long rail of byte slots, each slot at its own stop. An <code>int</code> chest takes four slots, and the next chest starts at the very next slot, so an array's chests stand at stops one element's size apart. The plate counts stops from 1000 to keep them short; the gaps are the ones this run printed.</p>
+<h4 class="part">The C</h4>
+<p>The elements sit in <b>consecutive</b> memory, in index order. If the array starts at address x and each element takes k bytes, element i is at x + i × k. For an <code>int</code> array, k = 4, so each address is 4 more than the last.</p>
+<pre class="code"><code>int data[4];
+for (int i = 0; i &lt; 4; i++)
+    printf("%d ", (int)((char *)&amp;data[i] - (char *)&amp;data[0]));
+printf("\n");</code></pre><pre class="out"><code>0 4 8 12</code></pre>
+<p>That cell prints each element's distance in bytes from the first; round 8 explains the <code>(char *)</code>. The point is the step of 4. The actual addresses change on every run.</p>
+<div class="warn"><b>The deck prints addresses with %u and %d.</b> An address is not an <code>unsigned int</code>: on this machine it is 8 bytes and an unsigned int is 4, and passing the wrong type to printf is undefined behaviour. gcc warns [-Wformat]. The format for an address is <code>%p</code>, with a <code>(void *)</code> cast: <code>printf("%p\n", (void *)&amp;data[i]);</code>. The deck's sample addresses, around 3,221,224,480, come from a 32-bit machine; here they look like <code>0x7ffc3a1b2c40</code>.</div>
+<h4 class="part">The rule</h4>
+<p>Element i starts i × (bytes in one element) after element 0, and no gap separates two elements.</p>
+
+<h3>3. Initialising</h3>
+<!--plate:r06.init-->
+<h4 class="part">The machine</h4>
+<p>An initialiser is a list poured into the chests: item 0 runs down into [0], item 1 into [1], and so on. A short list runs out before the last chests, and C fills each chest it did not reach with 0. With no list at all, a chest declared inside a function keeps whatever bits its slots held before. Leave the size out, and the length of the list sets the number of chests.</p>
+<h4 class="part">The C</h4>
+<table><tr><th>Write</th><th>Get</th></tr>
+<tr><td><code>int a[5] = {72, 83, 65, 80, 76};</code></td><td>all five set</td></tr>
+<tr><td><code>int a[5] = {24, -12, 35};</code></td><td>24, −12, 35, 0, 0 — <b>the rest become 0</b></td></tr>
+<tr><td><code>int a[5] = {0};</code></td><td>all zeros: the common idiom</td></tr>
+<tr><td><code>int a[] = {1, 1, 1, 0};</code></td><td>size 4, counted from the list</td></tr>
+<tr><td><code>int a[5];</code> inside a function</td><td><b>garbage</b>: five leftover values</td></tr></table>
+<pre class="code"><code>int full[] = {3, 1, 4, 1, 5};
+int part[6] = {9, 8};
+printf("%d %d %d\n", full[2], part[1], part[5]);</code></pre><pre class="out"><code>4 8 0</code></pre>
+<p>A list longer than the size is a compile error (gcc warns <i>excess elements in array initializer</i>). An initialiser only works in the declaration; later, you assign element by element.</p>
+<div class="warn"><b>The deck's "Alternate Version 1" sizes an array with <code>const int size = 10;</code></b> In C — unlike C++ — a <code>const int</code> is not a constant expression, so inside a function <code>int a[size]</code> is a <b>variable-length array</b>. That works, but it cannot take an initialiser: <code>int a[size] = {0};</code> is a compile error. <code>#define SIZE 10</code> gives a true constant and has none of these limits.</div>
+<h4 class="part">The rule</h4>
+<p>The list fills from index 0, and every element it does not reach becomes 0. With no list, the elements of an array inside a function hold garbage until you write them.</p>
+
+<h3>4. Reading, printing, counting the elements</h3>
+<!--plate:r06.walk-->
+<h4 class="part">The machine</h4>
+<p>Nothing fills a whole row at once. An inserter stands over one chest at a time, and the loop's counter j says which: scanf takes the next key off the input belt, and the inserter puts it in a[j], one chest a pass. The check <code>j &lt; 3</code> runs before the arm reaches in, so when j becomes 3 the inserter stands past the row and the loop ends without touching it.</p>
+<h4 class="part">The C</h4>
+<p>There is no way to read or print a whole array in one call. Use a loop over the indices — with <code>&amp;</code> for scanf, as for any variable:</p>
+<pre class="code"><code>// input: 2.5 4 1.25
+double a[3];
+for (int j = 0; j &lt; 3; j++)
+    scanf("%lf", &amp;a[j]);
+for (int j = 0; j &lt; 3; j++)
+    printf("%.2f ", a[j]);
+printf("\n");</code></pre><pre class="out"><code>2.50 4.00 1.25</code></pre>
+<p><code>sizeof</code> on an array gives its size in <b>bytes</b>. Divided by the size of one element, it gives the element count — so a loop never has to repeat the number:</p>
+<pre class="code"><code>int a[] = {5, 3, 8, 1, 9, 2, 7};
+int n = sizeof a / sizeof a[0];
+printf("%zu bytes, %d elements\n", sizeof a, n);</code></pre><pre class="out"><code>28 bytes, 7 elements</code></pre>
+<p class="tip"><b>This only works where the array was declared.</b> Pass the array to a function and <code>sizeof</code> there gives the size of an address, 8. That is trace question T10, and round 7 explains it. Pass the count along with the array.</p>
+<h4 class="part">The rule</h4>
+<p>Read, print or total an array with a loop whose index runs from 0 to size − 1, one element a pass. <code>sizeof a / sizeof a[0]</code> gives the count, but only where <code>a</code> was declared.</p>
+
+<h3>5. C does not check the bounds</h3>
+<!--plate:r06.bounds-->
+<h4 class="part">The machine</h4>
+<p>The inserter reaches wherever its index sends it, and the floor past the row is no wall. <code>marks[5] = 75</code> sends the arm one place past [4], where no chest of <code>marks</code> stands, and gcc with <code>-Wall</code> builds it without a warning. Built with ASan, the run stops at that write and names it: stack-buffer-overflow. Built without ASan, the 75 lands on whatever is there.</p>
+<h4 class="part">The C</h4>
+<p><code>int marks[5]; marks[8] = 75;</code> compiles. C never checks that an index is inside the array. Writing past the end stores 75 into whatever memory happens to be there — another variable, or the bookkeeping the function needs to return. It is <b>undefined behaviour</b>: the program may crash, may silently change an unrelated variable, or may seem to work today and fail tomorrow.</p>
+<p>Two tools catch it. gcc's <code>-Warray-bounds</code> spots some constant indices at compile time. <code>-fsanitize=address</code> catches it while the program runs, and names the line — the error cards in this round show its message. Build with it whenever you are working on array code.</p>
+<h4 class="part">The rule</h4>
+<p>Every index must lie between 0 and size − 1, and C checks none of them for you. Build array code with <code>-fsanitize=address</code> while you work on it.</p>
+
+<h3>6. Things you cannot do with a whole array</h3>
+<!--plate:r06.whole-->
+<h4 class="part">The machine</h4>
+<p>There is no whole-row inserter. <code>=</code> moves one item into one chest, so <code>b = a</code>, which asks to move a whole row, is refused before anything runs. In <code>a == b</code> each name stands for its row's first stop, so the test asks whether the two rows stand in one place, never whether their chests hold the same items: it is false even when they do. A loop that copies one chest a pass is the machine that does the job.</p>
+<h4 class="part">The C</h4>
+<table><tr><th>You might try</th><th>Why it fails</th><th>Do this</th></tr>
+<tr><td><code>b = a;</code></td><td>compile error: <i>assignment to expression with array type</i></td><td>copy element by element in a loop</td></tr>
+<tr><td><code>if (a == b)</code></td><td>compiles, but compares the two <b>addresses</b>, which always differ</td><td>compare element by element</td></tr>
+<tr><td><code>printf("%d", a);</code></td><td>prints nothing meaningful; gcc warns</td><td>print element by element</td></tr></table>
+<h4 class="part">The rule</h4>
+<p>Copy, compare and print arrays one element at a time, in a loop.</p>
+
+<h3>7. The standard array loops</h3>
+<!--plate:r06.loops-->
+<h4 class="part">The machine</h4>
+<p>Reverse in place uses two inserters: i starts at the left end, j at the right, and they walk towards each other. Each pass swaps the items under them through a third chest, t. <code>=</code> copies, so without t the first copy would destroy the item the second copy needs. When i and j meet, every pair has been swapped once, and the loop stops.</p>
+<h4 class="part">The C</h4>
+<p>Most array problems are one of these, often two in a row.</p>
+<h5>Sum and average</h5>
+<pre class="code"><code>int a[] = {72, 83, 65, 80, 76}, n = 5, sum = 0;
+for (int i = 0; i &lt; n; i++)
+    sum += a[i];
+printf("%d %.1f\n", sum, (double)sum / n);</code></pre><pre class="out"><code>376 75.2</code></pre>
+<h5>Minimum, and where it is</h5>
+<p>Start from the first element, not from 0: if every element is positive, a minimum that starts at 0 never changes, and 0 is not even in the array. Then compare from index 1.</p>
+<pre class="code"><code>int a[] = {7, -2, 9, -5, 3}, n = 5;
+int min = a[0], at = 0;
+for (int i = 1; i &lt; n; i++)
+    if (a[i] &lt; min) {
+        min = a[i];
+        at = i;
+    }
+printf("min %d at index %d\n", min, at);</code></pre><pre class="out"><code>min -5 at index 3</code></pre>
+<h5>Two arrays in step</h5>
+<p>The deck's CGPA example walks two arrays with one index: grade points and credits.</p>
+<pre class="code"><code>int gp[] = {9, 8, 10, 7}, cr[] = {4, 3, 4, 2};
+int gp_sum = 0, cr_sum = 0;
+for (int i = 0; i &lt; 4; i++) {
+    gp_sum += gp[i] * cr[i];
+    cr_sum += cr[i];
+}
+printf("CGPA %.2f\n", (double)gp_sum / cr_sum);</code></pre><pre class="out"><code>CGPA 8.77</code></pre>
+<h5>Reverse in place</h5>
+<p>Swap the first with the last, the second with the second-last, and stop in the middle. Two indices walking towards each other:</p>
+<pre class="code"><code>int a[] = {1, 2, 3, 4, 5}, n = 5;
+for (int i = 0, j = n - 1; i &lt; j; i++, j--) {
+    int t = a[i];
+    a[i] = a[j];
+    a[j] = t;
+}
+for (int i = 0; i &lt; n; i++)
+    printf("%d", a[i]);
+printf("\n");</code></pre><pre class="out"><code>54321</code></pre>
+<p>Looping all the way to n instead of stopping at the middle swaps everything twice and puts it back as it was.</p>
+<h4 class="part">The rule</h4>
+<p>A swap takes three assignments and a spare variable. Reverse in place stops where the two indices meet: running on to the end swaps every pair back.</p>
+
+<h3>8. Shifting, and the direction that breaks it</h3>
+<!--plate:r06.shift-->
+<h4 class="part">The machine</h4>
+<p>A shift right copies each chest's item into the chest on its right, one copy a pass, and a later pass reads what the earlier ones wrote. Walking right to left, each item is copied before anything overwrites it, and the row moves one chest right. Walking left to right, the first pass overwrites b[1] with b[0]'s item, the next copies that copy into b[2], and b[0]'s item ends up in every chest.</p>
+<h4 class="part">The C</h4>
+<p>To delete element 0 and move everything left, copy each element from its right-hand neighbour, going <b>left to right</b>:</p>
+<pre class="code"><code>int a[5] = {1, 2, 3, 4, 5};
+for (int i = 0; i &lt; 4; i++)
+    a[i] = a[i + 1];
+for (int i = 0; i &lt; 5; i++)
+    printf("%d", a[i]);
+printf("\n");</code></pre><pre class="out"><code>23455</code></pre>
+<p>To shift right — making room at index 0 — you must go <b>right to left</b>. Going left to right copies a[0] into a[1], then that copy into a[2], and so on: one value smeared across the array.</p>
+<pre class="code"><code>int a[5] = {1, 2, 3, 4, 5};
+for (int i = 1; i &lt; 5; i++)     /* wrong direction */
+    a[i] = a[i - 1];
+for (int i = 0; i &lt; 5; i++)
+    printf("%d", a[i]);
+printf("\n");</code></pre><pre class="out"><code>11111</code></pre>
+<p>The rule: when source and destination overlap, copy from the end that is moving away first.</p>
+<h4 class="part">The rule</h4>
+<p>When the source and the destination overlap, start at the end the items move towards: a shift right walks right to left, a shift left walks left to right.</p>
+
+<h3>9. Two-dimensional arrays</h3>
+<!--plate:r06.grid-->
+<h4 class="part">The machine</h4>
+<p>The grid is how you picture <code>int m[3][4]</code>: three rows of four. Memory has no grid, only one belt of slots, and C lays the rows on it one after another: all of row 0, then all of row 1, then row 2. So m[1][0] sits in the slot right after m[0][3], and nothing between them marks where a row ends.</p>
+<h4 class="part">The C</h4>
+<p><code>int m[3][5];</code> is a table of 3 rows and 5 columns: 15 ints. <code>m[i][j]</code> is row i, column j, both from 0.</p>
+<table><tr><th></th><th>col 0</th><th>col 1</th><th>col 2</th></tr>
+<tr><td>row 0</td><td>m[0][0]</td><td>m[0][1]</td><td>m[0][2]</td></tr>
+<tr><td>row 1</td><td>m[1][0]</td><td>m[1][1]</td><td>m[1][2]</td></tr></table>
+<p>These three declarations make the same 2 × 3 array. Only the first size may be left out.</p>
+<pre class="code"><code>// warns: -Wmissing-braces
+int a[2][3] = {1, 2, 3, 4, 5, 6};
+int b[2][3] = {{1, 2, 3}, {4, 5, 6}};
+int c[][3] = {{1, 2, 3}, {4, 5, 6}};
+printf("%d %d %d\n", a[1][0], b[1][1], c[0][2]);</code></pre><pre class="out"><code>4 5 3</code></pre>
+<p>gcc's <code>-Wall</code> warns about the first form — <i>missing braces around initializer</i> — because nothing in it says where a row ends. Inner braces matter most when a row is short: <code>{{1}, {2, 3}}</code> fills row 0 with 1, 0, 0 and row 1 with 2, 3, 0. Without them, <code>{1, 2, 3}</code> just fills from the start.</p>
+<p>In memory a 2-D array is stored <b>row by row</b> (row-major order): all of row 0, then all of row 1. So with c columns, <code>m[i][j]</code> is element number i × c + j counting from the start.</p>
+<p>Nested loops walk it — rows outside, columns inside, a new line after each row:</p>
+<pre class="code"><code>int a[2][3] = {{1, 2, 3}, {4, 5, 6}}, b[2][3] = {{10, 20, 30}, {40, 50, 60}};
+for (int i = 0; i &lt; 2; i++) {
+    for (int j = 0; j &lt; 3; j++)
+        printf("%3d", a[i][j] + b[i][j]);
+    printf("\n");
+}</code></pre><pre class="out"><code> 11 22 33
+ 44 55 66</code></pre>
+<h4 class="part">The rule</h4>
+<p>A 2-D array is stored row by row. With c columns, m[i][j] is element i × c + j from the start. Walk it with the row loop outside and the column loop inside.</p>
+
+<h3>10. A first look at char arrays</h3>
+<!--plate:r06.chars-->
+<h4 class="part">The machine</h4>
+<p>A string is a row of letter chests that ends in a <code>'\0'</code> block: one more chest, holding the byte 0. <code>"abhijit"</code> fills seven letter chests, and C puts the block in the eighth. <code>%s</code> reads chests until it meets a block. <code>name</code> holds four letters and no block, so printf reads on past [3] into whatever comes next, and ASan stops the run there.</p>
+<h4 class="part">The C</h4>
+<p>A <b>string</b> in C is a char array that ends with the null character <code>'\0'</code>. These two are the same:</p>
+<pre class="code"><code>char c1[8] = {'a', 'b', 'h', 'i', 'j', 'i', 't', '\0'};
+char c2[8] = "abhijit";
+printf("%s %s %zu\n", c1, c2, sizeof c2);</code></pre><pre class="out"><code>abhijit abhijit 8</code></pre>
+<p>The deck's <code>char name[4] = {'A', 'm', 'i', 't'};</code> has no room for <code>'\0'</code>, so it is an array of four characters but <b>not a string</b>: printing it with <code>%s</code> reads past the end looking for a terminator. Round 10 is all strings.</p>
+<h4 class="part">The rule</h4>
+<p>A string needs one element more than its letters, for <code>'\0'</code>. A char array without one is not a string: never print it with <code>%s</code> or hand it to a string function.</p>

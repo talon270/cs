@@ -1,0 +1,70 @@
+<section data-id="r11.base-case">
+<p><b>The idea.</b> A recursion stops only when a call answers without calling again. That is the base case, and every chain of calls must reach it.</p>
+<p>A base case that exists but can be skipped — stepping by 2 past 0, say — is as bad as none. A loop around the call does not help; it adds more calls.</p>
+</section>
+<section data-id="r11.fact-zero">
+<p><b>The idea.</b> The base case is <code>n == 1</code>, and from 0 the calls go to −1, −2, … moving away from 1, never towards it.</p>
+<p>Each call takes stack space, so after a few hundred thousand calls the 8 MB stack runs out. AddressSanitizer reports <i>stack-overflow</i>; without it you get a segmentation fault. <code>if (n &lt;= 1)</code> fixes it.</p>
+</section>
+<section data-id="r11.deck-gcd">
+<p><b>The idea.</b> Follow the deck's rules literally.</p>
+<ol><li>gcd(6, 3): 6 &gt; 3 → gcd(6 % 3, 3) = gcd(0, 3).</li><li>gcd(0, 3): 0 &lt; 3 → gcd(3, 3 % 0).</li><li><code>3 % 0</code> is undefined behaviour. Here it kills the program with SIGFPE; the sanitizer names it <i>division by zero</i>.</li></ol>
+<p>Any pair where one divides the other — 12 and 4, 9 and 3 — fails the same way. The working rule stops when the second number is 0: <code>gcd(a, 0) = a</code>.</p>
+</section>
+<section data-id="r11.fun-seven">
+<p><b>The idea.</b> Expand the calls until the base case, then add up.</p>
+<p>fun(6) = 7 + fun(4) = 7 + 7 + fun(2) = 7 + 7 + 7 + fun(0) = 21 + 1 = <b>22</b>. The deck's version, fun(4), is 15.</p>
+</section>
+<section data-id="r11.rec-ab">
+<p><b>The idea.</b> Track both parameters through each call. The answer is b when a reaches 0.</p>
+<ol><li>rec(3, 4) → rec(2, 3 + 4) = rec(2, 7).</li><li>rec(2, 7) → rec(1, 9).</li><li>rec(1, 9) → rec(0, 10) → <b>10</b>.</li></ol>
+<p>It adds 3 + 2 + 1 to b. The deck's rec(2, 5) is 5 + 2 + 1 = 8.</p>
+</section>
+<section data-id="r11.get-calls">
+<p><b>The idea.</b> Every call counts once, including the ones that return at once. C(n) = 1 for n &lt; 1, else 1 + C(n − 1) + C(n − 3).</p>
+<p>C(0) = C(−1) = C(−2) = 1. C(1) = 3, C(2) = 5, C(3) = 7, C(4) = 11, C(5) = 1 + 11 + 5 = <b>17</b>. The deck asks for get(6): 25.</p>
+</section>
+<section data-id="r11.print-after">
+<p><b>The idea.</b> The printf comes after the recursive call, so each call prints only after all the smaller calls have printed.</p>
+<p>f(7) calls f(5), f(3), f(1), f(−1). f(−1) does nothing. Then the prints run in reverse order of the calls: <code>1 3 5 7</code>.</p>
+</section>
+<section data-id="r11.rev-digits">
+<p><b>The idea.</b> The printf comes before the call, so the last digit prints first.</p>
+<p>1204 → prints 4, recurses on 120 → prints 0, on 12 → prints 2, on 1 → prints 1, on 0 → stops. Output: <code>4021</code>. Note the zero survives here, unlike round 5's reversed int.</p>
+</section>
+<section data-id="r11.halvings">
+<p><b>The idea.</b> Count how many times n can be halved (integer division) before it reaches 1. That is ⌊log₂ n⌋.</p>
+<p>40 → 20 → 10 → 5 → 2 → 1: five halvings, <b>5</b>. depth(1) is the base case: <b>0</b>.</p>
+</section>
+<section data-id="r11.sum-array">
+<p><b>The idea.</b> The sum of the first n elements is the last of them plus the sum of the first n − 1.</p>
+<p>sum(a, 4) = 4 + 9 + (−2) + 6 = <b>17</b>. sum(a, 2) = −2 + 6 = <b>4</b>: only the first two elements are counted.</p>
+</section>
+<section data-id="r11.fib-calls">
+<p><b>The idea.</b> Each fib call above 1 makes two more calls, and the same small values are recomputed many times.</p>
+<p>fib(6) = 8. The calls: C(0) = C(1) = 1, C(n) = 1 + C(n − 1) + C(n − 2), giving 1, 1, 3, 5, 9, 15, <b>25</b>. A loop needs 6 steps.</p>
+</section>
+<section data-id="r11.fast-power">
+<p><b>The idea.</b> b<sup>e</sup> = (b<sup>e/2</sup>)², times one more b when e is odd. Halving e each call needs only about log₂ e calls.</p>
+<ol><li>p(3, 5): h = p(3, 2), and 5 is odd → h × h × 3.</li><li>p(3, 2): h = p(3, 1) → h × h.</li><li>p(3, 1): h = p(3, 0) = 1 → 1 × 1 × 3 = 3.</li><li>Back up: 3 × 3 = 9, then 9 × 9 × 3 = <b>243</b>.</li></ol>
+</section>
+<section data-id="r11.fact-rec">
+<p><b>The idea.</b> Base case and one recursive line: n! = n × (n − 1)!.</p>
+<p><code>n &lt;= 1</code> rather than <code>n == 0</code> saves one call and also stops at 1 — either is correct for n ≥ 0. <code>n == 1</code> alone is the deck's version, which never ends for 0.</p>
+</section>
+<section data-id="r11.gcd-rec">
+<p><b>The idea.</b> Euclid: replace (a, b) with (b, a % b) until b is 0.</p>
+<p>gcd(3, 6) works too: the first call turns it into gcd(6, 3). The test includes gcd(6, 3), the case the deck's definition crashes on.</p>
+</section>
+<section data-id="r11.digit-sum">
+<p><b>The idea.</b> A one-digit number is its own digit sum. Otherwise, the last digit plus the digit sum of the rest.</p>
+<p>The base case <code>n &lt; 10</code> handles 0 too. 1000 → 0 + digit_sum(100) → … → 1.</p>
+</section>
+<section data-id="r11.bs-rec">
+<p><b>The idea.</b> The loop's low and high become parameters. Each call searches one half; an empty range (<code>lo &gt; hi</code>) is the base case for "not found".</p>
+<p>Both recursive calls need <code>return</code> in front. Without it the function finds the answer, throws it away, and falls off the end.</p>
+</section>
+<section data-id="r11.binary-rec">
+<p><b>The idea.</b> Print the higher digits (n / 2) first by recursing, then this digit (n % 2). The order comes free from the call stack.</p>
+<p>Recursing only when <code>n &gt; 1</code> makes 0 and 1 the base cases, so binary(0) prints exactly <code>0</code>. Testing <code>n &gt; 0</code> instead adds a leading zero to every other number: binary(1) would print <code>01</code>.</p>
+</section>

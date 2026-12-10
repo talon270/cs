@@ -1,0 +1,75 @@
+<section data-id="r12.single-quote">
+<p><b>The idea.</b> <code>'Jenny'</code> is a character constant with five characters in it — an <code>int</code>, not a string. And because <code>name</code> is an array, the brace list fills it element by element.</p>
+<ol><li>2 → roll.</li><li>'Jenny' → <code>name[0]</code>, cut down to one byte: 121, 'y'.</li><li>80.42 → <code>name[1]</code>, cut to the char 80: 'P'.</li><li>Nothing is left for marks: 0.</li></ol>
+<p>The proof prints <code>[yP] 0.00</code> under both gcc and clang, with warnings from each. Strings need double quotes.</p>
+</section>
+<section data-id="r12.compare">
+<p><b>The idea.</b> C defines <code>=</code> for structs but not <code>==</code>. Comparing them is a compile error: <i>invalid operands to binary ==</i>.</p>
+<p>Compare the members you care about. <code>&amp;a == &amp;b</code> compiles, but asks whether they are the same variable — always false for two different ones. strcmp is for strings.</p>
+</section>
+<section data-id="r12.record-types">
+<p><b>The idea.</b> Each struct definition with a different tag is a different type, even when the members match exactly. Assignment needs the same type on both sides.</p>
+<p>gcc: <i>incompatible types when assigning to type 'struct R1' from type 'struct R2'</i>. This is the deck's RECORD1 / RECORD2 question, cut down to one member.</p>
+</section>
+<section data-id="r12.arrow">
+<p><b>The idea.</b> <code>p-&gt;roll</code> is shorthand for <code>(*p).roll</code>: follow the pointer, then pick the member.</p>
+<ol><li><code>p.roll</code>: p is a pointer, which has no members.</li><li><code>*p.roll</code>: <code>.</code> binds first, so this is <code>*(p.roll)</code> — the same error, then a dereference of an int.</li><li><code>&amp;p-&gt;roll</code>: the address of the member, not its value.</li></ol>
+</section>
+<section data-id="r12.basic-access">
+<p><b>The idea.</b> A member is an ordinary variable; a char-array member is an ordinary array.</p>
+<ol><li><code>s.roll += 5</code> → 106.</li><li><code>s.name[0] = 'V'</code> → "Veera".</li><li><code>s.name[2]</code> → 'e'.</li></ol>
+</section>
+<section data-id="r12.copy-member-array">
+<p><b>The idea.</b> Struct assignment copies every member, including arrays inside it. The two structs are independent afterwards.</p>
+<p>Changing <code>b.v[0]</code> leaves <code>a.v[0]</code> at 1; <code>b.v[2]</code> is the copied 3. Output: <code>1 9 3</code>. Wrapping an array in a struct is the one way to assign arrays in C.</p>
+</section>
+<section data-id="r12.designated">
+<p><b>The idea.</b> <code>.member = value</code> sets members by name, in any order. Members not named are zero.</p>
+<p>x = 1, z = 5, y unnamed → 0. Output: <code>1 0 5</code>.</p>
+</section>
+<section data-id="r12.table-best">
+<p><b>The idea.</b> Track the index of the best row, comparing one member. Strict <code>&gt;</code> keeps the first of any tie.</p>
+<p>Rows 2 and 3 both have 88.0; row 3 is not strictly greater, so best stays at index 1, roll 2. Output: <code>2 88.0</code>.</p>
+</section>
+<section data-id="r12.nested">
+<p><b>The idea.</b> Chained dots reach members of a struct inside a struct; inner braces initialise the inner struct.</p>
+<p><code>p.dob.y++</code> → 2004. <code>%02d</code> pads to two digits with zeros, so 4 prints as 04. Output: <code>Ana 04/09/2004</code>.</p>
+</section>
+<section data-id="r12.ptr-modify">
+<p><b>The idea.</b> A struct parameter is a copy; a pointer parameter reaches the caller's struct.</p>
+<ol><li><code>older(a)</code> adds 10 to a copy: lost.</li><li><code>older_ptr(&amp;a)</code> adds 1 to a: 21.</li><li><code>older(a)</code> again: lost.</li></ol>
+<p>Output: <code>21</code>.</p>
+</section>
+<section data-id="r12.return-struct">
+<p><b>The idea.</b> A function can return a whole struct; the caller receives a copy it can change freely.</p>
+<p>make(3, 4) → {3, 4}; q.x doubles → 6. Output: <code>6 4</code>.</p>
+</section>
+<section data-id="r12.typedef">
+<p><b>The idea.</b> <code>typedef</code> names the struct type <code>Frac</code>. <code>g = f</code> copies, so changing g leaves f alone.</p>
+<p>Output: <code>3/4 1/4</code>.</p>
+</section>
+<section data-id="r12.padding">
+<p><b>The idea.</b> An int must start at a multiple of 4, so the compiler pads around smaller members, and pads the end so that arrays of the struct stay aligned.</p>
+<ol><li>A: char (1) + 3 padding + int (4) + char (1) + 3 padding = <b>12</b>.</li><li>B: int (4) + char + char (2) + 2 padding = <b>8</b>.</li></ol>
+<p>The same 6 bytes of data, in a different order. These sizes are for this machine; only "at least the sum" is guaranteed.</p>
+</section>
+<section data-id="r12.union">
+<p><b>The idea.</b> All members of a union share one block of memory, as big as the largest member. Writing i and reading c shows i's bytes.</p>
+<p>0x01020304 is stored little-endian on this machine: lowest byte first, so c[0] = 0x04 = 4 and c[3] = 0x01 = 1. The union is 4 bytes, not 8. Output: <code>4 4 1</code>.</p>
+</section>
+<section data-id="r12.define-read">
+<p><b>The idea.</b> Define the type, declare a variable, then read each member with the right format.</p>
+<ol><li><code>%19s</code> into <code>s.name</code> — no <code>&amp;</code>: it is an array.</li><li><code>&amp;s.roll</code> and <code>&amp;s.cgpa</code> — the <code>&amp;</code> applies to the member: <code>&amp;(s.roll)</code>.</li><li><code>%f</code> reads a float in scanf (round 2: <code>%lf</code> would be for a double).</li></ol>
+</section>
+<section data-id="r12.find-roll">
+<p><b>The idea.</b> Round 9's linear search, comparing one member.</p>
+<p><code>const</code> on the parameter promises the function only reads the array. Return the index rather than the struct, so the caller can tell "not found" (−1) from a real student.</p>
+</section>
+<section data-id="r12.sort-marks">
+<p><b>The idea.</b> Bubble sort with two changes: compare <code>.marks</code>, and swap whole structs through a <code>struct st</code> temporary.</p>
+<p><code>&lt;</code> instead of <code>&gt;</code> puts the highest first. Swapping only the marks would scramble which roll number goes with which mark.</p>
+</section>
+<section data-id="r12.midpoint">
+<p><b>The idea.</b> Take two structs by value, build a third, return it.</p>
+<p>Midpoint of (4, 6) and (−3, 1.5): x = 0.5, y = 3.75. The parameters are copies, so nothing the function does can affect p, q or r.</p>
+</section>

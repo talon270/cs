@@ -1,0 +1,79 @@
+<section data-id="r04.dangling-mcq">
+<p><b>The idea.</b> An <code>else</code> belongs to the nearest earlier <code>if</code> without an else. Indentation is ignored.</p>
+<ol><li>The <code>else</code> pairs with <code>if (x &lt;= 100)</code>, the inner one.</li><li>x = −20, so the outer test <code>x &gt;= 0</code> is false.</li><li>Everything inside the outer if is skipped — including the inner if <i>and</i> its else.</li></ol>
+<p>So <b>nothing</b> prints. The writer meant XYZ. The fix is braces around the inner if, so the else attaches to the outer one.</p>
+</section>
+<section data-id="r04.switch-double">
+<p><b>The idea.</b> <code>switch</code> jumps to an exact integer match, so it only accepts integer types. <code>char</code> is an integer type; so are <code>n % 3</code> and <code>a + b</code> on ints.</p>
+<p>A <code>double</code> gives: <i>error: switch quantity not an integer</i>. Exact equality on doubles is unreliable anyway (round 3), so C does not offer it here. Use an else-if ladder with ranges.</p>
+</section>
+<section data-id="r04.case-label">
+<p><b>The idea.</b> A <code>case</code> label must be an integer <b>constant</b>, known when compiling: a number, a character literal, or an expression of those.</p>
+<ol><li><code>case 'A':</code> — a character literal, value 65. Legal.</li><li><code>case n:</code> — n is a variable: <i>case label does not reduce to an integer constant</i>.</li><li><code>case 1 ... 5:</code> — a gcc extension, not standard C.</li><li><code>case x &gt; 3:</code> — a condition, not a value.</li></ol>
+</section>
+<section data-id="r04.stdio-case">
+<p><b>The idea.</b> <code>#include</code> opens a file by name, and Linux file names are case-sensitive. The file is <code>stdio.h</code>.</p>
+<p>gcc stops with <i>fatal error: Stdio.h: No such file or directory</i>. The deck's example uses <code>&lt;Stdio.h&gt;</code>; it only works on Windows and macOS, whose default file systems ignore case.</p>
+</section>
+<section data-id="r04.ceil-floor">
+<p><b>The idea.</b> <code>ceil</code> rounds up to the nearest integer <b>≥</b> x; <code>floor</code> rounds down to the nearest integer <b>≤</b> x.</p>
+<ol><li><code>ceil(3.0)</code>: 3.0 is already an integer, so <b>3</b>.</li><li><code>floor(-2.5)</code>: down from −2.5 is <b>−3</b>.</li></ol>
+<p><b>Common wrong answers.</b> 4 comes from the deck's definition, "smallest integral value that exceeds x". −2 comes from truncating toward zero, which is what <code>(int)</code> does, not floor.</p>
+</section>
+<section data-id="r04.k-puzzle">
+<p><b>The idea.</b> Trace the condition, then only the branch it picks.</p>
+<ol><li><code>y == 4</code> is true, so the block runs.</li><li><code>k++</code>: k = 8.</li><li><code>j = k * k</code>: 64.</li><li>The else is skipped.</li></ol>
+<p>Output: <code>64 8</code>.</p>
+</section>
+<section data-id="r04.stray-semicolon">
+<p><b>The idea.</b> The semicolon right after <code>if (3 &gt; 4)</code> is an empty statement, and it is the whole body of the if.</p>
+<ol><li><code>3 &gt; 4</code> is false, so the empty statement is skipped — which does nothing either way.</li><li><code>x = 9;</code> is an ordinary next statement. Its indentation is decoration. It runs.</li></ol>
+<p>Output: <code>9</code>. gcc's <code>-Wextra</code> warns: <i>suggest braces around empty body in an 'if' statement</i>.</p>
+</section>
+<section data-id="r04.chain-compare">
+<p><b>The idea.</b> <code>a &lt; b &lt; c</code> is <code>(a &lt; b) &lt; c</code>: the first comparison becomes 1 or 0, and that is compared with c.</p>
+<ol><li><code>-10 &lt; x</code>: −10 &lt; −5 is true → 1.</li><li><code>1 &lt; -1</code> is false → 0.</li><li>So the condition is false, even though −5 really is between −10 and −1.</li></ol>
+<p>gcc compiles this with a warning. clang 23 refuses it outright: <i>chained comparison 'X &lt; Y &lt; Z' does not behave the same as a mathematical expression</i>. So "a syntax error in every compiler" is wrong too. The range test is <code>-10 &lt; x &amp;&amp; x &lt; -1</code>.</p>
+</section>
+<section data-id="r04.ladder-order">
+<p><b>The idea.</b> An else-if ladder runs the first true branch and stops.</p>
+<ol><li><code>92 &gt;= 60</code> is true → prints <code>D</code>.</li><li>The <code>&gt;= 75</code> and <code>&gt;= 90</code> tests are never reached.</li></ol>
+<p>The branches are in the wrong order: with <code>&gt;=</code> tests, the highest threshold must come first.</p>
+</section>
+<section data-id="r04.dangling-out">
+<p><b>The idea.</b> The else is indented under the outer if, but it belongs to the inner one: the nearest if without an else.</p>
+<ol><li><code>n &gt; 0</code>: 4 &gt; 0, true, so the inner if runs.</li><li><code>a &gt; b</code>: 1 &gt; 2, false, so <i>its</i> else runs: z = b = 2.</li></ol>
+<p>Output: <code>2</code>. Read by the indentation, you would expect the else to be skipped and z to stay 0.</p>
+</section>
+<section data-id="r04.default-first">
+<p><b>The idea.</b> <code>default</code> matches any value no case matched, wherever it is written. After the jump, execution falls through until a <code>break</code>.</p>
+<ol><li>9 matches no case, so the jump goes to <code>default</code> → prints <code>d </code>.</li><li>No break, so it falls into <code>case 1</code> → prints <code>1 </code>.</li><li><code>break</code> leaves the switch.</li></ol>
+<p>Output: <code>d 1</code>.</p>
+</section>
+<section data-id="r04.vowel-switch">
+<p><b>The idea.</b> Several case labels in a row share the statements after them. 'k' matches none of the five, so control goes to <code>default</code>.</p>
+<p>Output: <code>consonant</code>. Note this switch only lists lowercase vowels, so <code>'A'</code> would also print consonant.</p>
+</section>
+<section data-id="r04.leap-out">
+<p><b>The idea.</b> Divisible by 4 and not by 100, or divisible by 400.</p>
+<ol><li>2100: divisible by 4, but also by 100, and not by 400 → <code>0</code>.</li><li>2024: divisible by 4, not by 100 → <code>1</code>.</li></ol>
+<p>Output: <code>0 1</code>. The brackets around the <code>&amp;&amp;</code> part are not strictly needed — <code>&amp;&amp;</code> binds tighter than <code>||</code> — but they make the rule readable.</p>
+</section>
+<section data-id="r04.max3">
+<p><b>The idea.</b> Test a against both others first; if a is not the largest, the larger of b and c is.</p>
+<ol><li><code>a &gt;= b &amp;&amp; a &gt;= c</code> — use <code>&gt;=</code>, so ties like 7, 7, 2 still pick a value.</li><li>Otherwise, <code>b &gt;= c</code> decides between b and c: the else-if already knows a lost.</li></ol>
+<p><b>Common slip.</b> Strict <code>&gt;</code> everywhere: for 5, 5, 5 no test is true, and the final else must catch it, or max is never set.</p>
+</section>
+<section data-id="r04.grade">
+<p><b>The idea.</b> An else-if ladder, highest threshold first, so each test can assume the ones above it failed.</p>
+<p>89 fails <code>&gt;= 90</code> and passes <code>&gt;= 80</code>: B. 60 passes only <code>&gt;= 60</code>: D. The boundaries — 90, 89, 60, 59 — are exactly what the test checks, because they are where ladders go wrong.</p>
+</section>
+<section data-id="r04.calc">
+<p><b>The idea.</b> One case per operator, each ending in <code>break</code>. The division case needs an if inside it.</p>
+<ol><li>Characters are integers, so <code>case '+':</code> is legal.</li><li>Every case ends in <code>break</code>; a missing one runs the next operator too.</li><li>The <code>/</code> case checks <code>b == 0</code> first and leaves r as it was.</li></ol>
+<p>Comparing a double with <code>== 0</code> is safe here: the 0 was stored, not computed.</p>
+</section>
+<section data-id="r04.leap">
+<p><b>The idea.</b> Turn the rule into one condition. The value of a condition is 1 or 0, so it can be stored straight into <code>leap</code> — no if needed.</p>
+<p><code>(year % 4 == 0 &amp;&amp; year % 100 != 0) || year % 400 == 0</code>. Test values: 2024 → 1, 2023 → 0, 1900 → 0, 2000 → 1, 2100 → 0.</p>
+</section>

@@ -1,0 +1,224 @@
+<div class="lesson-map"><b>What you need first:</b> round 3 (comparisons give 1 or 0, <code>&amp;&amp;</code> and <code>||</code>). Until now every statement ran, top to bottom. This round makes a program <b>choose</b>: run some statements only when a condition holds.
+<ol><li>if</li><li>if-else</li><li>The else-if ladder, and why order matters</li><li>Nested if, and the dangling else</li><li>Three traps that usually compile</li><li>Building conditions: ranges, leap years, vowels</li><li>switch, break and fall-through</li><li>The math library, and what the deck gets wrong</li><li>void main and Stdio.h</li></ol></div>
+
+<h3>1. if</h3>
+<!--plate:r04.if-->
+<h4 class="part">The machine</h4>
+<p>The program is a signal running down a line. An <code>if</code> is a gate on it: when the signal arrives, the gate reads the condition lever. Lever on, the signal runs into the block and lights its lamps; lever off, it takes the wire round the block. Both ways meet again below the <code>if</code>. Braces decide which lamps are in the block.</p>
+<h4 class="part">The C</h4>
+<pre class="code"><code>if (condition)
+    statement;          /* runs only when condition is non-zero */</code></pre>
+<p>The condition goes in brackets. C evaluates it; if the value is <b>non-zero</b> the statement runs, if it is <b>0</b> the statement is skipped. Any expression works as a condition, not only comparisons: <code>if (n)</code> means "if n is not zero".</p>
+<p>To make several statements depend on one condition, put them in a <b>block</b> with braces:</p>
+<pre class="code"><code>int temp = 104, emergency = 0;
+if (temp &gt; 100) {
+    printf("Emergency\n");
+    emergency = 1;
+}
+printf("emergency=%d\n", emergency);</code></pre><pre class="out"><code>Emergency
+emergency=1</code></pre>
+<p>Without the braces, only the first statement belongs to the <code>if</code>. The indentation of the second changes nothing.</p>
+<h4 class="part">The rule</h4>
+<p><code>if (condition)</code> runs the next statement only when the condition is non-zero. Braces turn several statements into one block; without them only the first statement belongs to the <code>if</code>, whatever the indentation says.</p>
+
+<h3>2. if-else</h3>
+<!--plate:r04.ifelse-->
+<h4 class="part">The machine</h4>
+<p>The lever's wire splits. One branch runs straight to the <code>if</code> lamp. The other runs into a block with a redstone torch on it, and a torch is lit only while its block has no power. So the torch turns the signal round, and exactly one of the two lamps is lit.</p>
+<h4 class="part">The C</h4>
+<p><code>else</code> gives the path for when the condition is false. Exactly one of the two runs.</p>
+<pre class="code"><code>int num = 5;
+if (num % 2 == 0)
+    printf("%d is even\n", num);
+else
+    printf("%d is odd\n", num);</code></pre><pre class="out"><code>5 is odd</code></pre>
+<p>The deck's "what will be the output" puzzle, worked: with <code>y = 6</code> the condition <code>y == 5</code> is false, so the block with <code>k++</code> is skipped and the else runs.</p>
+<pre class="code"><code>int j = 0, y = 6, k = 10;
+if (y == 5) {
+    k++;
+    j = k * k;
+} else
+    j = k;
+printf("%d %d\n", j, k);</code></pre><pre class="out"><code>10 10</code></pre>
+<h4 class="part">The rule</h4>
+<p><code>if-else</code> runs exactly one of its two statements: the first when the condition is non-zero, the <code>else</code> when it is 0.</p>
+
+<h3>3. The else-if ladder, and why order matters</h3>
+<!--plate:r04.ladder-->
+<h4 class="part">The machine</h4>
+<p>A belt carries one item past a row of filter splitters. The first splitter whose filter matches takes the item off the belt, and the splitters after it never see it. Put a wide filter first and it takes items that were meant for the narrow ones further down.</p>
+<h4 class="part">The C</h4>
+<p>For more than two cases, chain them. C tests the conditions <b>top to bottom</b>, runs the block of the <b>first</b> true one, and skips everything after it.</p>
+<pre class="code"><code>int marks = 85;
+if (marks &gt;= 90)
+    printf("A\n");
+else if (marks &gt;= 80)
+    printf("B\n");
+else if (marks &gt;= 70)
+    printf("C\n");
+else
+    printf("F\n");</code></pre><pre class="out"><code>B</code></pre>
+<p>85 ≥ 70 is also true, but that test is never reached. Because the ladder stops at the first match, each test can assume every test above it failed: the <code>&gt;= 80</code> line already knows marks is below 90.</p>
+<div class="warn"><b>Reverse the order and the ladder breaks silently.</b> Testing <code>&gt;= 60</code> first catches 85 there and prints D. Put the narrowest condition first.</div>
+<pre class="code"><code>int marks = 85;
+if (marks &gt;= 60)
+    printf("D\n");
+else if (marks &gt;= 90)
+    printf("A\n");
+else
+    printf("F\n");</code></pre><pre class="out"><code>D</code></pre>
+<h4 class="part">The rule</h4>
+<p>An else-if ladder tests from the top and runs only the first branch whose test is true. Order the tests from the narrowest to the widest.</p>
+
+<h3>4. Nested if, and the dangling else</h3>
+<!--plate:r04.dangle-->
+<h4 class="part">The machine</h4>
+<p>Two gates in a row, <code>x &gt;= 0</code> and then <code>x &lt;= 100</code>, and one <code>else</code> wire. The wire hooks onto the nearest gate above it that has no <code>else</code> yet. Indentation does not move the hook. Braces do: they close the inner gate off, so the wire can only reach the outer one.</p>
+<h4 class="part">The C</h4>
+<p>An <code>if</code> can sit inside another. The question is which <code>if</code> an <code>else</code> belongs to. The rule: <b>an else belongs to the nearest earlier if that has no else yet</b>, whatever the indentation says.</p>
+<p>The deck's exercise wants "ABC" for 0 to 100, "XYZ" for negatives, and nothing otherwise. It writes:</p>
+<pre class="code"><code>// input: -20
+// warns: -Wdangling-else, -Wparentheses
+int x;
+scanf("%d", &amp;x);
+if (x &gt;= 0)
+    if (x &lt;= 100)
+        printf("ABC\n");
+else
+    printf("XYZ\n");
+printf("done\n");</code></pre><pre class="out"><code>done</code></pre>
+<p>The <code>else</code> is indented under the outer <code>if</code>, but it belongs to <code>if (x &lt;= 100)</code>. For −20 the outer test fails and nothing inside it runs, so "XYZ" never prints. For 150 it prints "XYZ", the opposite of what was meant. Braces fix it:</p>
+<pre class="code"><code>// input: -20
+int x;
+scanf("%d", &amp;x);
+if (x &gt;= 0) {
+    if (x &lt;= 100)
+        printf("ABC\n");
+} else
+    printf("XYZ\n");</code></pre><pre class="out"><code>XYZ</code></pre>
+<p class="tip"><b>Use braces on every if and else</b> once there is any nesting. gcc's <code>-Wall</code> flags the first version: <i>suggest explicit braces to avoid ambiguous 'else'</i>.</p>
+<h4 class="part">The rule</h4>
+<p>An <code>else</code> belongs to the nearest earlier <code>if</code> that has no <code>else</code>. Once ifs are nested, use braces everywhere.</p>
+
+<h3>5. Three traps that usually compile</h3>
+<!--plate:r04.traps-->
+<h4 class="part">The machine</h4>
+<p>Three machines that look right and are wired wrong. <code>=</code> is an inserter: it puts 5 into the chest, and the gate tests what went in. A semicolon straight after the condition is an empty slot: the gate controls nothing, and the next line sits after the <code>if</code>. <code>0 &lt; x &lt; 10</code> is two gates in a row: the first puts out 1 or 0, and the second compares that with 10.</p>
+<h4 class="part">The C</h4>
+<h5>= instead of ==</h5>
+<p><code>if (j = 5)</code> <b>assigns</b> 5 to j, and the assignment's value is 5, which is non-zero, so the condition is always true. gcc warns: <i>suggest parentheses around assignment used as truth value</i>.</p>
+<h5>A semicolon after the condition</h5>
+<p><code>if (cond);</code> ends the <code>if</code> with an empty statement. The next line is not part of it and always runs:</p>
+<pre class="code"><code>// warns: -Wempty-body
+int x = 0;
+if (2 != 1 + 1);
+    x = 5;
+printf("%d\n", x);</code></pre><pre class="out"><code>5</code></pre>
+<h5>Chained comparisons</h5>
+<p><code>0 &lt; x &lt; 10</code> is not a range test. <code>&lt;</code> runs left to right: <code>0 &lt; x</code> gives 1 or 0, and both are less than 10, so the whole thing is always true.</p>
+<pre class="code"><code>// warns: -Wbool-compare, -Wparentheses
+// clang rejects
+int x = 50;
+if (0 &lt; x &lt; 10)
+    printf("in range\n");
+else
+    printf("out of range\n");</code></pre><pre class="out"><code>in range</code></pre>
+<p>That OUT cell is gcc's: it compiles the line with a warning. clang 23 goes further and refuses to compile it — <i>error: chained comparison 'X &lt; Y &lt; Z' does not behave the same as a mathematical expression</i> — which is the right call. Write a range as two comparisons joined by <code>&amp;&amp;</code>: <code>0 &lt; x &amp;&amp; x &lt; 10</code>.</p>
+<h4 class="part">The rule</h4>
+<p>Compare with <code>==</code>, never put a semicolon straight after <code>if (...)</code>, and write a range as two comparisons joined by <code>&amp;&amp;</code>. Compile with <code>-Wall</code>: gcc warns about all three.</p>
+
+<h3>6. Building conditions: ranges, leap years, vowels</h3>
+<!--plate:r04.leap-->
+<h4 class="part">The machine</h4>
+<p>A condition is a small circuit: tests feed <code>&amp;&amp;</code> and <code>||</code> gates. The leap-year rule is three tests, an <code>&amp;&amp;</code> gate and an <code>||</code> gate. As in round 3, the gates short-circuit: when the first test gives 0, <code>&amp;&amp;</code> already knows its answer, and the second test never runs.</p>
+<h4 class="part">The C</h4>
+<p>Most conditions are comparisons joined with <code>&amp;&amp;</code>, <code>||</code> and <code>!</code>. Three from the deck:</p>
+<table><tr><th>Question</th><th>Condition</th></tr>
+<tr><td>CGPA between 0 and 10?</td><td><code>cgpa &gt;= 0 &amp;&amp; cgpa &lt;= 10</code></td></tr>
+<tr><td>Divisible by both 5 and 11?</td><td><code>n % 5 == 0 &amp;&amp; n % 11 == 0</code></td></tr>
+<tr><td>Leap year?</td><td><code>(y % 4 == 0 &amp;&amp; y % 100 != 0) || y % 400 == 0</code></td></tr>
+<tr><td>A letter?</td><td><code>(ch &gt;= 'a' &amp;&amp; ch &lt;= 'z') || (ch &gt;= 'A' &amp;&amp; ch &lt;= 'Z')</code></td></tr></table>
+<p>The leap-year rule in words: every fourth year, except century years, which are leap years only when divisible by 400. So 2024 and 2000 are leap years; 1900 and 2023 are not.</p>
+<pre class="code"><code>int y = 1900;
+printf("%d ", (y % 4 == 0 &amp;&amp; y % 100 != 0) || y % 400 == 0);
+y = 2000;
+printf("%d\n", (y % 4 == 0 &amp;&amp; y % 100 != 0) || y % 400 == 0);</code></pre><pre class="out"><code>0 1</code></pre>
+<p>A letter test works because round 1's ASCII codes are consecutive: <code>'a'</code> to <code>'z'</code> is 97 to 122.</p>
+<h4 class="part">The rule</h4>
+<p>Build a condition from comparisons joined with <code>&amp;&amp;</code>, <code>||</code> and <code>!</code>. <code>&amp;&amp;</code> binds tighter than <code>||</code>, but brackets round each <code>&amp;&amp;</code> group show the reader the grouping, and gcc's <code>-Wall</code> asks for them.</p>
+
+<h3>7. switch, break and fall-through</h3>
+<!--plate:r04.switch-->
+<h4 class="part">The machine</h4>
+<p>A line you join part-way down. <code>switch</code> reads its value and joins the line at the matching <code>case</code>; the signal then runs down past every later case until it meets a stone block, the <code>break</code>.</p>
+<h4 class="part">The C</h4>
+<p><code>switch</code> compares one integer value against a list of constants and <b>jumps</b> to the matching <code>case</code>. It is cleaner than an else-if ladder when every test is "equals this value".</p>
+<pre class="code"><code>int choice = 2;
+switch (choice) {
+case 1:
+    printf("Check balance\n");
+    break;
+case 2:
+    printf("Deposit\n");
+    break;
+default:
+    printf("Invalid choice\n");
+}</code></pre><pre class="out"><code>Deposit</code></pre>
+<p>Four rules:</p>
+<ol><li>The value switched on must be an <b>integer</b> type, and <code>char</code> counts. A <code>double</code> is a compile error: <i>switch quantity not an integer</i>.</li>
+<li>Each <code>case</code> label must be a <b>constant</b>: <code>case 3:</code>, <code>case 'A':</code>. Not a variable, not a range, not a condition like <code>case x &gt; 3:</code>.</li>
+<li><code>case</code> is a <b>label</b>, a place to jump to, not a block. After the jump, execution runs straight down through every later case until a <code>break</code> or the closing brace. This is <b>fall-through</b>.</li>
+<li><code>default</code> catches every value no case matched. It is optional, and it can go anywhere — position does not change what it matches, only what it falls into.</li></ol>
+<p>Fall-through is usually a missing <code>break</code>. It is deliberate when several cases share one action, which is the deck's vowel test:</p>
+<pre class="code"><code>char ch = 'E';
+switch (ch) {
+case 'a': case 'e': case 'i': case 'o': case 'u':
+case 'A': case 'E': case 'I': case 'O': case 'U':
+    printf("%c is a vowel\n", ch);
+    break;
+default:
+    printf("%c is a consonant\n", ch);
+}</code></pre><pre class="out"><code>E is a vowel</code></pre>
+<p>And here is fall-through with no <code>break</code> at all: the jump lands on <code>case 2</code>, then runs on.</p>
+<pre class="code"><code>// warns: -Wimplicit-fallthrough
+int n = 2;
+switch (n) {
+case 1: printf("one ");
+case 2: printf("two ");
+case 3: printf("three ");
+    break;
+case 4: printf("four ");
+}
+printf("\n");</code></pre><pre class="out"><code>two three</code></pre>
+<h4 class="part">The rule</h4>
+<p><code>switch</code> jumps to the <code>case</code> equal to its integer value and runs on through the cases below it until a <code>break</code> or the closing brace. <code>default</code> catches every value no case matched.</p>
+
+<h3>8. The math library, and what the deck gets wrong</h3>
+<!--plate:r04.math-->
+<h4 class="part">The machine</h4>
+<p>Each function is an assembler with one recipe: a <code>double</code> goes in, a <code>double</code> comes out. On a number line, <code>ceil</code> moves a value up to a whole number, <code>floor</code> moves it down, and a cast to <code>int</code> moves it toward 0. A value that is already whole does not move.</p>
+<h4 class="part">The C</h4>
+<p><code>&lt;math.h&gt;</code> declares <code>sqrt</code>, <code>pow</code>, <code>fabs</code>, <code>ceil</code>, <code>floor</code>, <code>sin</code>, <code>log</code> and others. All take and return <code>double</code>. On Linux you also link the library by adding <code>-lm</code> to the gcc command.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+#include &lt;math.h&gt;
+int main(void) {
+    int x1 = 3, y1 = 4, x2 = 2, y2 = 7;
+    double dist = sqrt(pow(x2 - x1, 2) + pow(y2 - y1, 2));
+    printf("%f %.1f %.1f\n", dist, fabs(-2.5), pow(2, 10));
+    return 0;
+}</code></pre><pre class="out"><code>3.162278 2.5 1024.0</code></pre>
+<div class="warn"><b>The deck defines ceil as the smallest integer that "exceeds" x, and floor as the largest "less than" x.</b> Both are wrong at whole numbers. <code>ceil(x)</code> is the smallest integer <b>≥</b> x, and <code>floor(x)</code> the largest <b>≤</b> x, so <code>ceil(3.0)</code> is 3, not 4.</div>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+#include &lt;math.h&gt;
+int main(void) {
+    printf("%.0f %.0f %.0f %.0f\n", ceil(3.0), floor(3.0), ceil(2.1), floor(-2.5));
+    return 0;
+}</code></pre><pre class="out"><code>3 3 3 -3</code></pre>
+<p><code>floor(-2.5)</code> is −3, the next integer <i>down</i>. A cast <code>(int)-2.5</code> gives −2, toward zero. They differ for every negative number with a fraction.</p>
+<h4 class="part">The rule</h4>
+<p>The <code>&lt;math.h&gt;</code> functions take and return <code>double</code>; link with <code>-lm</code>. <code>ceil(x)</code> is the smallest integer ≥ x, <code>floor(x)</code> the largest ≤ x, and a cast to <code>int</code> drops the fraction, toward zero.</p>
+
+<h3>9. void main and Stdio.h</h3>
+<p>Two things in the deck's examples are worth unlearning now.</p>
+<ul><li><b><code>void main()</code></b> is not standard C. <code>main</code> returns <code>int</code>, the value the shell sees. gcc warns: <i>return type of 'main' is not 'int'</i>.</li>
+<li><b><code>#include&lt;Stdio.h&gt;</code></b> with a capital S works on Windows, where file names ignore case. On Linux the file is <code>stdio.h</code>, and gcc stops: <i>Stdio.h: No such file or directory</i>.</li></ul>

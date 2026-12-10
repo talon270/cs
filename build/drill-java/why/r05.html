@@ -1,0 +1,125 @@
+<section data-id="r05.round-family">
+<p><b>The idea.</b> ceil goes towards +∞, floor towards −∞, rint to the nearest with ties to even, round to the nearest with ties up.</p>
+<ol><li><code>ceil(-2.1)</code>: up from −2.1 is −2.0.</li><li><code>floor(-2.1)</code>: down is −3.0.</li><li><code>rint(2.5)</code>: a tie between 2 and 3; the even one is 2.0.</li><li><code>round(-2.5)</code> = floor(−2.5 + 0.5) = floor(−2.0) = −2, a long, so no <code>.0</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>-3.0 -2.0 …</code>, swapping ceil and floor for negatives. "Up" is towards plus infinity, which for −2.1 is −2.</p>
+</section>
+<section data-id="r05.round-half">
+<p><b>The idea.</b> round breaks ties upwards; rint breaks them to the even number.</p>
+<ol><li><code>round(2.5)</code> = 3 and <code>round(3.5)</code> = 4: up both times.</li><li><code>rint(3.5)</code>: 3 and 4 are equally near; 4 is even: 4.0.</li></ol>
+<p><b>Common wrong answer.</b> <code>2 4 4.0</code>, applying rint's even rule to round. Only rint rounds to even.</p>
+</section>
+<section data-id="r05.max-mixed">
+<p><b>The idea.</b> max and abs return the wider of their argument types; sqrt always returns a double.</p>
+<ol><li><code>max(2.5, 3)</code>: 3 becomes 3.0, the larger: 3.0.</li><li><code>abs(-7)</code>: an int, 7.</li><li><code>sqrt(16)</code>: 4.0.</li></ol>
+<p><b>Common wrong answer.</b> <code>3 7 4</code>. Only abs keeps an int here.</p>
+</section>
+<section data-id="r05.char-inc">
+<p><b>The idea.</b> <code>++</code> on a char keeps it a char; <code>+ 1</code> makes an int.</p>
+<ol><li><code>ch++</code>: 'a' (97) becomes 'b' (98), still a char: prints <code>b</code>.</li><li><code>ch + 1</code>: 98 + 1 = 99, an int: prints 99.</li></ol>
+<p><b>Common wrong answer.</b> <code>c</code> on the second line. Without a cast back to char, the sum prints as a number.</p>
+</section>
+<section data-id="r05.char-arith">
+<p><b>The idea.</b> A char is its code; casts move between the code and the character.</p>
+<ol><li><code>(char) ('A' + 2)</code> = (char) 67 = 'C'.</li><li><code>(int) 'a'</code> = 97.</li><li><code>'9' - '0'</code> = 57 − 48 = 9.</li></ol>
+<p><b>Common wrong answer.</b> <code>67</code> for the first. The cast to char turns the code back into a letter.</p>
+</section>
+<section data-id="r05.char-plus">
+<p><b>The idea.</b> Left to right: two chars add as numbers until a String appears.</p>
+<ol><li><code>'a' + 'b'</code> = 97 + 98 = 195; then <code>195 + "c"</code> = <code>195c</code>.</li><li><code>"c" + 'a'</code> = <code>"ca"</code>; then <code>+ 'b'</code> = <code>cab</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>abc</code> on the first line. Nothing is a String until the <code>"c"</code>, by which time the chars are already summed.</p>
+</section>
+<section data-id="r05.escape">
+<p><b>The idea.</b> <code>\"</code> is a quote character; <code>\\</code> is one backslash.</p>
+<ol><li><code>He said </code>, then <code>\"</code> prints <code>"</code>, then <code>Java</code>, then <code>"</code>.</li><li><code>\\</code> prints <code>\</code>, and the <code>n</code> after it is an ordinary letter.</li></ol>
+<p><b>Common wrong answer.</b> A line break at the end. <code>\n</code> would make one; <code>\\n</code> is a backslash and the letter n.</p>
+</section>
+<section data-id="r05.length-charat">
+<p><b>The idea.</b> Indexes run from 0 to <code>length() - 1</code>.</p>
+<ol><li><code>"Welcome".length()</code> = 7.</li><li><code>charAt(0)</code> = 'W'; <code>charAt(6)</code> = 'e'.</li><li><code>7 + " " + 'W' + 'e'</code> = <code>7 We</code>: the string came first, so the chars join.</li></ol>
+<p><b>Common wrong answer.</b> An exception, from thinking <code>charAt(length() - 1)</code> is past the end. It is the last character.</p>
+</section>
+<section data-id="r05.substring">
+<p><b>The idea.</b> <code>substring(b, e)</code> stops before e; <code>substring(b)</code> runs to the end.</p>
+<ol><li>"Welcome to Java": indexes 0–6 are <code>Welcome</code>, so <code>substring(0, 7)</code> = <code>Welcome</code>.</li><li>Index 11 is the J of Java, so <code>substring(11)</code> = <code>Java</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>Welcome |Java</code>, including index 7 (the space). The end index is not included.</p>
+</section>
+<section data-id="r05.indexof">
+<p><b>The idea.</b> indexOf finds the first match from the start (or from a given index); lastIndexOf the last; −1 means absent.</p>
+<ol><li>The first 'o' is in Welcome at index 4.</li><li>From index 5 on, the next "o" is in "to", index 9.</li><li>The last 'a' is the final letter, index 14.</li><li>"java" in lower case does not appear: −1.</li></ol>
+<p><b>Common wrong answer.</b> 11 for the last. That is where "Java" starts; the search is case sensitive and finds nothing.</p>
+</section>
+<section data-id="r05.immutable">
+<p><b>The idea.</b> String methods return new strings; the original never changes.</p>
+<ol><li><code>s.toUpperCase();</code> makes "JAVA" and throws it away. s is still "java".</li><li><code>s = s.toUpperCase();</code> points s at the new string: JAVA.</li></ol>
+<p><b>Common wrong answer.</b> <code>JAVA</code> twice. A method call cannot change a String; only an assignment changes which string the variable refers to.</p>
+</section>
+<section data-id="r05.equals">
+<p><b>The idea.</b> <code>==</code> compares references; <code>equals</code> compares characters.</p>
+<ol><li><code>new String("hi")</code> is a separate object, so <code>a == b</code> is false.</li><li>Both hold h, i: <code>a.equals(b)</code> is true.</li></ol>
+<p><b>Common wrong answer.</b> <code>true true</code>. Same text does not mean same object.</p>
+</section>
+<section data-id="r05.compareto">
+<p><b>The idea.</b> compareTo returns the difference of the first two characters that differ, or the difference in length if one is a prefix of the other.</p>
+<ol><li>"apple" vs "banana": 'a' − 'b' = −1.</li><li>"b" vs "a": 1.</li><li>"abc" vs "ab": "ab" runs out; 3 − 2 = 1.</li><li>"Java" vs "java": 'J' − 'j' = 74 − 106 = −32.</li></ol>
+<p><b>Common wrong answer.</b> <code>-1 1 1 0</code>, treating case as equal. That is compareToIgnoreCase.</p>
+</section>
+<section data-id="r05.trim-case">
+<p><b>The idea.</b> Calls chain left to right, each on the string the last one returned.</p>
+<ol><li><code>trim()</code> removes the spaces at both ends: <code>"Hi There"</code>. The space in the middle stays.</li><li><code>toLowerCase()</code>: <code>"hi there"</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>[hithere]</code>. trim only touches the two ends.</p>
+</section>
+<section data-id="r05.parse">
+<p><b>The idea.</b> A String of digits joins as text; an int adds.</p>
+<ol><li><code>s + 3</code>: <code>"12" + 3</code> = <code>"123"</code>.</li><li><code>n + 3</code>: 12 + 3 = 15 (bracketed, so it is done as a sum).</li></ol>
+<p><b>Common wrong answer.</b> <code>15 15</code>. s is still a String after parseInt: parseInt returns a new int and leaves s alone.</p>
+</section>
+<section data-id="r05.printf">
+<p><b>The idea.</b> A width pads to that many characters, on the left unless <code>-</code> says right; <code>.n</code> sets the decimals.</p>
+<ol><li><code>%5d</code> with 42: three spaces, then 42.</li><li><code>%-5s</code> with "ab": ab, then three spaces.</li><li><code>%.2f</code> with 3.14159: 3.14. <code>%8.3f</code> with 2.5: <code>2.500</code> padded to 8, so three spaces in front.</li><li><code>%c</code>: Z. <code>%n</code> ends the line.</li></ol>
+<p><b>Common wrong answer.</b> <code>42|ab|3.14|2.500|Z</code>, ignoring the widths. The padding is part of the output.</p>
+</section>
+<section data-id="r05.printf-default">
+<p><b>The idea.</b> With no precision, %f and %e show six decimals.</p>
+<ol><li><code>%f</code>: 45.560000.</li><li><code>%e</code>: one digit before the point, six after, then the exponent: 4.556000e+01.</li></ol>
+<p><b>Common wrong answer.</b> <code>45.56</code>. That is what println prints; printf's %f always fills six places unless told otherwise.</p>
+</section>
+<section data-id="r05.cos">
+<p><b>The idea.</b> Math.PI is only the nearest double to π, so cos of half of it is only nearly 0.</p>
+<ol><li><code>Math.PI / 2</code> is a hair away from π/2.</li><li>cos near π/2 is near 0, but not 0: about 6.1 × 10<sup>−17</sup>.</li><li>println shows such a small double in E form.</li></ol>
+<p><b>Common wrong answer.</b> <code>0.0</code>, as the deck says. It rounds the result; Java prints it as it is.</p>
+</section>
+<section data-id="r05.parse-fail">
+<p><b>The idea.</b> parseInt accepts only a whole number, optionally signed.</p>
+<ol><li>"12.5" holds a point.</li><li>parseInt throws <code>NumberFormatException: For input string: "12.5"</code>.</li><li>Nothing catches it, so the program stops.</li></ol>
+<p><b>Common wrong answer.</b> "n is 12", as a cast would give. parseInt does not round or cut; use <code>(int) Double.parseDouble("12.5")</code> for that.</p>
+</section>
+<section data-id="r05.charat-oob">
+<p><b>The idea.</b> A String knows its length, and an index outside 0 to length − 1 throws.</p>
+<ol><li>"abc" has indexes 0, 1, 2.</li><li>3 is past the end: <code>StringIndexOutOfBoundsException</code>.</li></ol>
+<p><b>Common wrong answer.</b> "It returns the character 0", which is what reading one past a C string's end finds (its <code>'\0'</code>). Java strings have no terminator to find.</p>
+</section>
+<section data-id="r05.printf-d-double">
+<p><b>The idea.</b> javac does not read format strings; the check happens when printf runs.</p>
+<ol><li>The call compiles: any values may follow the format.</li><li>At run time %d meets a Double.</li><li>printf throws <code>IllegalFormatConversionException: d != java.lang.Double</code>.</li></ol>
+<p><b>Common wrong answer.</b> "It prints 3", as if %d cast it. Use %f, or cast first: <code>(int) 3.5</code>.</p>
+</section>
+<section data-id="r05.char-from-string">
+<p><b>The idea.</b> Single quotes make a char; double quotes make a String, even with one letter inside.</p>
+<ol><li><code>"A"</code> is a String object.</li><li>Java will not turn a String into a char.</li><li>javac stops: <code>incompatible types: String cannot be converted to char</code>.</li></ol>
+<p><b>Common wrong answer.</b> "Yes, c is 65". That is <code>char c = 65;</code> or <code>(int) 'A'</code>; the quotes decide the type.</p>
+</section>
+<section data-id="r05.initials">
+<p><b>The idea.</b> The first initial is index 0; the second is just after the space.</p>
+<ol><li><code>nextLine()</code> reads the whole name, space included.</li><li><code>indexOf(' ')</code> finds the space, k.</li><li>Print <code>charAt(0)</code>, a dot, <code>charAt(k + 1)</code>, a dot.</li></ol>
+<p><b>Common wrong answer.</b> <code>in.next()</code>, which reads only <code>Ada</code>: the second initial is never there to find. And <code>name.charAt(0) + name.charAt(k + 1) + "."</code> adds the two chars as numbers first.</p>
+</section>
+<section data-id="r05.vowels">
+<p><b>The idea.</b> Walk the indexes, lower-case each char once, test it against the five vowels.</p>
+<ol><li>Loop i from 0 to <code>length() - 1</code>.</li><li><code>Character.toLowerCase</code> makes 'E' and 'e' one case.</li><li>Count matches.</li></ol>
+<p><b>Common wrong answer.</b> <code>i &lt;= s.length()</code>, which reads one past the end and throws StringIndexOutOfBoundsException.</p>
+</section>
+<section data-id="r05.reverse-string">
+<p><b>The idea.</b> Walk the indexes backwards and join each character on.</p>
+<ol><li>Start with the empty string.</li><li>i from <code>length() - 1</code> down to 0: <code>r += s.charAt(i)</code>.</li><li>An empty s makes no passes and leaves r empty.</li></ol>
+<p><b>Common wrong answer.</b> Starting i at <code>s.length()</code>, one past the last index: StringIndexOutOfBoundsException on the first pass.</p>
+</section>

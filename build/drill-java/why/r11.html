@@ -1,0 +1,120 @@
+<section data-id="r11.skip-rest">
+<p><b>The idea.</b> The rest of a try is skipped after a throw; the program carries on after the catch.</p>
+<ol><li>A prints.</li><li><code>10 / zero</code> throws ArithmeticException; B is skipped.</li><li>The catch prints C; then D runs.</li></ol>
+<p><b>Common wrong answer.</b> <code>A B C D</code>, as if the try finished first. The throw leaves the try at once.</p>
+</section>
+<section data-id="r11.nested">
+<p><b>The idea.</b> An inner try whose catches do not match passes the exception to the outer try.</p>
+<ol><li><code>a[1]</code> is 0, so <code>10 / a[1]</code> throws ArithmeticException (the index is fine).</li><li>The inner catch is for ArrayIndexOutOfBoundsException: no match. X and Y are skipped.</li><li>The outer catch matches: Outer. Then Done.</li></ol>
+<p><b>Common wrong answer.</b> <code>Inner</code>, from reading a[1] as an index error. Index 1 exists; the problem is the zero.</p>
+</section>
+<section data-id="r11.propagate">
+<p><b>The idea.</b> An uncaught exception abandons each method on its way up, until one catches it.</p>
+<ol><li>third throws.</li><li>second has no catch: "2 " is skipped.</li><li>first catches it: "1 " is skipped, "caught Oops " prints, then "after ".</li><li>main carries on: main.</li></ol>
+<p><b>Common wrong answer.</b> <code>2 1 caught Oops …</code>. Once third throws, nothing more runs in second or in first's try.</p>
+</section>
+<section data-id="r11.finally-return">
+<p><b>The idea.</b> finally runs before a return completes; the value is kept meanwhile.</p>
+<ol><li>T prints.</li><li><code>return 5</code> holds 5 and runs finally: F prints.</li><li>value() returns 5, and main prints it.</li></ol>
+<p><b>Common wrong answer.</b> <code>T 5</code>, thinking return skips finally. Nothing skips finally.</p>
+</section>
+<section data-id="r11.finally-wins">
+<p><b>The idea.</b> A return in finally replaces the try's return.</p>
+<ol><li>The try starts to return 1.</li><li>finally runs and returns 2, which ends the method.</li><li>javac warns <code>[finally] finally clause cannot complete normally</code>.</li></ol>
+<p><b>Common wrong answer.</b> 1. finally has the last word, which is why returning from it is a bug.</p>
+</section>
+<section data-id="r11.finally-break">
+<p><b>The idea.</b> finally runs on every way out of the try, break included.</p>
+<ol><li>i = 0: prints 0, then F0.</li><li>i = 1: break, but finally runs first: F1. The loop ends.</li></ol>
+<p><b>Common wrong answer.</b> <code>0 F0</code>, thinking break skips finally.</p>
+</section>
+<section data-id="r11.rethrow">
+<p><b>The idea.</b> <code>throw e;</code> in a catch sends the same exception on to the caller.</p>
+<ol><li>test's catch prints Inner E and rethrows.</li><li>"After" is skipped: test did not return normally.</li><li>main's catch prints Outer E.</li></ol>
+<p><b>Common wrong answer.</b> <code>Inner E</code> then <code>After</code>, as if catching ends the exception. The rethrow restarts it.</p>
+</section>
+<section data-id="r11.message">
+<p><b>The idea.</b> getMessage gives the message alone; toString gives the class name and the message.</p>
+<ol><li><code>getMessage()</code>: Invalid.</li><li><code>println(e)</code> uses toString: java.lang.RuntimeException: Invalid.</li><li>An exception made with no message has message null.</li></ol>
+<p><b>Common wrong answer.</b> An empty line for the last. A missing message is null, which prints as <code>null</code>.</p>
+</section>
+<section data-id="r11.custom">
+<p><b>The idea.</b> The first throw leaves the loop and the try, so later elements are never checked.</p>
+<ol><li>75: Pass: 75.</li><li>35: throws; the message is "Fail: 35".</li><li>90 is never reached.</li></ol>
+<p><b>Common wrong answer.</b> A third line, Pass: 90. The loop is inside the try, so the exception ends it.</p>
+</section>
+<section data-id="r11.chained">
+<p><b>The idea.</b> The wrapper keeps the original as its cause.</p>
+<ol><li>The inner catch wraps "root" in a new Exception("wrapper", e).</li><li>The outer catch gets the wrapper.</li><li><code>getCause()</code> returns the original: root.</li></ol>
+<p><b>Common wrong answer.</b> <code>root root</code>. getMessage is the wrapper's own message.</p>
+</section>
+<section data-id="r11.replaced">
+<p><b>The idea.</b> A new exception thrown from a catch replaces the first.</p>
+<ol><li>The inner catch takes IllegalArgumentException.</li><li>It throws IllegalStateException("Second") with no cause.</li><li>The outer catch, for RuntimeException, receives that and prints its toString.</li></ol>
+<p><b>Common wrong answer.</b> <code>…IllegalArgumentException: First</code>. The first exception was handled and then lost.</p>
+</section>
+<section data-id="r11.mismatch">
+<p><b>The idea.</b> A failed nextInt leaves the bad token in place; the handler must consume it.</p>
+<ol><li>12 is read: sum 12.</li><li>x fails: the catch calls next(), consuming x, and prints skip x.</li><li>7 is read: sum 19.</li></ol>
+<p><b>Common wrong answer.</b> A loop that never ends, which is what happens without the next() in the catch. With it, the output is <code>skip x 19</code>.</p>
+</section>
+<section data-id="r11.file-roundtrip">
+<p><b>The idea.</b> Write with PrintWriter, close, then read the same file back with Scanner.</p>
+<ol><li>The file holds "Asha 90\nDev 85\n": 8 + 7 = 15 bytes.</li><li>Each pass reads a name and a number: 90 + 85 = 175.</li></ol>
+<p><b>Common wrong answer.</b> 13 bytes, forgetting the two newlines println writes.</p>
+</section>
+<section data-id="r11.overwrite">
+<p><b>The idea.</b> A new PrintWriter on an existing file empties it first.</p>
+<ol><li>The first writer writes "3 4".</li><li>The second wipes the file and writes "5".</li><li>Reading finds only 5.</li></ol>
+<p><b>Common wrong answer.</b> <code>3 4 5</code>, expecting the second writer to add to the end. Appending needs <code>new PrintWriter(new FileWriter(f, true))</code>.</p>
+</section>
+<section data-id="r11.catch-order">
+<p><b>The idea.</b> The first matching catch wins, so a superclass catch above a subclass catch leaves the subclass one unreachable.</p>
+<ol><li><code>catch (Exception e)</code> matches every ArithmeticException.</li><li>The ArithmeticException catch below it could never run.</li><li>javac stops: <code>exception ArithmeticException has already been caught</code>.</li></ol>
+<p><b>Common wrong answer.</b> "It prints E". The code never runs; swap the two catches.</p>
+</section>
+<section data-id="r11.unreported">
+<p><b>The idea.</b> A checked exception must be caught or declared where it can be thrown.</p>
+<ol><li><code>Exception</code> is not a RuntimeException, so it is checked.</li><li>risky neither catches it nor declares it.</li><li>javac stops: <code>unreported exception Exception; must be caught or declared to be thrown</code>.</li></ol>
+<p><b>Common wrong answer.</b> "It throws at run time". Checked exceptions are enforced before the program runs.</p>
+</section>
+<section data-id="r11.unchecked-ok">
+<p><b>The idea.</b> RuntimeException is unchecked: no throws needed, no catch required.</p>
+<ol><li>run compiles without throws.</li><li>main calls it with no try.</li><li>The exception reaches the JVM: <code>Exception in thread "main" java.lang.RuntimeException: X</code>.</li></ol>
+<p><b>Common wrong answer.</b> "javac refuses". Only checked exceptions must be declared.</p>
+</section>
+<section data-id="r11.checked-io">
+<p><b>The idea.</b> The PrintWriter(String) constructor declares FileNotFoundException, a checked exception.</p>
+<ol><li>Creating the file can fail for reasons outside the program.</li><li>So javac requires a catch or a throws.</li><li>It stops: <code>unreported exception FileNotFoundException</code>.</li></ol>
+<p><b>Common wrong answer.</b> "Nothing: file errors are unchecked". Errors from the outside world are the checked kind.</p>
+</section>
+<section data-id="r11.missing-file">
+<p><b>The idea.</b> Scanner(File) opens the file at once, and a missing file is an exception.</p>
+<ol><li>The File object only names missing.txt.</li><li>The Scanner tries to open it.</li><li>It throws <code>FileNotFoundException: missing.txt (No such file or directory)</code>.</li></ol>
+<p><b>Common wrong answer.</b> "Creates an empty missing.txt". Reading never creates a file; PrintWriter does.</p>
+</section>
+<section data-id="r11.wrong-catch">
+<p><b>The idea.</b> A catch handles only its own type and subclasses; anything else keeps travelling.</p>
+<ol><li><code>s.length()</code> on null throws NullPointerException.</li><li>The only catch is for ArithmeticException: no match.</li><li>The exception leaves main; End never prints.</li></ol>
+<p><b>Common wrong answer.</b> "It prints End", as if any catch block made the try safe.</p>
+</section>
+<section data-id="r11.check-arg">
+<p><b>The idea.</b> Test the argument first and throw before doing any work.</p>
+<ol><li><code>if (x &lt; 0) throw new IllegalArgumentException("negative: " + x);</code></li><li>Otherwise return <code>Math.sqrt(x)</code>.</li><li>No throws clause is needed: the exception is unchecked.</li></ol>
+<p><b>Common wrong answer.</b> Returning <code>Math.sqrt(x)</code> for negatives, which gives NaN ("not a number") silently.</p>
+</section>
+<section data-id="r11.parse-or">
+<p><b>The idea.</b> Turning user text into a number is a case where failure is outside the program's control, so catching is right.</p>
+<ol><li>Return <code>Integer.parseInt(s)</code> inside try.</li><li>catch NumberFormatException and return fallback.</li></ol>
+<p><b>Common wrong answer.</b> Catching <code>Exception</code>: it works here, but also hides unrelated bugs. Catch the specific type.</p>
+</section>
+<section data-id="r11.funds">
+<p><b>The idea.</b> Extend Exception for a checked exception; pass the message to super; keep extra data in a field.</p>
+<ol><li><code>class InsufficientFundsException extends Exception</code>.</li><li>Constructor: <code>super("short by " + shortBy);</code> then store shortBy.</li><li><code>getShortBy()</code> returns it.</li></ol>
+<p><b>Common wrong answer.</b> Storing the message in your own field instead of calling super: getMessage then returns null.</p>
+</section>
+<section data-id="r11.count-words">
+<p><b>The idea.</b> Open a Scanner on the file in try-with-resources and count next() calls until hasNext is false.</p>
+<ol><li><code>try (Scanner in = new Scanner(new File(fileName)))</code>.</li><li><code>while (in.hasNext()) { in.next(); n++; }</code></li><li>Blank lines and extra spaces are skipped by next().</li></ol>
+<p><b>Common wrong answer.</b> Counting with <code>nextLine()</code>: that counts lines, 3 here (blank one included), not words.</p>
+</section>

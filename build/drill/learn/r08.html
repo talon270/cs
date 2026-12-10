@@ -1,0 +1,217 @@
+<div class="lesson-map"><b>What you need first:</b> round 1 (memory is numbered bytes), round 6 (arrays sit in consecutive memory) and round 7 (functions get copies). A <b>pointer</b> is a variable whose value is an <b>address</b>. That one idea explains scanf's <code>&amp;</code>, how a function can change its caller's variables, and why an array parameter loses its size.
+<ol><li>Every variable has an address</li><li>Pointer variables</li><li>Dereferencing: reading and writing through a pointer</li><li>A pointer that points nowhere: garbage and NULL</li><li>Pointers as parameters</li><li>Pointer arithmetic and the scale factor</li><li>Arrays and pointers</li><li>*p++, (*p)++ and ++*p</li><li>Dangling pointers</li><li>Pointers to pointers</li></ol></div>
+
+<h3>1. Every variable has an address</h3>
+<!--plate:r08.address-->
+<h4 class="part">The machine</h4>
+<p>Memory is a long rail of byte slots, and every slot has a stop number. A variable takes a run of slots: a <code>char</code> one, an <code>int</code> four, a <code>double</code> eight. Its stop is the number of its first slot, and <code>&amp;</code> reads that number off the sign.</p>
+<h4 class="part">The C</h4>
+<p>A variable occupies some bytes of memory, and the address of its first byte is its address. <code>&amp;x</code> — the <b>address-of</b> operator — gives it. Print an address with <code>%p</code>, which expects a <code>void *</code>:</p>
+<pre class="code"><code>char a = 'A';
+int b = 100;
+double e = 100.0;
+printf("a: %zu byte,  content %c\n", sizeof a, a);
+printf("b: %zu bytes, content %d\n", sizeof b, b);
+printf("e: %zu bytes, content %.1f\n", sizeof e, e);</code></pre><pre class="out"><code>a: 1 byte,  content A
+b: 4 bytes, content 100
+e: 8 bytes, content 100.0</code></pre>
+<p>Real addresses change on every run, so this drill never asks you to predict one. Run <code>printf("%p\n", (void *)&amp;b);</code> yourself and you will see something like <code>0x7ffd5c3e1a2c</code>.</p>
+<div class="warn"><b>The deck prints sizes with %d and addresses with %x and %u.</b> On this machine <code>sizeof</code> gives an 8-byte <code>size_t</code> and an address is 8 bytes; <code>%d</code>, <code>%x</code> and <code>%u</code> each expect a 4-byte int. Passing the wrong size to printf is undefined behaviour, and the deck's output (<code>a11e251f</code>) shows only the low half of each address. Use <code>%zu</code> for sizes and <code>%p</code> with a <code>(void *)</code> cast for addresses.</div>
+<h4 class="part">The rule</h4>
+<p>Every variable has an address, the number of its first byte; <code>&amp;x</code> gives it, and <code>%p</code> prints it.</p>
+
+<h3>2. Pointer variables</h3>
+<!--plate:r08.vars-->
+<h4 class="part">The machine</h4>
+<p>A pointer is a chest like any other, at a stop of its own, but what it holds is a schedule card with a stop number written on it. <code>p = &amp;xyz;</code> writes xyz's stop on p's card. The card is the whole value: p holds no copy of xyz.</p>
+<h4 class="part">The C</h4>
+<pre class="code"><code>int xyz = 50;
+int *p;          /* p can hold the address of an int */
+p = &amp;xyz;        /* now p points to xyz */</code></pre>
+<p>The type matters: an <code>int *</code> holds the address of an <code>int</code>, a <code>double *</code> the address of a <code>double</code>. The type tells C how many bytes to read at that address, and how far <code>p + 1</code> moves.</p>
+<div class="warn"><b>The * belongs to the name, not the type.</b> <code>int* p, q;</code> declares p as a pointer and q as a plain <code>int</code>. Writing it <code>int *p, *q;</code> makes the rule visible. The deck says <code>int *ptr</code> and <code>int* ptr</code> are the same, which is true for one variable at a time.</div>
+<p>Mixing types is refused. <code>float x; int *p = &amp;x;</code> is an error in gcc 14+ (<i>incompatible pointer type</i>), and so is <code>int *count = 1268;</code> — an int is not an address (<i>makes pointer from integer without a cast</i>). Older compilers only warned; the deck says these "may result in erroneous arithmetic" and "are prohibited", and gcc 16 now enforces both.</p>
+<h4 class="part">The rule</h4>
+<p>A pointer variable holds an address; its type names the type at that address, and <code>*</code> in a declaration belongs to one name.</p>
+
+<h3>3. Dereferencing: reading and writing through a pointer</h3>
+<!--plate:r08.deref-->
+<h4 class="part">The machine</h4>
+<p><code>*p</code> sends the train to the stop on p's card. There it can read the chest, or put a new item in it. Nothing is copied into p: every <code>*p</code> makes the trip again, so it always finds the chest's current item.</p>
+<h4 class="part">The C</h4>
+<p>Put <b><code>*</code></b> in front of a pointer and you get the variable it points to — not a copy, the variable itself. This is <b>dereferencing</b>. <code>*p</code> can be read, and it can be assigned to.</p>
+<pre class="code"><code>int x = 10;
+int *ptr = &amp;x;
+int y = *ptr;       /* read through ptr: y = 10 */
+*ptr = 25;          /* write through ptr: x is now 25 */
+printf("%d %d %d\n", x, y, *ptr);</code></pre><pre class="out"><code>25 10 25</code></pre>
+<p><code>y</code> took a copy of the value at that moment, so it stays 10. <code>*ptr</code> is another name for <code>x</code>, so it follows x.</p>
+<table><tr><th>Where <code>*</code> appears</th><th>Meaning</th></tr>
+<tr><td>In a declaration: <code>int *p;</code></td><td>"p is a pointer to int"</td></tr>
+<tr><td>In an expression: <code>*p = 3;</code></td><td>"the int that p points to"</td></tr>
+<tr><td>Between two values: <code>a * b</code></td><td>multiplication</td></tr></table>
+<p><code>*</code> and <code>&amp;</code> undo each other: <code>*&amp;x</code> is x, and <code>&amp;*p</code> is p. Unary <code>*</code> binds tighter than arithmetic, so <code>*p + 5</code> is <code>(*p) + 5</code>:</p>
+<pre class="code"><code>int c = 5, a, b;
+int *p = &amp;c;
+a = 4 * (c + 5);
+b = 4 * (*p + 5);
+printf("a=%d b=%d\n", a, b);</code></pre><pre class="out"><code>a=40 b=40</code></pre>
+<h4 class="part">The rule</h4>
+<p><code>*p</code> is the variable p points to, itself: read it, or assign to it.</p>
+
+<h3>4. A pointer that points nowhere: garbage and NULL</h3>
+<!--plate:r08.null-->
+<h4 class="part">The machine</h4>
+<p>A card that was never written holds leftover bits, which name some stop, maybe one where nothing stands, maybe a chest you never meant to touch. <code>NULL</code> is a card for stop 0, a stop where nothing ever stands. Reading a card is always safe; sending the train is the fault.</p>
+<h4 class="part">The C</h4>
+<p><code>int *ptr;</code> inside a function holds garbage, like any uninitialised local. Writing <code>*ptr = 5;</code> stores 5 at a random address: undefined behaviour, often a crash, sometimes silent corruption.</p>
+<p>A pointer that deliberately points at nothing should hold <b><code>NULL</code></b>, a special address that is never valid. You can test it — <code>if (p == NULL)</code>, or <code>if (!p)</code> — but never dereference it. Dereferencing NULL is the classic <i>Segmentation fault</i>; the error cards in this round show what that looks like with and without AddressSanitizer.</p>
+<pre class="code"><code>int *p = NULL;
+if (p == NULL)
+    printf("nothing to point at yet\n");</code></pre><pre class="out"><code>nothing to point at yet</code></pre>
+<p class="tip"><b>Initialise every pointer:</b> to the address of something real, or to NULL. A NULL pointer crashes at once and loudly; a garbage pointer can corrupt memory quietly and fail much later.</p>
+<h4 class="part">The rule</h4>
+<p>Set every pointer to a real address or to <code>NULL</code>; test a pointer freely, but never dereference NULL or an unset pointer.</p>
+
+<h3>5. Pointers as parameters</h3>
+<!--plate:r08.swap-->
+<h4 class="part">The machine</h4>
+<p>Hand a machine two cards instead of two items. The cards are copies, but a copy of a card names the same stop, so when swap follows its cards it reaches main's own chests and changes them in place.</p>
+<h4 class="part">The C</h4>
+<p>Round 7 ended with a swap that could not swap: the function only had copies. Pass the <b>addresses</b> instead, and the function can reach back into the caller's variables:</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+void swap(int *x, int *y)
+{
+    int t = *x;
+    *x = *y;
+    *y = t;
+}
+
+int main(void)
+{
+    int a = 10, b = 5;
+    swap(&amp;a, &amp;b);
+    printf("%d %d\n", a, b);
+    return 0;
+}</code></pre><pre class="out"><code>5 10</code></pre>
+<p>The pointers themselves are still copies — C only passes by value — but a copy of an address points to the same place. That is the whole mechanism behind <code>scanf("%d", &amp;n)</code>.</p>
+<p>The same trick lets a function produce <b>more than one result</b>: the caller passes one address per result, and the function writes through each. These are called <b>output parameters</b>.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+void divide(int a, int b, int *q, int *r)
+{
+    *q = a / b;
+    *r = a % b;
+}
+
+int main(void)
+{
+    int quot, rem;
+    divide(17, 5, &amp;quot, &amp;rem);
+    printf("%d r %d\n", quot, rem);
+    return 0;
+}</code></pre><pre class="out"><code>3 r 2</code></pre>
+<h4 class="part">The rule</h4>
+<p>Pass addresses, and a function can change its caller's variables through them: <code>*x = ...</code> writes back.</p>
+
+<h3>6. Pointer arithmetic and the scale factor</h3>
+<!--plate:r08.scale-->
+<h4 class="part">The machine</h4>
+<p>Cards in an array count chests, not bytes. <code>p + 1</code> names the stop of the next chest, so the step in bytes is one chest's size: 1 for a <code>char</code>, 4 for an <code>int</code>, 8 for a <code>double</code>. That size is the scale factor.</p>
+<h4 class="part">The C</h4>
+<p>Adding an integer to a pointer moves it by that many <b>elements</b>, not bytes. For an <code>int *</code>, <code>p + 1</code> is 4 bytes further on; for a <code>double *</code>, 8. The size of one element is the <b>scale factor</b>.</p>
+<pre class="code"><code>int a[5] = {10, 20, 30, 40, 50};
+double d[3] = {1.5, 2.5, 3.5};
+int *p = a;
+double *q = d;
+printf("%d %.1f\n", *(p + 2), *(q + 2));
+printf("%d %d\n", (int)((char *)(p + 1) - (char *)p), (int)((char *)(q + 1) - (char *)q));</code></pre><pre class="out"><code>30 3.5
+4 8</code></pre>
+<p>The second line measures the step in bytes by converting to <code>char *</code>, whose scale factor is 1.</p>
+<table><tr><th>Allowed</th><th>Not allowed</th></tr>
+<tr><td><code>p + n</code>, <code>p - n</code>, <code>p++</code>, <code>p--</code></td><td><code>p1 + p2</code> — adding two addresses means nothing</td></tr>
+<tr><td><code>p2 - p1</code> (same array): the number of elements between them</td><td><code>p * 2</code>, <code>p / 5</code></td></tr>
+<tr><td><code>p1 &lt; p2</code>, <code>p == q</code>, <code>p == NULL</code></td><td>moving outside the array, except to one past its end</td></tr></table>
+<pre class="code"><code>int a[8];
+int *p = &amp;a[1], *q = &amp;a[6];
+printf("%d\n", (int)(q - p));</code></pre><pre class="out"><code>5</code></pre>
+<p class="tip"><b>The deck walks a pointer to "the (−2)nd location" of an array.</b> Computing an address before the start of an array is undefined behaviour in its own right, even if you never dereference it. Only the elements and the position one past the end are valid.</p>
+<h4 class="part">The rule</h4>
+<p><code>p + n</code> moves n elements, n times the element's size in bytes, and stays valid only inside one array or one past its end.</p>
+
+<h3>7. Arrays and pointers</h3>
+<!--plate:r08.arrays-->
+<h4 class="part">The machine</h4>
+<p>An array's name is chest 0's stop number, a fixed sign rather than a card in a chest. <code>x + i</code> works out the stop i chests on, and <code>x[i]</code> is shorthand for following it. A card copied from the name reaches the same chests and can move; the name cannot.</p>
+<h4 class="part">The C</h4>
+<p>In almost every expression, an array's name turns into a pointer to its first element. So <code>a</code> and <code>&amp;a[0]</code> are the same address, and <code>p = a;</code> makes p point at <code>a[0]</code>. From that, one identity covers all array indexing:</p>
+<p style="text-align:center"><code>a[i]</code> is exactly <code>*(a + i)</code></p>
+<p>That is why a pointer can be indexed like an array (<code>p[3]</code>), and why an array parameter <code>int a[]</code> is really <code>int *a</code>.</p>
+<pre class="code"><code>int x[5] = {1, 2, 3, 4, 5};
+int *p = x;
+printf("%d %d %d %d\n", x[2], *(x + 2), p[2], *(p + 2));</code></pre><pre class="out"><code>3 3 3 3</code></pre>
+<p>Two differences remain, and both are exam questions:</p>
+<ol><li><b>An array name cannot be changed.</b> <code>x = y;</code>, <code>x++</code> and <code>x += 2</code> are compile errors: the array is where it is. A pointer variable can move: <code>p++</code> is fine. The deck's "would this work?" — <code>printf("%d\n", *arr++)</code> on an array — fails with <i>lvalue required as increment operand</i>; the same loop inside a function, on a parameter <code>int p[]</code>, works, because there p is a pointer.</li>
+<li><b><code>sizeof</code> differs.</b> On an array it is the whole array; on a pointer it is the pointer, 8 bytes.</li></ol>
+<pre class="code"><code>int a[10];
+int *p = a;
+printf("%zu %zu %zu\n", sizeof a, sizeof p, sizeof *p);</code></pre><pre class="out"><code>40 8 4</code></pre>
+<p>Walking an array with a pointer instead of an index is common in C. Stop when the pointer reaches one past the end:</p>
+<pre class="code"><code>int a[] = {3, 1, 4, 1, 5}, n = 5, sum = 0;
+for (int *p = a; p &lt; a + n; p++)
+    sum += *p;
+printf("%d\n", sum);</code></pre><pre class="out"><code>14</code></pre>
+<h4 class="part">The rule</h4>
+<p><code>a[i]</code> is <code>*(a + i)</code>; an array name is a fixed address, so it cannot be assigned or incremented, and sizeof gives the whole array.</p>
+
+<h3>8. *p++, (*p)++ and ++*p</h3>
+<!--plate:r08.incr-->
+<h4 class="part">The machine</h4>
+<p>These four expressions are a dispenser and a card. Each hands a value to the expression, and does one more thing: <code>p++</code> moves the card to the next stop, <code>(*p)++</code> and <code>++*p</code> change the chest the card names. The brackets decide which.</p>
+<h4 class="part">The C</h4>
+<p>Postfix <code>++</code> binds tighter than unary <code>*</code>. So these look alike and do different things:</p>
+<table><tr><th>Expression</th><th>Groups as</th><th>Changes</th><th>Value</th></tr>
+<tr><td><code>*p++</code></td><td><code>*(p++)</code></td><td>p moves on</td><td>the element p pointed at before</td></tr>
+<tr><td><code>(*p)++</code></td><td>—</td><td>the element goes up by 1</td><td>the element's old value</td></tr>
+<tr><td><code>++*p</code></td><td><code>++(*p)</code></td><td>the element goes up by 1</td><td>the element's new value</td></tr>
+<tr><td><code>*++p</code></td><td><code>*(++p)</code></td><td>p moves on</td><td>the element p now points at</td></tr></table>
+<pre class="code"><code>int a[] = {5, 10, 15};
+int *p = a;
+int v1 = (*p)++;     /* a[0] becomes 6, v1 = 5 */
+int v2 = *p++;       /* v2 = 6, p moves to a[1] */
+int v3 = ++*p;       /* a[1] becomes 11, v3 = 11 */
+printf("%d %d %d | %d %d %d\n", v1, v2, v3, a[0], a[1], a[2]);</code></pre><pre class="out"><code>5 6 11 | 6 11 15</code></pre>
+<p><code>*p++</code> is the idiom for "use this element, then move on", which you will see constantly in string code in round 10.</p>
+<h4 class="part">The rule</h4>
+<p>Postfix <code>++</code> binds tighter than unary <code>*</code>: <code>*p++</code> moves p, <code>(*p)++</code> changes the element.</p>
+
+<h3>9. Dangling pointers</h3>
+<!--plate:r08.dangle-->
+<h4 class="part">The machine</h4>
+<p>A function's chests are torn down when it returns. A card that still names one of their stops names an empty place, where the next call builds its own chests. Following that card reads whatever they left there.</p>
+<h4 class="part">The C</h4>
+<p>A local variable is destroyed when its function returns (round 7). An address of it, kept after that, points at memory that now belongs to whoever is called next. That is a <b>dangling pointer</b>, and using it is undefined behaviour.</p>
+<pre class="code"><code>int *bad(void)
+{
+    int x = 5;
+    return &amp;x;          /* x dies here; the address outlives it */
+}</code></pre>
+<p>gcc warns: <i>function returns address of local variable</i>. clang: <i>address of stack memory associated with local variable 'x' returned</i>. Round 13's <code>malloc</code> is how a function hands back memory that outlives it.</p>
+<h4 class="part">The rule</h4>
+<p>Never return or keep the address of a local after its function or block ends.</p>
+
+<h3>10. Pointers to pointers</h3>
+<!--plate:r08.pp-->
+<h4 class="part">The machine</h4>
+<p>A card is an item, so a chest can hold a card that names another card's chest. <code>**pp</code> follows two cards in a row: pp's card to p, then p's card to x.</p>
+<h4 class="part">The C</h4>
+<p>A pointer is a variable, so it has an address too, which another pointer can hold. <code>int **pp</code> is a pointer to a pointer to an int; <code>**pp</code> follows both steps.</p>
+<pre class="code"><code>int x = 7;
+int *p = &amp;x;
+int **pp = &amp;p;
+**pp = 9;
+printf("%d %d %d\n", x, *p, **pp);</code></pre><pre class="out"><code>9 9 9</code></pre>
+<p>You need this when a function must change a <i>pointer</i> in its caller — the same reason <code>swap</code> needed <code>int *</code> to change an int.</p>
+<h4 class="part">The rule</h4>
+<p><code>int **pp</code> holds the address of an <code>int *</code>; <code>**pp</code> follows both steps.</p>

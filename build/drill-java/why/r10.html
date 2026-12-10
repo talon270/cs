@@ -1,0 +1,130 @@
+<section data-id="r10.ctor-chain">
+<p><b>The idea.</b> Every constructor first runs its superclass's constructor, so output runs from the top class down.</p>
+<ol><li><code>new Racer()</code>: Racer() calls Car(), which calls Engine(). Engine prints first: <code>E C R</code>.</li><li><code>new Car()</code>: Engine then Car: <code>E C</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>R C E C E</code>, reading the constructors in the order they were called. Each superclass constructor finishes before the subclass body runs.</p>
+</section>
+<section data-id="r10.super-args">
+<p><b>The idea.</b> this(...) and super(...) each run to the end before the rest of the constructor.</p>
+<ol><li>Square() calls this(2).</li><li>Square(2) calls super("sq2"): prints <code>S:sq2 </code>.</li><li>Back in Square(2): <code>q2 </code>. Back in Square(): <code>Q </code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>Q q2 S:sq2</code>, printing in call order. The deepest call prints first.</p>
+</section>
+<section data-id="r10.dispatch">
+<p><b>The idea.</b> The object's class decides which override runs; a class without its own version uses the nearest one above it.</p>
+<ol><li>Ring has no name(), so Circle's runs: circle.</li><li>Shape: shape.</li><li>Circle: circle.</li></ol>
+<p><b>Common wrong answer.</b> <code>shape shape shape</code>, going by the array's type. The array's type only decides what may be stored.</p>
+</section>
+<section data-id="r10.field-hiding">
+<p><b>The idea.</b> Fields are chosen by the declared type; overridden methods by the object's class.</p>
+<ol><li><code>ref.value</code>: ref is declared A, so A's field: 4.</li><li><code>ref.print()</code>: the object is a B, so B's print runs.</li><li>Inside B, value is B's field (9) and super.value is A's (4).</li></ol>
+<p><b>Common wrong answer.</b> 9 on the first line. Fields are not overridden; a B object holds both values.</p>
+</section>
+<section data-id="r10.not-override">
+<p><b>The idea.</b> A method with a different parameter list is an overload, not an override.</p>
+<ol><li>Dog's <code>show(String)</code> is a new method beside the inherited <code>show()</code>.</li><li><code>a.show()</code> has no argument, so it can only be Animal's show(): Animal.</li><li><code>new Dog().show("woof")</code> runs Dog's: Dog woof.</li></ol>
+<p><b>Common wrong answer.</b> <code>Dog</code> on the first line. Nothing overrode show(); <code>@Override</code> on Dog's method would have been refused.</p>
+</section>
+<section data-id="r10.overload-in-sub">
+<p><b>The idea.</b> A has two p methods: its own p(int) and the inherited p(double).</p>
+<ol><li><code>a.p(10)</code>: an int matches p(int) exactly: prints 10.</li><li><code>a.p(10.0)</code>: only p(double) fits, B's version: 10.0 × 2 = 20.0.</li></ol>
+<p><b>Common wrong answer.</b> <code>10</code> then <code>10.0</code>, as if A's p overrode B's. The parameter types differ, so it overloads.</p>
+</section>
+<section data-id="r10.super-method">
+<p><b>The idea.</b> Each override calls the one above it with super, then adds its part.</p>
+<ol><li>The object is a Minibus, so Minibus.describe runs.</li><li>It calls Bus.describe, which calls Vehicle.describe: "vehicle".</li><li>Bus adds ", bus"; Minibus adds ", mini".</li></ol>
+<p><b>Common wrong answer.</b> <code>vehicle, mini</code>, thinking super skips straight to the top. super means the class directly above.</p>
+</section>
+<section data-id="r10.static-hiding">
+<p><b>The idea.</b> Static methods are hidden, not overridden: the declared type picks them. Instance methods follow the object.</p>
+<ol><li><code>p.greet()</code>: greet is static and p is declared P: Parent.</li><li><code>p.who()</code>: an instance method on a C object: C.</li><li>javac warns <code>[static]</code>: call a static method through its class name.</li></ol>
+<p><b>Common wrong answer.</b> <code>Child C</code>. Dynamic binding applies only to instance methods.</p>
+</section>
+<section data-id="r10.tostring">
+<p><b>The idea.</b> println and string joining call the object's toString.</p>
+<ol><li><code>println(p)</code> prints <code>p.toString()</code>: (2, 3).</li><li><code>"at " + p + "!"</code> also uses toString.</li></ol>
+<p><b>Common wrong answer.</b> <code>Point@…</code>. That is Object's toString, which Point overrides.</p>
+</section>
+<section data-id="r10.inherit-tostring">
+<p><b>The idea.</b> The JVM searches from the object's class upwards for toString.</p>
+<ol><li>Graduate has none; Student's is found: Student.</li><li>Person: Person.</li><li>A String's toString is its text.</li></ol>
+<p><b>Common wrong answer.</b> <code>Object@… …</code>, because the parameter is Object. The parameter's type does not choose the override.</p>
+</section>
+<section data-id="r10.equals">
+<p><b>The idea.</b> == compares references; equals compares whatever the class says, and Object's version is ==.</p>
+<ol><li><code>a == b</code>: two Coins: false.</li><li><code>a.equals(b)</code>: Coin's equals compares values: true.</li><li><code>c.equals(d)</code>: Token has no equals, so Object's ==: false.</li><li><code>a.equals("5")</code>: not a Coin: false.</li></ol>
+<p><b>Common wrong answer.</b> true for the Tokens. Without an override, equals is ==.</p>
+</section>
+<section data-id="r10.list-alias">
+<p><b>The idea.</b> A list stores references; index 0 and index 2 refer to the same Item as a.</p>
+<ol><li>The list holds a, a new Item(8), a.</li><li><code>items.get(0).value += 3</code>: a becomes 8.</li><li><code>a.value *= 2</code>: a becomes 16, seen at index 0 and index 2.</li></ol>
+<p><b>Common wrong answer.</b> <code>8 8 5 3</code>, treating add as a copy. add stores the reference.</p>
+</section>
+<section data-id="r10.list-index">
+<p><b>The idea.</b> add(i, x) inserts and shifts right; remove(i) removes by index and shifts left.</p>
+<ol><li>[a, b], then add(0, "c"): [c, a, b], then add("d"): [c, a, b, d].</li><li>remove(1) takes out a: [c, b, d].</li><li>size 3; d is at index 2; a is gone.</li></ol>
+<p><b>Common wrong answer.</b> <code>[c, a, d]</code>, removing "b" by thinking of the original indexes. Indexes shift after every insert.</p>
+</section>
+<section data-id="r10.need-cast">
+<p><b>The idea.</b> javac works from declared types; o is declared Object.</p>
+<ol><li>Not every Object is a Student.</li><li>So <code>Student b = o;</code> could be wrong, and javac refuses it.</li><li>Write <code>Student b = (Student) o;</code>.</li></ol>
+<p><b>Common wrong answer.</b> "Yes: o really is a Student". javac does not track what was assigned on earlier lines.</p>
+</section>
+<section data-id="r10.bad-cast">
+<p><b>The idea.</b> A downcast compiles when it could succeed, and is checked when it runs.</p>
+<ol><li>A Fruit might be an Orange, so javac accepts the cast.</li><li>At run time the object is an Apple.</li><li>The JVM throws <code>ClassCastException: class Apple cannot be cast to class Orange</code>.</li></ol>
+<p><b>Common wrong answer.</b> "javac refuses the cast". It refuses only casts that can never work, such as String to Integer.</p>
+</section>
+<section data-id="r10.super-ref-method">
+<p><b>The idea.</b> javac looks up a method in the variable's declared type.</p>
+<ol><li>a is declared Animal.</li><li>Animal has no bark.</li><li>javac stops: <code>cannot find symbol</code>, whatever the object is.</li></ol>
+<p><b>Common wrong answer.</b> "It prints Bark". Cast first: <code>((Dog) a).bark();</code>.</p>
+</section>
+<section data-id="r10.no-super-noarg">
+<p><b>The idea.</b> A constructor with no this(...) or super(...) starts with a hidden super(), which needs a no-arg superclass constructor.</p>
+<ol><li>Apple gets the default constructor <code>Apple() { super(); }</code>.</li><li>Fruit has only <code>Fruit(String)</code>.</li><li>javac stops: <code>constructor Fruit in class Fruit cannot be applied to given types</code>.</li></ol>
+<p><b>Common wrong answer.</b> "Yes, and it prints null". Java never invents an argument; give Apple a constructor that calls <code>super("apple")</code>.</p>
+</section>
+<section data-id="r10.static-override">
+<p><b>The idea.</b> Overriding is for instance methods only; a static method cannot take an instance method's place.</p>
+<ol><li>Circle's draw has the same signature as Shape's, so it must be an override.</li><li>It is static, and the original is not.</li><li>javac stops: <code>overriding method is static</code>.</li></ol>
+<p><b>Common wrong answer.</b> "Circle's draw hides Shape's". Hiding happens only when both are static.</p>
+</section>
+<section data-id="r10.return-type">
+<p><b>The idea.</b> Same name and parameters means an override, and an override must keep a compatible return type.</p>
+<ol><li><code>calculate(int)</code> appears in both classes.</li><li>So Fancy's must override Calc's.</li><li>double is not an int: <code>return type double is not compatible with int</code>.</li></ol>
+<p><b>Common wrong answer.</b> "An overload, since the return type differs". The return type is not part of the signature (round 6).</p>
+</section>
+<section data-id="r10.final-method">
+<p><b>The idea.</b> final on a method forbids overriding it.</p>
+<ol><li>Account.close is final.</li><li>Joint declares close() again.</li><li>javac stops: <code>overridden method is final</code>.</li></ol>
+<p><b>Common wrong answer.</b> "final applies only to fields". On a method it stops overrides; on a class it stops subclasses.</p>
+</section>
+<section data-id="r10.weaker-access">
+<p><b>The idea.</b> Code that works with a Base must be able to call run on any subclass, so an override cannot be less visible.</p>
+<ol><li>Base.run is public.</li><li>Sub.run has no modifier: package-private.</li><li>javac stops: <code>attempting to assign weaker access privileges; was public</code>.</li></ol>
+<p><b>Common wrong answer.</b> "Access modifiers do not count". Widening is allowed; narrowing is not.</p>
+</section>
+<section data-id="r10.dog-array">
+<p><b>The idea.</b> An array's element type decides what it may hold; siblings do not fit each other's arrays.</p>
+<ol><li>The array is Dog[].</li><li>A Cat is an Animal, not a Dog.</li><li>javac stops: <code>incompatible types: Cat cannot be converted to Dog</code>.</li></ol>
+<p><b>Common wrong answer.</b> "Yes: both are Animals". Declare <code>Animal[]</code> for that.</p>
+</section>
+<section data-id="r10.dog-subclass">
+<p><b>The idea.</b> Pass the name to the superclass constructor with super, and override sound with the same signature.</p>
+<ol><li><code>class Dog extends Animal</code>.</li><li><code>Dog(String name) { super(name); }</code>.</li><li><code>String sound() { return "Woof"; }</code>.</li></ol>
+<p><b>Common wrong answer.</b> Leaving out the constructor: the default one calls <code>super()</code>, and Animal has no no-arg constructor.</p>
+</section>
+<section data-id="r10.point-equals">
+<p><b>The idea.</b> equals takes an Object, checks the type with instanceof, casts, then compares fields.</p>
+<ol><li><code>if (!(o instanceof Point)) return false;</code> also handles null.</li><li>Cast to Point.</li><li>Return <code>x == p.x &amp;&amp; y == p.y</code>.</li><li>hashCode from the same two fields, such as <code>31 * x + y</code>, so equal Points get equal hash codes.</li></ol>
+<p><b>Common wrong answer.</b> <code>equals(Point o)</code>: an overload. Anything that calls <code>equals(Object)</code>, as ArrayList's contains does, never reaches it.</p>
+</section>
+<section data-id="r10.count-type">
+<p><b>The idea.</b> instanceof is true for Strings and false for every other type and for null.</p>
+<ol><li>Loop over the elements.</li><li>Count those with <code>o instanceof String</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>o.getClass() == String.class</code> without a null check: the null element throws NullPointerException. instanceof needs no check.</p>
+</section>
+<section data-id="r10.manager">
+<p><b>The idea.</b> The override reuses the superclass's version with super.describe() and adds to it.</p>
+<ol><li>Constructor: <code>super(name)</code>.</li><li>describe returns <code>super.describe() + " (manager)"</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>describe() + " (manager)"</code> without super: the method calls itself forever and throws StackOverflowError.</p>
+</section>

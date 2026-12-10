@@ -1,0 +1,130 @@
+<section data-id="r02.int-div">
+<p><b>The idea.</b> int / int keeps only the whole part; <code>%</code> gives what is left over.</p>
+<ol><li><code>7 / 2</code> = 3 (3.5 with the fraction cut off).</li><li><code>3 + " "</code> = the string <code>"3 "</code>.</li><li><code>7 % 2</code> = 1, since 7 = 3 × 2 + 1; joined on: <code>3 1</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>3.5 1</code>. Both operands are ints, so the division is whole-number division.</p>
+</section>
+<section data-id="r02.neg-mod">
+<p><b>The idea.</b> The remainder takes the sign of the number on the left.</p>
+<ol><li><code>-7 / 3</code> = −2 (cut towards zero), and −2 × 3 = −6, so <code>-7 % 3</code> = −7 − (−6) = −1.</li><li><code>7 / -3</code> = −2, and −2 × −3 = 6, so <code>7 % -3</code> = 7 − 6 = 1.</li></ol>
+<p><b>Common wrong answer.</b> <code>2 1</code>, from the maths-class rule that a remainder is never negative. Java's <code>%</code> follows the sign of the left side.</p>
+</section>
+<section data-id="r02.day-later">
+<p><b>The idea.</b> <code>% 7</code> wraps any day count back into 0–6.</p>
+<ol><li>6 + 10 = 16.</li><li>16 % 7 = 2 (16 = 2 × 7 + 2).</li><li>Day 2 is Tuesday.</li></ol>
+<p><b>Common wrong answer.</b> 16 or 9. Without <code>% 7</code> the count runs past Saturday; the remainder is what brings it back into the week.</p>
+</section>
+<section data-id="r02.concat-left">
+<p><b>The idea.</b> <code>+</code> goes left to right, and once one side is a String it joins text.</p>
+<ol><li><code>"Sum: " + 1</code> = <code>"Sum: 1"</code>.</li><li><code>"Sum: 1" + 2</code> = <code>"Sum: 12"</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>Sum: 3</code>. That needs brackets: <code>"Sum: " + (1 + 2)</code>.</p>
+</section>
+<section data-id="r02.concat-sum-first">
+<p><b>The idea.</b> Before any String appears, <code>+</code> is ordinary addition.</p>
+<ol><li><code>1 + 2</code> = 3: two ints.</li><li><code>3 + " is the sum"</code> = <code>"3 is the sum"</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>12 is the sum</code>, from treating the whole line as joining. Only the <code>+</code> that meets the string joins.</p>
+</section>
+<section data-id="r02.roundoff">
+<p><b>The idea.</b> 0.9 has no exact binary form, so the subtraction shows the tiny error.</p>
+<ol><li>1.0 is exact; 0.9 is stored as the nearest double, a little above 0.9.</li><li>1.0 minus that is a little below 0.1.</li><li>Java prints the shortest decimal that names that exact double: <code>0.09999999999999998</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>0.1</code>. On paper yes; in a double, no.</p>
+</section>
+<section data-id="r02.pow">
+<p><b>The idea.</b> <code>Math.pow</code> always returns a double, so the result prints with <code>.0</code>.</p>
+<ol><li><code>Math.pow(2, 3)</code> = 2 × 2 × 2 = 8.0.</li><li><code>Math.pow(4, 0.5)</code> = √4 = 2.0.</li></ol>
+<p><b>Common wrong answer.</b> <code>8 2</code>. The values are right, but the type is double.</p>
+</section>
+<section data-id="r02.plus-equals-cast">
+<p><b>The idea.</b> <code>x += y</code> is <code>x = (type of x) (x + y)</code>: the cast is hidden inside.</p>
+<ol><li><code>sum = (int) (0 + 4.5)</code> = 4.</li><li><code>sum = (int) (4 + 4.5)</code> = (int) 8.5 = 8.</li></ol>
+<p><b>Common wrong answer.</b> 9, from adding 4.5 + 4.5 first. The fraction is cut off after each step, not once at the end. (And <code>sum = sum + 4.5;</code> would not compile at all.)</p>
+</section>
+<section data-id="r02.post-pre">
+<p><b>The idea.</b> <code>i++</code> hands over the old value; <code>++i</code> hands over the new one. Either way i goes up by 1.</p>
+<ol><li><code>10 * i++</code>: uses 10, so a = 100; then i = 11.</li><li><code>10 * ++i</code>: i becomes 12 first, so b = 120.</li><li>i is 12.</li></ol>
+<p><b>Common wrong answer.</b> <code>110 120 12</code>, from adding 1 before the first multiplication. Post-increment adds after the value is used.</p>
+</section>
+<section data-id="r02.cast-trunc">
+<p><b>The idea.</b> A cast to int cuts the fraction off towards zero. It never rounds.</p>
+<ol><li><code>(int) 3.9</code> = 3.</li><li><code>(int) -3.9</code> = −3: towards zero, so up for a negative number.</li></ol>
+<p><b>Common wrong answer.</b> <code>4 -4</code> (rounding) or <code>3 -4</code> (always down). For rounding there is <code>Math.round</code>, in round 5.</p>
+</section>
+<section data-id="r02.cast-where">
+<p><b>The idea.</b> A cast binds to the one value right after it, so where the brackets are decides when the division happens.</p>
+<ol><li><code>(double) 5 / 2</code>: 5 becomes 5.0, then 5.0 / 2 = 2.5.</li><li><code>(double) (5 / 2)</code>: 5 / 2 = 2 as ints, then 2 becomes 2.0.</li></ol>
+<p><b>Common wrong answer.</b> <code>2.5 2.5</code>. In the second, the division is already over by the time the cast acts.</p>
+</section>
+<section data-id="r02.overflow">
+<p><b>The idea.</b> An int has 32 bits. One past the largest value wraps round to the smallest.</p>
+<ol><li>2147483647 is <code>Integer.MAX_VALUE</code>, 2<sup>31</sup> − 1.</li><li>Adding 1 carries into the sign bit.</li><li>The result is −2147483648, <code>Integer.MIN_VALUE</code>. No error is raised.</li></ol>
+<p><b>Common wrong answer.</b> <code>2147483648</code>. An int cannot hold it; a long could.</p>
+</section>
+<section data-id="r02.average">
+<p><b>The idea.</b> The type of the variable on the left does not change how the right side is worked out.</p>
+<ol><li><code>a + b</code> = 3, an int.</li><li><code>3 / 2</code> = 1, int division.</li><li>Storing 1 in a double gives 1.0.</li></ol>
+<p><b>Common wrong answer.</b> <code>1.5</code>. Java does not look ahead to see a double waiting; write <code>/ 2.0</code>.</p>
+</section>
+<section data-id="r02.float-digits">
+<p><b>The idea.</b> A double keeps about 16 significant digits; a float about 7.</p>
+<ol><li><code>1.0 / 3.0</code> is a double: <code>0.3333333333333333</code>, sixteen 3s.</li><li><code>1.0F / 3.0F</code> is a float: the nearest float to 1/3 prints as <code>0.33333334</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>0.3333333</code> for the float, from expecting the last digit to be cut off. Java prints the shortest decimal that identifies that float, and it ends in 4.</p>
+</section>
+<section data-id="r02.scanner-sum">
+<p><b>The idea.</b> Each <code>next…()</code> call reads the next value, skipping the spaces before it.</p>
+<ol><li><code>nextInt()</code> reads 3.</li><li><code>nextDouble()</code> reads 4.5.</li><li><code>a + b</code>: an int and a double, so 3 becomes 3.0 and the sum is 7.5.</li></ol>
+<p><b>Common wrong answer.</b> <code>34.5</code>, from treating <code>+</code> as joining. Neither side is a String.</p>
+</section>
+<section data-id="r02.nextline-trap">
+<p><b>The idea.</b> <code>nextInt()</code> leaves the Enter behind; <code>nextLine()</code> reads up to the next Enter, which is that one.</p>
+<ol><li>The input is <code>42⏎hello⏎</code>.</li><li><code>nextInt()</code> reads <code>42</code> and stops before the first ⏎.</li><li><code>nextLine()</code> reads from there to that ⏎: nothing. s is the empty string.</li><li>The output is <code>[]</code>, a space and 42. <code>hello</code> is never read.</li></ol>
+<p><b>Common wrong answer.</b> <code>[hello] 42</code>. That needs one extra <code>in.nextLine();</code> after <code>nextInt()</code> to use up the first line.</p>
+</section>
+<section data-id="r02.time">
+<p><b>The idea.</b> Divide by a unit to count whole units; take <code>%</code> by it to keep the rest.</p>
+<ol><li>7,384,000 ms / 1000 = 7384 seconds.</li><li>7384 % 60 = 4 seconds; 7384 / 60 = 123 minutes.</li><li>123 % 60 = 3 minutes; 123 / 60 = 2 hours; 2 % 24 = 2.</li><li><code>2:3:4</code>: plain <code>+</code> joining adds no leading zeros.</li></ol>
+<p><b>Common wrong answer.</b> <code>02:03:04</code>. Padding needs <code>printf("%02d", …)</code>, in round 5.</p>
+</section>
+<section data-id="r02.uninit">
+<p><b>The idea.</b> javac proves every local variable has a value before it is read.</p>
+<ol><li><code>int x;</code> declares x but gives it no value.</li><li><code>x + 1</code> reads it.</li><li>javac stops: <code>variable x might not have been initialized</code>.</li></ol>
+<p><b>Common wrong answer.</b> "It prints 1: an int starts at 0". Fields of an object do start at 0 (round 9); local variables inside a method do not.</p>
+</section>
+<section data-id="r02.byte-1000">
+<p><b>The idea.</b> An int literal may go into a smaller type only if it fits.</p>
+<ol><li>A byte holds −128 to 127.</li><li>1000 does not fit.</li><li>javac stops: <code>incompatible types: possible lossy conversion from int to byte</code>.</li></ol>
+<p><b>Common wrong answer.</b> "b holds 1000 % 256". That is what <code>(byte) 1000</code> would do with an explicit cast: −24. Without the cast, it does not compile.</p>
+</section>
+<section data-id="r02.int-from-double">
+<p><b>The idea.</b> Narrowing a double into an int can lose the fraction, so Java demands a cast.</p>
+<ol><li><code>5 / 2.0</code> = 2.5, a double.</li><li>An int cannot hold 2.5.</li><li>javac stops: <code>possible lossy conversion from double to int</code>.</li></ol>
+<p><b>Common wrong answer.</b> "x is 2". That is <code>(int) (5 / 2.0)</code>, with the cast written in.</p>
+</section>
+<section data-id="r02.final">
+<p><b>The idea.</b> <code>final</code> means one assignment, ever.</p>
+<ol><li>The declaration gives PI its value.</li><li><code>PI = 3.14;</code> would be a second assignment.</li><li>javac stops: <code>cannot assign a value to final variable PI</code>.</li></ol>
+<p><b>Common wrong answer.</b> "the second line is ignored". Java never ignores a statement silently; it refuses the program.</p>
+</section>
+<section data-id="r02.long-literal">
+<p><b>The idea.</b> The literal gets its type before Java looks at the variable it goes into.</p>
+<ol><li><code>3000000000</code> has no <code>L</code>, so it is an int literal.</li><li>The largest int is 2,147,483,647.</li><li>javac stops: <code>integer number too large</code>. Write <code>3000000000L</code>.</li></ol>
+<p><b>Common wrong answer.</b> "Yes: big is a long". The variable could hold it; the literal cannot be read as an int.</p>
+</section>
+<section data-id="r02.identifier">
+<p><b>The idea.</b> A name may hold digits, but must not start with one.</p>
+<ol><li><code>_count</code> and <code>$total</code>: <code>_</code> and <code>$</code> are allowed first.</li><li><code>place2nd</code>: digits are fine after the first character.</li><li><code>2ndPlace</code> starts with a digit; javac reads <code>2</code> as a number and gives up (<code>not a statement</code>).</li></ol>
+<p><b>Common wrong answer.</b> <code>$total</code>. Legal, though by convention <code>$</code> is left to generated code.</p>
+</section>
+<section data-id="r02.circle-area">
+<p><b>The idea.</b> Constant, Scanner, read, compute, print.</p>
+<ol><li><code>final double PI = 3.14159;</code></li><li>One <code>Scanner</code> on <code>System.in</code>; <code>nextDouble()</code> for the radius.</li><li>Area = radius × radius × PI = 2 × 2 × 3.14159 = 12.56636.</li></ol>
+<p><b>Common wrong answer.</b> <code>radius ^ 2 * PI</code>. <code>^</code> is not a power in Java; use <code>radius * radius</code> or <code>Math.pow(radius, 2)</code>.</p>
+</section>
+<section data-id="r02.f-to-c">
+<p><b>The idea.</b> Make 5/9 a double division, or the whole answer is 0.</p>
+<ol><li><code>5.0 / 9</code> = 0.5555….</li><li>212 − 32 = 180.</li><li>0.5555… × 180 = 100.0.</li></ol>
+<p><b>Common wrong answer.</b> <code>(5 / 9) * (f - 32)</code>, which prints 0.0 for every input: 5 / 9 is 0 in int division.</p>
+</section>
+<section data-id="r02.digit-sum">
+<p><b>The idea.</b> <code>% 10</code> takes the last digit; <code>/ 10</code> drops it.</p>
+<ol><li>932 % 10 = 2.</li><li>932 / 10 = 93, and 93 % 10 = 3.</li><li>932 / 100 = 9.</li><li>2 + 3 + 9 = 14.</li></ol>
+<p><b>Common wrong answer.</b> <code>"" + n % 10 + n / 10 % 10 + n / 100</code>, which prints <code>239</code>: a string on the left turns every <code>+</code> into joining.</p>
+</section>

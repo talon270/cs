@@ -1,0 +1,215 @@
+<div class="lesson-map"><b>What you need first:</b> round 1 (bytes, characters as numbers, <code>sizeof</code>). This round writes whole programs: the shape every C file has, how to name things, which type to pick, and the two functions that do almost all input and output in this course, <code>printf</code> and <code>scanf</code>.
+<ol><li>The shape of a program</li><li>Compiling and running it</li><li>Names: identifiers and keywords</li><li>Variables: declare, initialise, assign</li><li>The types, and what the deck gets wrong</li><li>Constants: literals, const and #define</li><li>printf: formats, width, precision</li><li>Escape sequences</li><li>scanf, and the leftover newline</li></ol></div>
+
+<h3>1. The shape of a program</h3>
+<!--plate:r02.shape-->
+<h4 class="part">The machine</h4>
+<p>Think of a program as one machine with a single power inlet. <code>#include &lt;stdio.h&gt;</code> brings in a crate of parts: the instructions for <code>printf</code> and <code>scanf</code>. Power enters at <code>main</code> and passes through each statement in order, top to bottom. <code>return 0</code> is the last thing it does: it lights the lamp the shell checks, and 0 means "finished fine".</p>
+<h4 class="part">The C</h4>
+<pre class="code"><code>#include &lt;stdio.h&gt;      /* lets the program use printf and scanf */
+
+int main(void)          /* every program starts running here */
+{
+    printf("Hello, World!\n");
+    return 0;           /* 0 tells the system: finished without error */
+}</code></pre><pre class="out"><code>Hello, World!</code></pre>
+<table><tr><th>Part</th><th>What it does</th></tr>
+<tr><td><code>#include &lt;stdio.h&gt;</code></td><td>A <b>preprocessor directive</b>: before compiling, paste in the declarations for the standard input/output functions. Without it, the compiler does not know what <code>printf</code> is.</td></tr>
+<tr><td><code>int main(void)</code></td><td>The function every program starts in. It returns an <code>int</code> and, written like this, takes no inputs.</td></tr>
+<tr><td><code>{ … }</code></td><td>A <b>block</b>: the statements that belong to <code>main</code>.</td></tr>
+<tr><td><code>;</code></td><td>Ends every statement. Missing one is the commonest compile error.</td></tr>
+<tr><td><code>return 0;</code></td><td>Leaves <code>main</code>. The shell sees 0 as success.</td></tr>
+<tr><td><code>/* … */</code> and <code>// …</code></td><td>Comments. The compiler ignores them. <code>/* */</code> can span lines; <code>//</code> runs to the end of the line.</td></tr></table>
+<p>Statements run one after another, top to bottom. Indentation is for people; the compiler ignores it completely, which round 5 turns into a trap.</p>
+<h4 class="part">The rule</h4>
+<p>Every program has one <code>main</code>: <code>#include</code> lines above it, statements inside its braces, a <code>;</code> after each statement, and <code>return 0</code> at the end to report success.</p>
+
+
+<h3>2. Compiling and running it</h3>
+<!--plate:r02.build-->
+<h4 class="part">The machine</h4>
+<p>Your file is a blueprint, and gcc is a crew of bots that reads it and builds a machine from it: a separate program file. Running <code>./hello</code> powers that machine on. When the blueprint has a mistake the bots cannot read, they stop, sound an alarm and build nothing, and the alarm names the line and the column.</p>
+<h4 class="part">The C</h4>
+<p>Save the file as <code>hello.c</code>, then in a terminal:</p>
+<pre class="code"><code>gcc -std=c11 -Wall -Wextra hello.c -o hello    # translate into a program called hello
+./hello                                         # run it</code></pre>
+<p><code>-Wall -Wextra</code> turns on warnings. Keep them on, always: most of the bugs in this drill are lines the compiler would have warned about. An <b>error</b> stops the build. A <b>warning</b> builds the program anyway — and the program is usually wrong.</p>
+<div class="warn"><b>Forget the #include and it may still build.</b> Without <code>&lt;stdio.h&gt;</code>, gcc 16 stops with <i>implicit declaration of function 'printf'</i>. Older compilers only warned and guessed what <code>printf</code> looked like. Treat that message as "you forgot an #include", every time.</div>
+<h4 class="part">The rule</h4>
+<p>After you change the <code>.c</code> file, run gcc again before you run the program: the program is built from the file as it was when gcc read it. An error means nothing was built. A warning means something was built, and it is probably wrong.</p>
+
+
+<h3>3. Names: identifiers and keywords</h3>
+<!--plate:r02.names-->
+<h4 class="part">The machine</h4>
+<p>Naming a variable is like stamping a label for a chest, but this label maker has rules: letters, digits and <code>_</code> only, no digit first, and none of the words C already uses, the keywords. gcc refuses a name that breaks a rule before it builds anything.</p>
+<h4 class="part">The C</h4>
+<p>An <b>identifier</b> is a name you choose: for a variable, a function, a type. The rules:</p>
+<ol><li>Letters, digits and the underscore <code>_</code> only. No spaces, no hyphens.</li>
+<li>It must not start with a digit.</li>
+<li>Case matters: <code>area</code>, <code>Area</code> and <code>AREA</code> are three different names.</li>
+<li>It cannot be a <b>keyword</b> — one of C's reserved words, such as <code>int</code>, <code>return</code>, <code>if</code>, <code>while</code>, <code>for</code>, <code>char</code>, <code>const</code>, <code>void</code>.</li></ol>
+<table><tr><th>Valid</th><th>Invalid, and why</th></tr>
+<tr><td><code>total</code></td><td><code>2total</code> — starts with a digit</td></tr>
+<tr><td><code>simple_interest</code></td><td><code>simple interest</code> — a space</td></tr>
+<tr><td><code>a123</code></td><td><code>my-name</code> — a hyphen reads as minus</td></tr>
+<tr><td><code>_count</code></td><td><code>int</code> — a keyword</td></tr></table>
+<div class="warn"><b>The deck says the first character must be a letter.</b> An underscore is allowed too: <code>_count</code> compiles. Names that start with an underscore and a capital (<code>_Count</code>) are reserved for the compiler, so avoid those — but a leading underscore is legal.</div>
+<pre class="code"><code>int _count = 3, Count = 4;
+printf("%d %d\n", _count, Count);</code></pre><pre class="out"><code>3 4</code></pre>
+<h4 class="part">The rule</h4>
+<p>A name is letters, digits and <code>_</code>, never starts with a digit and is never a keyword. Case matters.</p>
+
+
+<h3>4. Variables: declare, initialise, assign</h3>
+<!--plate:r02.vars-->
+<h4 class="part">The machine</h4>
+<p>A declaration places a chest and fixes the kind of item it holds. <code>=</code> puts an item in a chest and replaces whatever was there. A chest you place without filling is not empty: it holds whatever bits were left in that spot.</p>
+<h4 class="part">The C</h4>
+<p>A variable must be <b>declared</b> before use: its type, then its name. You can give it a value in the same line (<b>initialise</b>) or later (<b>assign</b>).</p>
+<pre class="code"><code>int speed = 30;         /* declare and initialise */
+int time, distance;     /* declare two, no values yet */
+time = 4;               /* assign */
+distance = speed * time;
+printf("%d\n", distance);</code></pre><pre class="out"><code>120</code></pre>
+<p><code>=</code> is <b>assignment</b>: work out the right side, then store it in the left side. It is not a statement of equality. <code>x = x + 1</code> is nonsense in algebra and perfectly normal in C: read <code>x</code>, add one, store the result back.</p>
+<div class="warn"><b>A declared variable holds garbage until you store something.</b> <code>int t;</code> reserves 4 bytes and leaves whatever was there before. Reading <code>t</code> before assigning it is undefined behaviour: it may print 0 on one run and 21845 on the next. <code>-Wall</code> often, but not always, warns.</div>
+<h4 class="part">The rule</h4>
+<p>Declare a variable before you use it. <code>=</code> stores the right side's value in the left side. Never read a variable before you have stored something in it.</p>
+
+
+<h3>5. The types, and what the deck gets wrong</h3>
+<!--plate:r02.types-->
+<h4 class="part">The machine</h4>
+<p>Each type is a filter in front of its chest. An <code>int</code>'s filter passes whole numbers only, so 3.9 arrives as 3. A <code>float</code>'s keeps about 7 significant digits and a <code>double</code>'s about 15, so a long number loses its last digits in a <code>float</code>. An <code>unsigned</code> filter has no minus sign: −1 comes out as the largest value it can hold.</p>
+<h4 class="part">The C</h4>
+<table><tr><th>Type</th><th>Holds</th><th>Bytes here</th><th>printf</th><th>scanf</th></tr>
+<tr><td><code>char</code></td><td>one character (a small integer)</td><td>1</td><td><code>%c</code> or <code>%d</code></td><td><code>%c</code></td></tr>
+<tr><td><code>short</code></td><td>small integer</td><td>2</td><td><code>%hd</code></td><td><code>%hd</code></td></tr>
+<tr><td><code>int</code></td><td>integer, −2.1 to 2.1 billion</td><td>4</td><td><code>%d</code></td><td><code>%d</code></td></tr>
+<tr><td><code>unsigned int</code></td><td>integer, 0 to 4.29 billion</td><td>4</td><td><code>%u</code></td><td><code>%u</code></td></tr>
+<tr><td><code>long</code></td><td>bigger integer</td><td>8</td><td><code>%ld</code></td><td><code>%ld</code></td></tr>
+<tr><td><code>long long</code></td><td>at least 64-bit integer</td><td>8</td><td><code>%lld</code></td><td><code>%lld</code></td></tr>
+<tr><td><code>float</code></td><td>decimal, about 7 digits</td><td>4</td><td><code>%f</code></td><td><code>%f</code></td></tr>
+<tr><td><code>double</code></td><td>decimal, about 15 digits</td><td>8</td><td><code>%f</code> (or <code>%lf</code>)</td><td><code>%lf</code></td></tr></table>
+<div class="warn"><b>The deck's table lists long int as 4 bytes.</b> That is true on Windows. On this machine — 64-bit Linux — <code>sizeof(long)</code> is 8. The standard fixes only minimums, so the honest answer to "how big is a long" is "check with sizeof on the machine you are on".</div>
+<pre class="code"><code>printf("%zu %zu\n", sizeof(long), sizeof(long int));</code></pre><pre class="out"><code>8 8</code></pre>
+<p><b>Use <code>double</code> for decimals</b> unless you have a reason not to. A <code>float</code> keeps about 7 significant digits, so 0.1f and 0.1 are <i>different</i> numbers — both approximations, one coarser.</p>
+<pre class="code"><code>float f = 1234567.89f;
+double d = 1234567.89;
+printf("%.2f %.2f\n", f, d);</code></pre><pre class="out"><code>1234567.88 1234567.89</code></pre>
+<h4 class="part">The rule</h4>
+<p>Pick the type for what the value is: <code>int</code> for whole numbers, <code>double</code> for decimals. Sizes belong to the machine you are on, so check them with <code>sizeof</code>.</p>
+
+
+<h3>6. Constants: literals, const and #define</h3>
+<!--plate:r02.consts-->
+<h4 class="part">The machine</h4>
+<p><code>const</code> puts a padlock on a chest: reading it is fine, and gcc refuses any line that tries to change it. <code>#define</code> is not a chest at all. It is a find-and-replace pass over the blueprint before the bots read it, so the name is gone by the time gcc sees the line, and only its text is left.</p>
+<h4 class="part">The C</h4>
+<h5>Literals</h5>
+<p>A value written straight into the code is a <b>literal</b>, and its form decides its type.</p>
+<table><tr><th>Literal</th><th>Type</th><th>Note</th></tr>
+<tr><td><code>55</code>, <code>-7</code></td><td><code>int</code></td><td>no commas or spaces inside</td></tr>
+<tr><td><code>0x5B</code>, <code>023</code></td><td><code>int</code></td><td>hex, and octal (leading zero)</td></tr>
+<tr><td><code>30u</code>, <code>50L</code>, <code>68UL</code></td><td>unsigned, long, unsigned long</td><td>suffixes</td></tr>
+<tr><td><code>2.5</code>, <code>.84</code>, <code>2.3e7</code></td><td><code>double</code></td><td><code>e7</code> means × 10<sup>7</sup></td></tr>
+<tr><td><code>2.5f</code></td><td><code>float</code></td><td><code>f</code> suffix</td></tr>
+<tr><td><code>'C'</code></td><td><code>int</code>, value 67</td><td>one character, single quotes</td></tr>
+<tr><td><code>"C"</code></td><td>array of 2 chars</td><td><code>'C'</code> then a hidden <code>'\0'</code></td></tr></table>
+<p class="tip"><b>The deck writes an octal constant as <code>O23</code></b>, with the letter O. That is an identifier, not a number. Octal is written with the digit zero: <code>023</code>.</p>
+<p><code>'C'</code> and <code>"C"</code> are different things. A string literal always ends with an invisible <b>null character</b>, <code>'\0'</code>, so <code>"C"</code> takes 2 bytes. And in C — unlike C++ — a character literal has type <code>int</code>:</p>
+<pre class="code"><code>printf("%zu %zu %zu\n", sizeof('C'), sizeof("C"), sizeof("Hi there"));</code></pre><pre class="out"><code>4 2 9</code></pre>
+<h5>Names for constants</h5>
+<p><code>const</code> makes a variable read-only. Trying to change it is a compile error, which is the point: the compiler catches the accident.</p>
+<pre class="code"><code>const double PI = 3.14159;
+double r = 2.0;
+printf("%.4f\n", PI * r * r);</code></pre><pre class="out"><code>12.5664</code></pre>
+<p><code>#define NAME text</code> is older and cruder. Before compiling, the preprocessor replaces every <code>NAME</code> with <code>text</code>, character for character. It knows nothing about types or arithmetic, so a <code>#define</code> that holds an expression needs brackets around it:</p>
+<pre class="code"><code>#define SIDE 3 + 1
+#define SIDE_OK (3 + 1)
+printf("%d %d\n", SIDE * SIDE, SIDE_OK * SIDE_OK);</code></pre><pre class="out"><code>7 16</code></pre>
+<p><code>SIDE * SIDE</code> becomes <code>3 + 1 * 3 + 1</code>, which is 7, not 16. No semicolon after a <code>#define</code> either: it would be pasted in too.</p>
+<h4 class="part">The rule</h4>
+<p>Use <code>const</code> for a named value. When a <code>#define</code> holds an expression, put brackets around it, and never end it with a semicolon.</p>
+
+
+<h3>7. printf: formats, width, precision</h3>
+<!--plate:r02.printf-->
+<h4 class="part">The machine</h4>
+<p><code>printf</code> fills a display sign, one slot per character. A width sets the least number of slots, and the spare ones get spaces: on the left, or on the right after a <code>-</code>, or zeros after a <code>0</code>. A precision sets the digits after the point. A value that needs more slots than the width gets them.</p>
+<h4 class="part">The C</h4>
+<p><code>printf</code> prints its first argument, the <b>format string</b>, and replaces each <code>%</code> placeholder with the next argument, in order. The placeholder must match the argument's type.</p>
+<pre class="code"><code>int n = 7; double x = 2.5; char c = 'q';
+printf("n=%d x=%f c=%c pct=%d%%\n", n, x, c, 50);</code></pre><pre class="out"><code>n=7 x=2.500000 c=q pct=50%</code></pre>
+<p><code>%f</code> prints 6 decimals unless told otherwise. <code>%%</code> prints one percent sign.</p>
+<h5>Width and precision</h5>
+<table><tr><th>Format</th><th>Means</th><th><code>42</code> or <code>3.14159</code> prints</th></tr>
+<tr><td><code>%5d</code></td><td>at least 5 wide, right-aligned</td><td><code>[   42]</code></td></tr>
+<tr><td><code>%-5d</code></td><td>at least 5 wide, left-aligned</td><td><code>[42   ]</code></td></tr>
+<tr><td><code>%05d</code></td><td>pad with zeros</td><td><code>[00042]</code></td></tr>
+<tr><td><code>%.2f</code></td><td>2 decimals, rounded</td><td><code>[3.14]</code></td></tr>
+<tr><td><code>%8.3f</code></td><td>8 wide in total, 3 decimals</td><td><code>[   3.142]</code></td></tr>
+<tr><td><code>%e</code></td><td>scientific notation</td><td><code>[3.141590e+00]</code></td></tr></table>
+<pre class="code"><code>printf("[%5d][%-5d][%05d]\n", 42, 42, 42);
+printf("[%.2f][%8.3f][%e]\n", 3.14159, 3.14159, 3.14159);</code></pre><pre class="out"><code>[   42][42   ][00042]
+[3.14][   3.142][3.141590e+00]</code></pre>
+<p>Width is a minimum. A number that needs more room than the width gets it: <code>%2d</code> of 12345 prints all five digits.</p>
+<div class="warn"><b>A wrong format is not a wrong type error.</b> <code>printf("%d", 3.5)</code> compiles with a warning and prints a meaningless number, because printf reads the bits of a double as if they were an int. Read every <code>-Wformat</code> warning as an error.</div>
+<h4 class="part">The rule</h4>
+<p>The letter after <code>%</code> picks how a value is shown and must match its type. A number before it is a minimum width; <code>.n</code> is the number of decimals.</p>
+
+
+<h3>8. Escape sequences</h3>
+<!--plate:r02.escapes-->
+<h4 class="part">The machine</h4>
+<p>Inside quotes, a backslash joins two keys into one item: <code>\</code> and <code>n</code> become the single character with code 10, a new line. The output carries that one character, and the terminal is what moves to the next line when it gets there.</p>
+<h4 class="part">The C</h4>
+<p>Inside quotes, a backslash starts an <b>escape sequence</b>: two characters that mean one.</p>
+<table><tr><th>Write</th><th>Get</th></tr>
+<tr><td><code>\n</code></td><td>new line</td></tr>
+<tr><td><code>\t</code></td><td>tab</td></tr>
+<tr><td><code>\\</code></td><td>one backslash</td></tr>
+<tr><td><code>\"</code></td><td>a double quote inside a string</td></tr>
+<tr><td><code>\'</code></td><td>a single quote inside a character literal</td></tr>
+<tr><td><code>\0</code></td><td>the null character, code 0, which ends every string</td></tr></table>
+<pre class="code"><code>printf("She said \"C:\\temp\"\n");
+printf("%d %d\n", '\n', '\0');</code></pre><pre class="out"><code>She said "C:\temp"
+10 0</code></pre>
+<h4 class="part">The rule</h4>
+<p>A backslash in a string or character literal starts a two-character code for one character: <code>\n</code>, <code>\t</code>, <code>\\</code>, <code>\"</code>, <code>\'</code> and <code>\0</code>.</p>
+
+
+<h3>9. scanf, and the leftover newline</h3>
+<!--plate:r02.scanf-->
+<h4 class="part">The machine</h4>
+<p>What you type waits on a belt until something takes it. <code>%d</code> skips spaces and Enters, takes the digits of a number and stops at the first character that is not part of it, usually the Enter, which stays on the belt. <code>%c</code> takes the very next item, whatever it is. A space in the format, <code>"&nbsp;%c"</code>, tells scanf to skip spaces and Enters first.</p>
+<h4 class="part">The C</h4>
+<p><code>scanf</code> is <code>printf</code> backwards: it reads typed input and stores it into variables. It needs the <b>address</b> of each variable, written with <code>&amp;</code>, because it has to put the value somewhere. <code>scanf("%d", n)</code> without the <code>&amp;</code> hands it the garbage value of <code>n</code> as if it were an address; it compiles with a warning and usually crashes.</p>
+<pre class="code"><code>// input: 15 20
+int x, y;
+scanf("%d %d", &amp;x, &amp;y);
+printf("Sum = %d\n", x + y);</code></pre><pre class="out"><code>Sum = 35</code></pre>
+<p class="tip"><b>The <code>// input:</code> line</b> in a cell is what was typed when it ran. Two values typed on one line or on two lines read the same: <code>%d</code> skips spaces and new lines before a number.</p>
+<p><b>scanf returns how many values it stored.</b> Type <code>12 x</code> into <code>scanf("%d %d", …)</code> and it stores 12, fails on the <code>x</code>, and returns 1. Checking that number is how a program notices bad input.</p>
+<pre class="code"><code>// input: 12 x
+int a = 0, b = 0;
+int got = scanf("%d %d", &amp;a, &amp;b);
+printf("%d %d %d\n", got, a, b);</code></pre><pre class="out"><code>1 12 0</code></pre>
+<h5>The leftover newline</h5>
+<p><code>%d</code> skips whitespace. <b><code>%c</code> does not</b>: it reads the very next character, whatever it is. After you type a number and press Enter, the Enter — <code>'\n'</code>, code 10 — is still waiting. So a <code>%c</code> after a <code>%d</code> reads the new line instead of the letter you typed next:</p>
+<pre class="code"><code>// input: 5 ⏎ y
+int n; char c;
+scanf("%d", &amp;n);
+scanf("%c", &amp;c);
+printf("%d [%d]\n", n, c);</code></pre><pre class="out"><code>5 [10]</code></pre>
+<p>The fix is one space: <code>scanf(" %c", &amp;c)</code>. A space in a scanf format means "skip any whitespace here".</p>
+<pre class="code"><code>// input: 5 ⏎ y
+int n; char c;
+scanf("%d", &amp;n);
+scanf(" %c", &amp;c);
+printf("%d [%c]\n", n, c);</code></pre><pre class="out"><code>5 [y]</code></pre>
+<div class="warn"><b>scanf needs %lf for a double. printf does not.</b> In <code>printf</code>, <code>%f</code> and <code>%lf</code> both print a double. In <code>scanf</code>, <code>%f</code> stores a <i>float</i>; given the address of a double it writes 4 bytes into an 8-byte variable and the value comes out wrong. The deck lists <code>%lf</code> as the double specifier, which is right for scanf and harmless for printf.</div>
+<h4 class="part">The rule</h4>
+<p>Give scanf addresses (<code>&amp;x</code>), check what it returns, use <code>%lf</code> for a <code>double</code>, and write <code>"&nbsp;%c"</code> to read a character after a number.</p>
+<details class="check"><summary>A program does <code>scanf("%d", &amp;age); scanf("%c", &amp;grade);</code>. You type 19, Enter, A, Enter. What is in grade?</summary><p>The new line after 19: <code>'\n'</code>, code 10. The <code>A</code> is still waiting, unread. Write <code>"&nbsp;%c"</code> to skip it.</p></details>

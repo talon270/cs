@@ -1,0 +1,224 @@
+<div class="lesson-map"><b>Past CSD101, though its plan lists file processing for week 12</b>; no deck for it is on disk, so this round follows K&amp;R chapter 7. <b>What you need first:</b> round 10 (strings, fgets) and round 13 (NULL checks). Every program so far has lost its data when it ended. Files keep it. And every program so far took its input from typing; command-line arguments let you hand it a file name, a number, a setting, when you start it.
+<ol><li>Streams: stdin, stdout, stderr</li><li>Opening and closing a file</li><li>Writing a file</li><li>Reading a character at a time</li><li>Reading lines and numbers</li><li>The feof trap</li><li>Command-line arguments</li><li>Exit status and error messages</li></ol></div>
+
+<h3>1. Streams: stdin, stdout, stderr</h3>
+<!--plate:r14.streams-->
+<h4 class="part">The machine</h4>
+<p>Three belts are already running when main starts. stdin brings in whatever was typed, and scanf takes items off it until it runs dry. stdout carries what printf writes to the screen. stderr is a second belt to the screen, kept apart from the first, so error messages still arrive when stdout has been sent somewhere else.</p>
+<h4 class="part">The C</h4>
+<p>C reads and writes through <b>streams</b>, each a <code>FILE *</code>. Three are open before <code>main</code> starts:</p>
+<table><tr><th>Stream</th><th>Usually</th><th>Used by</th></tr>
+<tr><td><code>stdin</code></td><td>the keyboard</td><td>scanf, getchar, <code>fgets(…, stdin)</code></td></tr>
+<tr><td><code>stdout</code></td><td>the screen</td><td>printf, putchar, puts</td></tr>
+<tr><td><code>stderr</code></td><td>the screen, kept separate</td><td>error messages: <code>fprintf(stderr, …)</code></td></tr></table>
+<p>The shell can point stdin and stdout at files without the program knowing: <code>./prog &lt; in.txt &gt; out.txt</code> reads in.txt as if typed and writes out.txt instead of the screen. stderr still reaches the screen, which is why errors go there. Reading until the input runs out works the same either way:</p>
+<pre class="code"><code>// input: the quick brown ⏎ fox
+char word[32];
+int words = 0;
+while (scanf("%31s", word) == 1)
+    words++;
+printf("%d words, last: %s\n", words, word);</code></pre><pre class="out"><code>4 words, last: fox</code></pre>
+<h4 class="part">The rule</h4>
+<p>Read input from stdin, write results to stdout, and write error messages to stderr with <code>fprintf(stderr, …)</code>.</p>
+
+<h3>2. Opening and closing a file</h3>
+<!--plate:r14.open-->
+<h4 class="part">The machine</h4>
+<p>fopen lays a belt between the program and a piece of storage, a file, and hands back a card for that belt: a <code>FILE *</code>. If the storage is not there, or you may not use it, fopen lays nothing and the card reads NULL. fclose takes the belt up again.</p>
+<h4 class="part">The C</h4>
+<pre class="code"><code>FILE *f = fopen("data.txt", "r");
+if (f == NULL) {
+    /* the file is missing, or not readable: handle it */
+}
+/* … use f … */
+fclose(f);</code></pre>
+<table><tr><th>Mode</th><th>Opens for</th><th>If the file exists</th><th>If it does not</th></tr>
+<tr><td><code>"r"</code></td><td>reading</td><td>read from the start</td><td>fopen returns NULL</td></tr>
+<tr><td><code>"w"</code></td><td>writing</td><td><b>emptied first</b></td><td>created</td></tr>
+<tr><td><code>"a"</code></td><td>appending</td><td>writes go at the end</td><td>created</td></tr>
+<tr><td><code>"r+"</code></td><td>reading and writing</td><td>kept</td><td>NULL</td></tr></table>
+<p><b>Always check for NULL.</b> fopen fails for ordinary reasons — a typo in the name, a missing folder, no permission — and every function given a NULL <code>FILE *</code> crashes. <code>fclose</code> writes out anything still buffered and releases the file; a program that writes a file and never closes it can lose the last part of what it wrote.</p>
+<div class="warn"><b><code>"w"</code> erases the file the moment it opens.</b> Opening an existing file with "w" by mistake — when you meant "a" or "r" — deletes its contents before your program has written anything.</div>
+<h4 class="part">The rule</h4>
+<p>Check every fopen against NULL before the first read or write, and fclose every file you open. Choose the mode with care: <code>"w"</code> empties the file.</p>
+
+<h3>3. Writing a file</h3>
+<!--plate:r14.write-->
+<h4 class="part">The machine</h4>
+<p>fprintf is printf with a belt named. What it writes goes down that belt into storage instead of onto the screen, and the storage keeps it after the program has ended.</p>
+<h4 class="part">The C</h4>
+<p>The writing functions are the ones you know, with the stream added: <code>fprintf(f, …)</code>, <code>fputs(s, f)</code>, <code>fputc(c, f)</code>. In fact <code>printf(…)</code> is just <code>fprintf(stdout, …)</code>.</p>
+<pre class="code"><code>FILE *f = fopen("marks.txt", "w");
+if (f == NULL) return 1;
+fprintf(f, "%s %d\n", "Asha", 81);
+fprintf(f, "%s %d\n", "Bo", 67);
+fputs("Cyd 90\n", f);
+fclose(f);
+
+f = fopen("marks.txt", "a");               /* add to the end */
+if (f == NULL) return 1;
+fprintf(f, "Dev %d\n", 74);
+fclose(f);
+
+f = fopen("marks.txt", "r");
+if (f == NULL) return 1;
+char name[16];
+int m, total = 0, n = 0;
+while (fscanf(f, "%15s %d", name, &amp;m) == 2) {
+    total += m;
+    n++;
+}
+fclose(f);
+printf("%d students, average %.2f\n", n, (double)total / n);</code></pre><pre class="out"><code>4 students, average 78.00</code></pre>
+<h4 class="part">The rule</h4>
+<p><code>fprintf(f, …)</code>, <code>fputs(s, f)</code> and <code>fputc(c, f)</code> write to the file f names. Write with <code>"w"</code> or <code>"a"</code>, and fclose the file before you read it back.</p>
+
+<h3>4. Reading a character at a time</h3>
+<!--plate:r14.fgetc-->
+<h4 class="part">The machine</h4>
+<p>fgetc takes one byte off the belt per call and hands it over as a number. When the belt is empty it hands over EOF instead, a value that no byte has. Only an int chest holds every byte and EOF apart: in a char chest, one byte and EOF look the same.</p>
+<h4 class="part">The C</h4>
+<p><code>fgetc(f)</code> (or <code>getc</code>) returns the next character as an <b><code>int</code></b>, or <code>EOF</code> — a negative value, −1 here — when the file is finished. It must be an int: EOF has to differ from every one of the 256 possible bytes, and a <code>char</code> cannot hold 257 different values.</p>
+<pre class="code"><code>FILE *f = fopen("t.txt", "w");
+if (f == NULL) return 1;
+fputs("one two\nthree\n", f);
+fclose(f);
+
+f = fopen("t.txt", "r");
+if (f == NULL) return 1;
+int c, chars = 0, lines = 0, words = 0, in_word = 0;
+while ((c = fgetc(f)) != EOF) {
+    chars++;
+    if (c == '\n')
+        lines++;
+    if (c == ' ' || c == '\n')
+        in_word = 0;
+    else if (!in_word) {
+        in_word = 1;
+        words++;
+    }
+}
+fclose(f);
+printf("%d lines, %d words, %d characters\n", lines, words, chars);</code></pre><pre class="out"><code>2 lines, 3 words, 14 characters</code></pre>
+<p>That is the Unix <code>wc</code> command in twenty lines. The brackets in <code>(c = fgetc(f)) != EOF</code> are required: without them, <code>!=</code> binds first and c gets 1 or 0.</p>
+<h4 class="part">The rule</h4>
+<p>Keep fgetc's result in an <code>int</code>, and loop on <code>(c = fgetc(f)) != EOF</code>, brackets included.</p>
+
+<h3>5. Reading lines and numbers</h3>
+<!--plate:r14.lines-->
+<h4 class="part">The machine</h4>
+<p>fgets pulls a whole line off the belt per call; fscanf pulls one value. Each reports whether its pull worked, and that report is the loop's condition: the loop ends at the first pull that fails, at the end of the file or at something that does not fit.</p>
+<h4 class="part">The C</h4>
+<p><code>fgets(buf, size, f)</code> reads one line, up to size − 1 characters, keeping the new line (round 10). It returns NULL at the end of the file, so the return value is the loop condition:</p>
+<pre class="code"><code>FILE *f = fopen("poem.txt", "w");
+if (f == NULL) return 1;
+fputs("roses are red\nviolets are blue\n", f);
+fclose(f);
+
+f = fopen("poem.txt", "r");
+if (f == NULL) return 1;
+char line[64];
+int n = 0;
+while (fgets(line, sizeof line, f) != NULL) {
+    line[strcspn(line, "\n")] = '\0';
+    printf("%d: %s (%zu)\n", ++n, line, strlen(line));
+}
+fclose(f);</code></pre><pre class="out"><code>1: roses are red (13)
+2: violets are blue (16)</code></pre>
+<p><code>fscanf</code> returns how many values it stored, exactly like scanf, so <code>while (fscanf(f, "%d", &amp;x) == 1)</code> reads numbers until the file ends <i>or</i> something that is not a number turns up — and stops there, not past it:</p>
+<pre class="code"><code>FILE *f = fopen("nums.txt", "w");
+if (f == NULL) return 1;
+fputs("10 20 x 30\n", f);
+fclose(f);
+
+f = fopen("nums.txt", "r");
+if (f == NULL) return 1;
+int x, sum = 0, count = 0;
+while (fscanf(f, "%d", &amp;x) == 1) {
+    sum += x;
+    count++;
+}
+fclose(f);
+printf("%d numbers, sum %d\n", count, sum);</code></pre><pre class="out"><code>2 numbers, sum 30</code></pre>
+<h4 class="part">The rule</h4>
+<p>Loop on <code>fgets(…) != NULL</code>, or on <code>fscanf(…) == </code> the number of values you asked for.</p>
+
+<h3>6. The feof trap</h3>
+<!--plate:r14.feof-->
+<h4 class="part">The machine</h4>
+<p>feof is a lamp that lights only after a pull has already come back empty. It cannot see that the belt is empty before you pull. So a loop that checks the lamp first pulls once more after the last line, gets nothing, and still runs its body.</p>
+<h4 class="part">The C</h4>
+<p><code>feof(f)</code> is true only <b>after</b> a read has already tried to go past the end. So a loop that tests feof first and reads second does one read too many:</p>
+<pre class="code"><code>FILE *f = fopen("ab.txt", "w");
+if (f == NULL) return 1;
+fputs("a\nb\n", f);
+fclose(f);
+
+f = fopen("ab.txt", "r");
+if (f == NULL) return 1;
+char buf[16];
+while (!feof(f)) {                      /* wrong */
+    fgets(buf, sizeof buf, f);
+    printf("%s", buf);
+}
+fclose(f);</code></pre><pre class="out"><code>a
+b
+b</code></pre>
+<p>After "b" is read, feof is still false: nothing has failed yet. The next fgets fails and leaves buf unchanged, and the loop prints "b" again. The fix is the pattern from section 5: <b>loop on the read's own return value</b>, never on feof.</p>
+<h4 class="part">The rule</h4>
+<p>Never loop on feof. Loop on the read's own return value, and use feof only after the loop, to ask why it ended.</p>
+
+<h3>7. Command-line arguments</h3>
+<!--plate:r14.args-->
+<h4 class="part">The machine</h4>
+<p>Before main runs, the words of the command line come in on a belt and go into a row of chests, argv, the program's own name first. argc counts the chests. Every item is text, even a word that looks like a number.</p>
+<h4 class="part">The C</h4>
+<p><code>main</code> can take two parameters: the number of words on the command line, and an array of them as strings.</p>
+<pre class="code"><code>// args: in.txt 5 -v
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+int main(int argc, char *argv[])
+{
+    printf("argc = %d\n", argc);
+    for (int i = 1; i &lt; argc; i++)
+        printf("argv[%d] = %s\n", i, argv[i]);
+    if (argc &gt; 2)
+        printf("as a number: %d\n", atoi(argv[2]) * 2);
+    return 0;
+}</code></pre><pre class="out"><code>argc = 4
+argv[1] = in.txt
+argv[2] = 5
+argv[3] = -v
+as a number: 10</code></pre>
+<ul><li><code>argv[0]</code> is the program's own name, so argc counts it: <code>./prog in.txt 5 -v</code> gives argc = 4.</li>
+<li>Every argument is a <b>string</b>. <code>"5"</code> is not 5; convert with <code>atoi</code> or, with error checking, <code>strtol</code>.</li>
+<li><code>argv[argc]</code> is NULL. Check argc before reading <code>argv[1]</code>: without arguments it does not exist.</li></ul>
+<h4 class="part">The rule</h4>
+<p>Check argc before you read <code>argv[i]</code>, and convert a number with atoi or strtol: argv holds strings.</p>
+
+<h3>8. Exit status and error messages</h3>
+<!--plate:r14.exit-->
+<h4 class="part">The machine</h4>
+<p>main's return value lights the exit lamp, which whatever started the program can read: 0 for success, anything else for failure. Error messages go down the stderr belt, so they reach the screen even when stdout runs into a file.</p>
+<h4 class="part">The C</h4>
+<p><code>main</code>'s return value is the program's <b>exit status</b>: 0 means success, anything else failure, and scripts and other programs act on it. <code>&lt;stdlib.h&gt;</code> names them <code>EXIT_SUCCESS</code> and <code>EXIT_FAILURE</code>. When a file will not open, say why — <code>strerror(errno)</code> from <code>&lt;string.h&gt;</code> and <code>&lt;errno.h&gt;</code> turns the reason into words — and say it on stderr:</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;errno.h&gt;
+
+int main(void)
+{
+    FILE *f = fopen("no-such-file.txt", "r");
+    if (f == NULL) {
+        fprintf(stderr, "cannot open no-such-file.txt\n");
+        printf("reason: %s\n", strerror(errno));
+        return EXIT_FAILURE;
+    }
+    fclose(f);
+    return EXIT_SUCCESS;
+}</code></pre><pre class="out"><code>reason: No such file or directory</code></pre>
+<p>The OUT cell shows only stdout; the stderr line appears on the screen but not in a redirected file. <code>perror("fopen")</code> prints the same reason to stderr in one call.</p>
+<h4 class="part">The rule</h4>
+<p>Return <code>EXIT_SUCCESS</code> or <code>EXIT_FAILURE</code> from main, and write the reason for a failure to stderr, with <code>strerror(errno)</code> or perror.</p>

@@ -1,0 +1,423 @@
+<div class="lesson-map"><b>What you need first:</b> rounds 6 and 7. Until now every class was only a holder for <code>main</code> and static methods. This round writes classes that describe things (a circle, an account), makes objects from them, and covers what a variable of a class type really holds.
+<ol><li>Objects and classes</li><li>Writing a class</li><li>Making and using objects</li><li>Constructors</li><li>Default values and null</li><li>Reference variables</li><li>Using a library class: Random</li><li>static and instance members</li><li>private, getters and setters</li><li>Passing objects to methods</li><li>Arrays of objects</li><li>Immutable objects</li><li>Fields, scope and the order of setting them</li><li>The this keyword</li><li>Overloads that take objects</li></ol></div>
+
+<h3>1. Objects and classes</h3>
+<p>An <b>object</b> stands for one thing that can be told apart from others: a particular student, a circle, a loan. It has <b>state</b>, the current values of its <b>data fields</b> (a circle's radius), and <b>behaviour</b>, the <b>methods</b> you can call on it (get its area).</p>
+<p>A <b>class</b> is the template that objects of one kind are made from. It lists the fields each object will have and the methods each can run. One class can make any number of objects, each with its own field values: three Circle objects can have radii 10, 25 and 125. An object is called an <b>instance</b> of its class.</p>
+<details class="check"><summary>A class Student has a field marks. Where is the value of marks stored: in the class, or in each object?</summary><p>In each object. Every Student has its own marks. (Section 8 shows how to make a field the class shares.)</p></details>
+
+<h3>2. Writing a class</h3>
+<pre class="code"><code>class Circle {
+    double radius = 1.0;        // data field
+
+    Circle() {                  // constructor with no parameters
+    }
+
+    Circle(double newRadius) {  // constructor with one
+        radius = newRadius;
+    }
+
+    double getArea() {          // method
+        return radius * radius * Math.PI;
+    }
+}</code></pre>
+<p>Three kinds of member: <b>fields</b> hold each object's state; <b>constructors</b> (section 4) set up a new object; <b>methods</b> work on the object they are called on. None of them is <code>static</code>: they belong to each object.</p>
+<p>A <b>UML class diagram</b> draws a class as a box in three parts: the name; the fields as <code>radius: double</code>; the constructors and methods as <code>getArea(): double</code>. A <code>+</code> in front marks a public member and a <code>-</code> a private one (section 9).</p>
+<p>One file may hold several classes, but at most one may be <code>public</code>, and the file must be named after it. Running the program runs the main of the class you name.</p>
+<details class="check"><summary>Write the UML line for <code>void setRadius(double newRadius)</code>.</summary><p><code>setRadius(newRadius: double): void</code></p></details>
+
+<h3>3. Making and using objects</h3>
+<p><code>new</code> creates an object and runs a constructor. Store the result in a variable whose type is the class, then reach the object's fields and methods with a dot:</p>
+<pre class="code"><code>class Circle {
+    double radius = 1.0;
+
+    Circle() {
+    }
+
+    Circle(double newRadius) {
+        radius = newRadius;
+    }
+
+    double getArea() {
+        return radius * radius * Math.PI;
+    }
+}
+
+public class TestCircle {
+    public static void main(String[] args) {
+        Circle myCircle = new Circle(5.0);
+        Circle yourCircle = new Circle();
+        yourCircle.radius = 100;
+        System.out.println(myCircle.radius + " " + yourCircle.radius);
+        System.out.printf("%.2f%n", myCircle.getArea());
+    }
+}</code></pre>
+<pre class="out"><code>5.0 100.0
+78.54</code></pre>
+<p><code>getArea</code> uses <code>radius</code> without saying whose: it means the radius of the object it was called on. Called on myCircle, it reads 5.0.</p>
+<p>A method like getArea has no <code>static</code>, so it can only be called on an object: <code>myCircle.getArea()</code>. <code>Circle.getArea()</code> does not compile, unlike <code>Math.sqrt(4)</code>, which is static. Reading an instance field through the class name, as in <code>Circle.radius</code>, fails the same way: <code>non-static variable radius cannot be referenced from a static context</code>.</p>
+<details class="check"><summary>Why does <code>Math.pow(2, 3)</code> work but <code>Circle.getArea()</code> not?</summary><p>pow is static: it needs no object. getArea is an instance method: it needs a particular circle to know which radius to use.</p></details>
+
+<h3>4. Constructors</h3>
+<p>A <b>constructor</b> runs once, when <code>new</code> makes the object, to give its fields their starting values. Its rules:</p>
+<ul><li>Its name is the class name, exactly.</li><li>It has <b>no return type</b>, not even <code>void</code>.</li><li>It is called only through <code>new</code>.</li><li>Constructors can be overloaded like methods; one with no parameters is a <b>no-arg constructor</b>.</li></ul>
+<p>A class written with no constructor at all gets a <b>default constructor</b>: a no-arg one with an empty body. Java adds it only when the class declares none. Declare any constructor, and <code>new Point()</code> stops compiling unless you also write a no-arg one:</p>
+<pre class="code"><code>class Point {
+    int x, y;
+
+    Point(int x, int y) {
+        this.x = x;
+        this.y = y;
+    }
+}
+
+public class NoArg {
+    public static void main(String[] args) {
+        Point p = new Point();
+    }
+}</code></pre>
+<pre class="out"><code>NoArg.java:12: error: constructor Point in class Point cannot be applied to given types;</code></pre>
+<p>Adding a return type quietly turns a constructor into a method. <code>void Item() { value = 1; }</code> compiles: it is an ordinary method that happens to share the class's name. <code>new Item()</code> runs the default constructor instead, and value stays 0.</p>
+<details class="check"><summary>A class has only <code>Point(int x, int y)</code>. Which compiles: <code>new Point()</code>, <code>new Point(1, 2)</code>, or both?</summary><p>Only <code>new Point(1, 2)</code>. Declaring that constructor means Java does not add the default one.</p></details>
+
+<h3>5. Default values and null</h3>
+<p>A field that is not given a value gets a default, as array elements do: 0, 0.0, <code>false</code>, <code>'\u0000'</code>, or <code>null</code> for a field of a class type such as String. A <b>local variable</b> gets no default, and reading it before assigning it is a compile error (<code>variable x might not have been initialized</code>).</p>
+<pre class="code"><code>class Student {
+    String name;
+    int age;
+    boolean isScienceMajor;
+}
+
+public class Defaults {
+    public static void main(String[] args) {
+        Student s = new Student();
+        System.out.println(s.name + " " + s.age + " " + s.isScienceMajor);
+    }
+}</code></pre>
+<pre class="out"><code>null 0 false</code></pre>
+<p><code>null</code> means "refers to no object". Using a field or method through a null reference throws <code>NullPointerException</code>:</p>
+<pre class="code"><code>class Result {
+    int score = 40;
+}
+
+public class Null {
+    public static void main(String[] args) {
+        Result r = null;
+        r.score = 75;
+    }
+}</code></pre>
+<pre class="out"><code>Exception in thread "main" java.lang.NullPointerException: Cannot assign field "score" because "&lt;local1&gt;" is null</code></pre>
+<details class="check"><summary>A Student's name is null. What does <code>s.name.length()</code> do?</summary><p>Throws NullPointerException: there is no String to ask for its length.</p></details>
+
+<h3>6. Reference variables</h3>
+<p>A variable of a primitive type holds its value. A variable of a class type holds a <b>reference</b> to an object, exactly as an array variable does (round 7). So assigning one to another copies the reference, and both then name the same object:</p>
+<pre class="code"><code>class Bulb {
+    int watts = 40;
+}
+
+public class Alias {
+    public static void main(String[] args) {
+        Bulb a = new Bulb();
+        Bulb b = a;
+        Bulb c = new Bulb();
+        b.watts += 20;
+        c.watts = a.watts / 2;
+        System.out.println(a.watts + " " + b.watts + " " + c.watts + " " + (a == b) + " " + (a == c));
+    }
+}</code></pre>
+<pre class="out"><code>60 60 30 true false</code></pre>
+<p>After <code>c1 = c2;</code> the object c1 used to refer to may have no references left. Nothing can reach it, so it is <b>garbage</b>, and the JVM reclaims its memory on its own. Setting a variable to <code>null</code> when you are done with an object lets that happen sooner.</p>
+<p class="tip"><b>Coming from C.</b> A reference is close to a pointer to a struct (c-drill rounds 8 and 12), and the dot does what <code>-&gt;</code> does. Two differences: no arithmetic on references, and no <code>free</code>.</p>
+<details class="check"><summary>A String field is copied from one object to another, then the first object's field is set to a new String. Does the second change?</summary><p>No. The second holds a reference to the old String, and Strings never change. Only the first object's field now refers to the new one.</p></details>
+
+<h3>7. Using a library class: Random</h3>
+<p><code>java.util.Random</code> is a class like Circle: make an object, then call its methods. It does more than <code>Math.random()</code>:</p>
+<table><tr><th>Member</th><th>Gives</th></tr>
+<tr><td><code>new Random()</code></td><td>a generator seeded from the clock</td></tr>
+<tr><td><code>new Random(seed)</code></td><td>a generator with a fixed seed</td></tr>
+<tr><td><code>nextInt(n)</code></td><td>an int from 0 to n − 1</td></tr>
+<tr><td><code>nextDouble()</code></td><td>a double from 0.0 up to but not including 1.0</td></tr>
+<tr><td><code>nextBoolean()</code></td><td>true or false</td></tr></table>
+<p>The numbers come from a formula, and the seed is its starting point. Two generators with the same seed give the same sequence, which makes a "random" test repeatable:</p>
+<pre class="code"><code>Random r1 = new Random(3);
+Random r2 = new Random(3);
+for (int i = 0; i < 5; i++)
+    System.out.print(r1.nextInt(1000) + " ");
+System.out.println();
+for (int i = 0; i < 5; i++)
+    System.out.print(r2.nextInt(1000) + " ");
+System.out.println();</code></pre>
+<pre class="out"><code>734 660 210 581 128
+734 660 210 581 128</code></pre>
+<details class="check"><summary>How do you get a random int from 1 to 6 with a Random r?</summary><p><code>r.nextInt(6) + 1</code>.</p></details>
+
+<h3>8. static and instance members</h3>
+<p>A field without <code>static</code> is an <b>instance variable</b>: each object has its own. A field with <code>static</code> is a <b>static variable</b> (a class variable): there is one copy, shared by every object of the class. A <code>static final</code> field is a shared constant, like <code>Math.PI</code>.</p>
+<pre class="code"><code>class Tank {
+    int level = 3;
+    static int flow = 1;
+
+    void fill() {
+        level += flow;
+        flow *= 2;
+    }
+}
+
+public class Shared {
+    public static void main(String[] args) {
+        Tank p = new Tank();
+        Tank q = new Tank();
+        p.fill();
+        q.fill();
+        p.fill();
+        System.out.println(p.level + " " + q.level + " " + Tank.flow);
+    }
+}</code></pre>
+<pre class="out"><code>8 5 8</code></pre>
+<p>Each fill changes its own tank's level but the one shared flow: p gets 3 + 1, q gets 3 + 2, then p gets 4 + 4. Refer to a static member through the class, <code>Tank.flow</code>, so the reader sees it is shared.</p>
+<p>A common use is counting the objects made: the constructor adds 1 to a static counter.</p>
+<table><tr><th>From</th><th>Instance member?</th><th>Static member?</th></tr>
+<tr><td>an instance method</td><td>yes</td><td>yes</td></tr>
+<tr><td>a static method</td><td>no: there is no object</td><td>yes</td></tr></table>
+<p>So a static method that touches an instance field fails: <code>non-static variable n cannot be referenced from a static context</code>. To choose: if a value or method depends on one particular object, make it instance; if it is the same for all objects, make it static.</p>
+<details class="check"><summary>Should <code>getArea()</code> of a Circle be static? Should a method that converts degrees to radians?</summary><p>getArea depends on one circle's radius: instance. The conversion depends on no object: static.</p></details>
+
+<h3>9. private, getters and setters</h3>
+<p><b>Visibility modifiers</b> say which code may use a class or member:</p>
+<table><tr><th>Modifier</th><th>Usable from</th></tr>
+<tr><td><code>public</code></td><td>any class</td></tr>
+<tr><td>(none: package-private)</td><td>classes in the same package</td></tr>
+<tr><td><code>protected</code></td><td>the same package, and subclasses anywhere (round 10)</td></tr>
+<tr><td><code>private</code></td><td>only the class that declares it</td></tr></table>
+<p>Make fields <code>private</code>. Then no other class can set a radius to −5 or read a balance it should not. Code outside reaches the data only through methods the class chooses to offer: a <b>getter</b> (accessor) such as <code>getRadius()</code> and, only if changing is allowed, a <b>setter</b> (mutator) such as <code>setRadius(double)</code>, which can check the new value. This is <b>encapsulation</b>, and it also lets you change how the data is stored without changing any caller.</p>
+<pre class="code"><code>class Account {
+    private double balance;
+
+    double getBalance() {
+        return balance;
+    }
+
+    void deposit(double amt) {
+        if (amt > 0)
+            balance += amt;
+    }
+}
+
+public class Bank {
+    public static void main(String[] args) {
+        Account a = new Account();
+        a.deposit(50);
+        a.deposit(-999);
+        System.out.println(a.getBalance());
+    }
+}</code></pre>
+<pre class="out"><code>50.0</code></pre>
+<p>Writing <code>a.balance</code> in Bank would stop with <code>balance has private access in Account</code>. Inside Account itself, private members of any Account object can be used, even another one's.</p>
+<p class="tip"><b>Coming from C.</b> A C struct's members are open to every function (c-drill round 12). private is the guard C does not have.</p>
+<details class="check"><summary>Why is a setter better than a public field even when it does no checking yet?</summary><p>A check can be added to the setter later without changing any code that calls it. With a public field, every assignment in every class would have to change.</p></details>
+
+<h3>10. Passing objects to methods</h3>
+<p>Same rule as arrays (round 7, section 9): the method gets a copy of the reference. It can change the object, but pointing its parameter at a new object changes nothing for the caller:</p>
+<pre class="code"><code>class Box {
+    int n;
+
+    Box(int n) {
+        this.n = n;
+    }
+}
+
+public class PassObject {
+    static void tweak(Box b) {
+        b.n *= 2;
+        b = new Box(1);
+        b.n += 100;
+    }
+
+    public static void main(String[] args) {
+        Box x = new Box(7);
+        tweak(x);
+        System.out.println(x.n);
+    }
+}</code></pre>
+<pre class="out"><code>14</code></pre>
+<p>A method can also return a new object and leave the one it was called on alone: <code>Score plus(int d) { return new Score(v + d); }</code>.</p>
+<details class="check"><summary>A method receives a Box and sets it to null: <code>b = null;</code>. Is the caller's Box affected?</summary><p>No. Only the method's copy of the reference became null.</p></details>
+
+<h3>11. Arrays of objects</h3>
+<p><code>new Circle[10]</code> makes an array of ten <b>references</b>, all null. It makes no circles. Each element needs its own <code>new</code>:</p>
+<pre class="code"><code>class Circle {
+    double radius;
+
+    Circle(double radius) {
+        this.radius = radius;
+    }
+
+    double getArea() {
+        return radius * radius * Math.PI;
+    }
+}
+
+public class TotalArea {
+    public static void main(String[] args) {
+        Circle[] cs = new Circle[3];
+        System.out.println(cs[0]);
+        for (int i = 0; i < cs.length; i++)
+            cs[i] = new Circle(i + 1);
+        double total = 0;
+        for (Circle c : cs)
+            total += c.getArea();
+        System.out.printf("%.2f%n", total);
+    }
+}</code></pre>
+<pre class="out"><code>null
+43.98</code></pre>
+<p><code>cs[1].getArea()</code> goes through two references: cs to the array, then element 1 to a Circle.</p>
+<details class="check"><summary>What does <code>cs[1].getArea()</code> do straight after <code>Circle[] cs = new Circle[3];</code>?</summary><p>Throws NullPointerException. cs[1] is null until a Circle is stored there.</p></details>
+
+<h3>12. Immutable objects</h3>
+<p>An object whose state cannot change after it is made is <b>immutable</b>, and so is its class. String is one (round 5). Remove the setter from a Circle with a private radius and it becomes one too. Marking the field <code>final</code> makes javac enforce it: any later assignment stops with <code>cannot assign a value to final variable</code>.</p>
+<p>Private fields and no setters are not enough when a field refers to a <b>mutable</b> object. A getter that hands out that reference lets the caller change the object inside:</p>
+<pre class="code"><code>class Date {
+    int year;
+
+    Date(int year) {
+        this.year = year;
+    }
+}
+
+class Person {
+    private final Date born;
+
+    Person(int year) {
+        born = new Date(year);
+    }
+
+    Date getBorn() {
+        return born;
+    }
+}
+
+public class Leak {
+    public static void main(String[] args) {
+        Person p = new Person(1990);
+        p.getBorn().year = 2010;
+        System.out.println(p.getBorn().year);
+    }
+}</code></pre>
+<pre class="out"><code>2010</code></pre>
+<p><code>final</code> stopped <code>born</code> from pointing at another Date, but not the Date from changing. An immutable class needs all three: private fields, no mutators, and no getter that returns a reference to a mutable field. Return a copy instead: <code>return new Date(born.year);</code>.</p>
+<details class="check"><summary>Is a class immutable if all its fields are private final ints and it has no setters?</summary><p>Yes. Ints are values, so there is nothing a caller can reach and change.</p></details>
+
+<h3>13. Fields, scope and the order of setting them</h3>
+<p>A field's scope is the whole class: methods may use a field declared below them. A local variable's scope runs from its declaration to the end of its block (round 6). If a local variable or parameter has the same name as a field, the local one <b>hides</b> the field inside its scope:</p>
+<pre class="code"><code>class Disc {
+    double r = 1.5;
+
+    Disc(double r) {
+        r = r * 2;
+    }
+}
+
+public class Hide {
+    public static void main(String[] args) {
+        System.out.println(new Disc(4).r);
+    }
+}</code></pre>
+<pre class="out"><code>1.5</code></pre>
+<p>Both r's in the constructor are the parameter, so the field was never touched. Section 14 shows the fix.</p>
+<p>When <code>new</code> runs, fields first get their initializers (<code>= 5</code>), and then the constructor body runs:</p>
+<pre class="code"><code>class Crate {
+    int w = 5;
+
+    Crate() {
+        w *= 2;
+    }
+
+    Crate(int w) {
+        this.w += w;
+    }
+}
+
+public class Order {
+    public static void main(String[] args) {
+        System.out.println(new Crate().w + " " + new Crate(4).w);
+    }
+}</code></pre>
+<pre class="out"><code>10 9</code></pre>
+<details class="check"><summary>A method declares <code>int count = 0;</code> and the class also has a field count. Which does <code>count++</code> in that method change?</summary><p>The local variable. It hides the field until the method's block ends.</p></details>
+
+<h3>14. The this keyword</h3>
+<p>Inside an instance method or constructor, <code>this</code> is a reference to the object the code is running for. It has two uses.</p>
+<p><b>Reaching a hidden field.</b> <code>this.radius</code> is the field even when a parameter is also called radius. This is the usual way to write constructors and setters:</p>
+<pre class="code"><code>class Circle {
+    private double radius;
+
+    Circle(double radius) {
+        this.radius = radius;
+    }
+
+    Circle() {
+        this(1.0);
+    }
+
+    double getRadius() {
+        return radius;
+    }
+}
+
+public class This {
+    public static void main(String[] args) {
+        System.out.println(new Circle(3).getRadius() + " " + new Circle().getRadius());
+    }
+}</code></pre>
+<pre class="out"><code>3.0 1.0</code></pre>
+<p>A hidden static field is reached through the class name instead: <code>Circle.count = count;</code>.</p>
+<p><b>Calling another constructor.</b> <code>this(1.0)</code> above runs the other constructor, so the setting-up code lives in one place. It must be the <b>first statement</b> of the constructor (<code>call to this must be first statement in constructor</code>), so the other constructor finishes before the rest of this one runs:</p>
+<pre class="code"><code>class Lock {
+    Lock() {
+        this(0);
+        System.out.print("N ");
+    }
+
+    Lock(int code) {
+        System.out.print("C" + code + " ");
+    }
+}
+
+public class Chain {
+    public static void main(String[] args) {
+        new Lock();
+        new Lock(7);
+        System.out.println();
+    }
+}</code></pre>
+<pre class="out"><code>C0 N C7</code></pre>
+<p>A <b>copy constructor</b> takes another object of the same class and copies its fields, often by chaining: <code>Size(Size other) { this(other.w, other.h); }</code>. The copy is a separate object: later changes to either do not reach the other.</p>
+<details class="check"><summary>Inside <code>void setI(int i) { this.i = i; }</code>, called as <code>f1.setI(10)</code>, what does this refer to?</summary><p>f1. Called as f2.setI(45), this would refer to f2.</p></details>
+
+<h3>15. Overloads that take objects</h3>
+<p>Round 6's rule, most specific wins, applies to class types too. <code>null</code> fits any class type, so with <code>show(Object)</code> and <code>show(String)</code> both declared, <code>show(null)</code> calls the String one: every String is an Object (round 10), so String is the more specific.</p>
+<pre class="code"><code>class Printer {
+    void show(Object o) {
+        System.out.println("Object");
+    }
+
+    void show(String s) {
+        System.out.println("String");
+    }
+}
+
+public class Pick {
+    public static void main(String[] args) {
+        Printer p = new Printer();
+        p.show(null);
+        p.show(new Object());
+        p.show("hi");
+    }
+}</code></pre>
+<pre class="out"><code>String
+Object
+String</code></pre>
+<details class="check"><summary>Which runs for <code>p.show((Object) "hi")</code>?</summary><p>show(Object). The overload is chosen from the type javac sees, and the cast makes that Object.</p></details>
+
+<p><b>Last pass:</b> the question bank file <code>Classes_Objects_Constructors_Method_Design.pdf</code>. Its 40 questions drill these traps. Three go beyond the decks: Q29 uses the wrapper class Integer, and Q35 and Q38 use recursion.</p>

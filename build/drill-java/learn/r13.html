@@ -1,0 +1,442 @@
+<div class="lesson-map"><b>What you need first:</b> rounds 11 and 12. So far a program has done one thing at a time. A thread is a second line of work inside the same program, running alongside main. The first half starts, waits for and stops threads; the second half covers what goes wrong when two threads touch the same data, and how <code>synchronized</code>, <code>wait</code> and <code>notify</code> prevent it.
+<ol><li>One flow of control</li><li>Processes, threads, concurrency and parallelism</li><li>Extending Thread: run and start</li><li>Implementing Runnable</li><li>join: waiting for a thread</li><li>Without join, the order is not fixed</li><li>A thread's states</li><li>Names, priorities and daemon threads</li><li>sleep and interrupt</li><li>Shared data and the race</li><li>synchronized methods</li><li>synchronized blocks</li><li>wait, notify and notifyAll</li><li>An exception in a thread</li></ol></div>
+
+<h3>1. One flow of control</h3>
+<p>Every program so far has had one <b>flow of control</b>: main runs, calls a method, waits for it to return, and carries on. If that method loops for ever, main never gets back control, and nothing after the call runs. A music player has to play audio, download the next song and redraw the screen at the same time. One flow cannot do that; several flows can. Each flow is a <b>thread</b>.</p>
+<details class="check"><summary>main calls <code>display()</code>, which loops for ever, then runs a loop of its own. Does main's loop ever run?</summary><p>No. With one thread, main waits for display to return, and it never does. Running both loops needs a second thread.</p></details>
+
+<h3>2. Processes, threads, concurrency and parallelism</h3>
+<table><tr><th>Term</th><th>Meaning</th></tr>
+<tr><td><b>Process</b></td><td>A running program, with its own memory. Two processes share nothing unless they arrange it.</td></tr>
+<tr><td><b>Thread</b></td><td>A flow of control inside a process. All threads of a program share its objects on the heap; each has its own stack of method calls.</td></tr>
+<tr><td><b>Concurrency</b></td><td>Several threads make progress in overlapping time, for example by taking turns on one core.</td></tr>
+<tr><td><b>Parallelism</b></td><td>Several threads run at the same instant, on different cores.</td></tr></table>
+<p>The operating system and the JVM decide which thread runs on which core, and when it is switched out. Your program does not choose, and that is the source of everything hard in this round.</p>
+<details class="check"><summary>Why is a thread called lighter than a process?</summary><p>It shares its program's memory, so starting one and switching between them costs less than for a process with memory of its own.</p></details>
+
+<h3>3. Extending Thread: run and start</h3>
+<p>One way to make a thread: extend <code>Thread</code> and override <code>run()</code> with the work. Then call <code>start()</code>. start creates the new thread, and the new thread calls run. Calling run yourself is an ordinary method call on the current thread:</p>
+<pre class="code"><code>class Hello extends Thread {
+    public void run() {
+        System.out.println("run on " + Thread.currentThread().getName());
+    }
+}
+
+public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        Hello h = new Hello();
+        h.run();
+        h.start();
+        h.join();
+    }
+}</code></pre>
+<pre class="out"><code>run on main
+run on Thread-0</code></pre>
+<p><code>Thread.currentThread()</code> returns the thread running this line. The first call runs on main; only <code>start()</code> made a new thread, which Java named Thread-0. <code>join()</code> (section 5) makes main wait for it, so the output order is fixed.</p>
+<p>A Thread object can be started only once. A second <code>start()</code> throws IllegalThreadStateException, even after the first run has finished; make a new Thread object to run the work again.</p>
+<details class="check"><summary>A program calls <code>t.run()</code> and never <code>t.start()</code>. How many threads ran?</summary><p>One, main. run was an ordinary call.</p></details>
+
+<h3>4. Implementing Runnable</h3>
+<p>Extending Thread uses up the class's one superclass. The other way keeps it free: implement the interface <code>Runnable</code>, whose only method is <code>void run()</code>, and hand the object to a Thread. The Runnable is the job; the Thread is the worker that does it:</p>
+<pre class="code"><code>class SumTo implements Runnable {
+    private int n;
+
+    SumTo(int n) {
+        this.n = n;
+    }
+
+    public void run() {
+        int sum = 0;
+        for (int i = 1; i &lt;= n; i++)
+            sum += i;
+        System.out.println(sum + " on " + Thread.currentThread().getName());
+    }
+}
+
+public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        Thread t = new Thread(new SumTo(100), "adder");
+        t.start();
+        t.join();
+        System.out.println("back in " + Thread.currentThread().getName());
+    }
+}</code></pre>
+<pre class="out"><code>5050 on adder
+back in main</code></pre>
+<p>The Thread constructors you will meet: <code>Thread()</code>, <code>Thread(String name)</code>, <code>Thread(Runnable task)</code> and <code>Thread(Runnable task, String name)</code>. Prefer Runnable: the class can still extend something else, and the job is kept apart from the machinery.</p>
+<p>The question bank writes many jobs as <code>() -&gt; …</code>, a <b>lambda</b>: a short way to write a Runnable whose run is the code after the arrow. Round 14 teaches lambdas; for now, read one this way:</p>
+<pre class="code"><code>Thread t = new Thread(() -&gt; System.out.println("from a lambda"));
+t.start();
+t.join();</code></pre>
+<pre class="out"><code>from a lambda</code></pre>
+<details class="check"><summary>Does <code>Thread t = new SumTo(5);</code> compile?</summary><p>No. SumTo is a Runnable, not a Thread. Write <code>new Thread(new SumTo(5))</code>.</p></details>
+
+<h3>5. join: waiting for a thread</h3>
+<p><code>t.join()</code> makes the calling thread wait until t has finished. Start every thread first and join them afterwards, and they run at the same time while main waits for all of them:</p>
+<pre class="code"><code>class Square implements Runnable {
+    int n, result;
+
+    Square(int n) {
+        this.n = n;
+    }
+
+    public void run() {
+        result = n * n;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        Square a = new Square(3), b = new Square(4);
+        Thread ta = new Thread(a), tb = new Thread(b);
+        ta.start();
+        tb.start();
+        ta.join();
+        tb.join();
+        System.out.println(a.result + b.result);
+    }
+}</code></pre>
+<pre class="out"><code>25</code></pre>
+<p>join does a second job: after it returns, main is guaranteed to see everything the thread wrote. Reading <code>a.result</code> without the join could give 0.</p>
+<p>Put the join inside the loop that starts the threads, and each thread finishes before the next one starts. The output order is then fixed, but nothing runs at the same time. <code>join</code> throws the checked InterruptedException (section 9), which is why main declares it.</p>
+<details class="check"><summary>A loop does <code>t.start(); t.join();</code> for three threads. How many run at the same time?</summary><p>One. Each join waits for that thread to end before the loop starts the next.</p></details>
+
+<h3>6. Without join, the order is not fixed</h3>
+<p>Two threads started together, with nothing to order them:</p>
+<pre class="code"><code>class Talker implements Runnable {
+    public void run() {
+        for (int i = 1; i &lt;= 3; i++)
+            System.out.println(Thread.currentThread().getName() + " " + i);
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        new Thread(new Talker(), "A").start();
+        new Thread(new Talker(), "B").start();
+        System.out.println("main ends");
+    }
+}</code></pre>
+<p>This code has no output box, because it has no single output. A's three lines stay in order among themselves, and so do B's, but the two sets can interleave in any way, and "main ends" can come first, last or between. Run it ten times and you may see several orders. An exam question that asks for "the exact output" of such code has no correct answer; one that asks "which outputs are possible?" does.</p>
+<details class="check"><summary>Can <code>A 2</code> print before <code>A 1</code>?</summary><p>No. Within one thread, statements run in program order. Only lines from different threads can swap.</p></details>
+
+<h3>7. A thread's states</h3>
+<p><code>getState()</code> returns one of six values of <code>Thread.State</code>:</p>
+<table><tr><th>State</th><th>When</th></tr>
+<tr><td><code>NEW</code></td><td>Made, not yet started</td></tr>
+<tr><td><code>RUNNABLE</code></td><td>Started: running, or ready and waiting for a core</td></tr>
+<tr><td><code>BLOCKED</code></td><td>Waiting to get a lock another thread holds (section 11)</td></tr>
+<tr><td><code>WAITING</code></td><td>In <code>wait()</code> or <code>join()</code>, with no time limit</td></tr>
+<tr><td><code>TIMED_WAITING</code></td><td>In <code>sleep(ms)</code>, or a wait or join with a time limit</td></tr>
+<tr><td><code>TERMINATED</code></td><td>run has ended</td></tr></table>
+<pre class="code"><code>class Nap extends Thread {
+    public void run() {
+        try {
+            Thread.sleep(200);
+        } catch (InterruptedException e) {
+            System.out.println("interrupted");
+        }
+    }
+}
+
+public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        Nap n = new Nap();
+        System.out.println(n.getState());
+        n.start();
+        while (n.getState() != Thread.State.TIMED_WAITING)
+            Thread.yield();
+        System.out.println(n.getState() + " " + n.isAlive());
+        n.join();
+        System.out.println(n.getState() + " " + n.isAlive());
+    }
+}</code></pre>
+<pre class="out"><code>NEW
+TIMED_WAITING true
+TERMINATED false</code></pre>
+<p><code>isAlive()</code> is true from start until run ends. The while loop keeps main from reading the state before Nap has reached its sleep; <code>Thread.yield()</code> lets other threads run meanwhile.</p>
+<div class="warn"><b>The deck's states are New, Ready, Running and Dead; Java's names differ.</b> Ready and running are both <code>RUNNABLE</code>, and dead is <code>TERMINATED</code>. getState never returns READY, RUNNING or DEAD:</div>
+<pre class="code"><code>for (Thread.State s : Thread.State.values())
+    System.out.print(s + " ");
+System.out.println();</code></pre>
+<pre class="out"><code>NEW RUNNABLE BLOCKED WAITING TIMED_WAITING TERMINATED</code></pre>
+<details class="check"><summary>What does getState return for a thread in the middle of <code>join()</code> on another thread?</summary><p>WAITING, since a plain join has no time limit.</p></details>
+
+<h3>8. Names, priorities and daemon threads</h3>
+<pre class="code"><code>class Report implements Runnable {
+    public void run() {
+        Thread me = Thread.currentThread();
+        System.out.println(me.getName() + " " + me.getPriority() + " " + me.isDaemon());
+    }
+}
+
+public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        Thread t = new Thread(new Report(), "logger");
+        t.setPriority(Thread.MIN_PRIORITY);
+        t.setDaemon(true);
+        t.start();
+        t.join();
+        System.out.println(Thread.MIN_PRIORITY + " " + Thread.NORM_PRIORITY + " " + Thread.MAX_PRIORITY);
+    }
+}</code></pre>
+<pre class="out"><code>logger 1 true
+1 5 10</code></pre>
+<ul><li><b>Name:</b> set in the constructor or with <code>setName</code>; unnamed threads are called Thread-0, Thread-1 and so on.</li>
+<li><b>Priority:</b> 1 to 10, set with <code>setPriority</code>. It is a hint to the scheduler, which may ignore it. Never rely on priority to fix an order.</li>
+<li><b>Daemon:</b> a background thread. The JVM ends when only daemon threads are left, without waiting for them. Call <code>setDaemon(true)</code> before start; after it, it throws IllegalThreadStateException.</li></ul>
+<div class="warn"><b>The deck says the default priority is always 5, and that a daemon thread has the lowest priority.</b> Neither holds. A new thread takes the priority of the thread that makes it, and being a daemon has nothing to do with priority:</div>
+<pre class="code"><code>class Idle implements Runnable {
+    public void run() {
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Thread d = new Thread(new Idle());
+        d.setDaemon(true);
+        Thread.currentThread().setPriority(8);
+        Thread e = new Thread(new Idle());
+        System.out.println(d.getPriority() + " " + e.getPriority());
+    }
+}</code></pre>
+<pre class="out"><code>5 8</code></pre>
+<p>main starts at 5, so its threads start at 5 too, which is why 5 is what you usually see.</p>
+<details class="check"><summary>main starts a non-daemon thread that loops for ever, then main ends. Does the program end?</summary><p>No. The JVM waits for every non-daemon thread. Had the thread been a daemon, the program would end with main.</p></details>
+
+<h3>9. sleep and interrupt</h3>
+<p><code>Thread.sleep(ms)</code> pauses the current thread for at least that many milliseconds. <code>t.interrupt()</code> asks thread t to stop what it is doing: if t is sleeping, waiting or joining, that call ends at once with an <b>InterruptedException</b>.</p>
+<pre class="code"><code>class Alarm extends Thread {
+    public void run() {
+        try {
+            Thread.sleep(10000);
+            System.out.println("rang");
+        } catch (InterruptedException e) {
+            System.out.println("stopped early");
+        }
+    }
+}
+
+public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        Alarm a = new Alarm();
+        long t0 = System.currentTimeMillis();
+        a.start();
+        while (a.getState() != Thread.State.TIMED_WAITING)
+            Thread.yield();
+        a.interrupt();
+        a.join();
+        System.out.println(System.currentTimeMillis() - t0 &lt; 10000);
+    }
+}</code></pre>
+<pre class="out"><code>stopped early
+true</code></pre>
+<p>InterruptedException is checked (round 11). Runnable's run declares no exceptions, and an override may not add a checked one (round 12), so a run that sleeps must catch it. After the exception is thrown, the thread's interrupted flag is cleared: <code>isInterrupted()</code> then returns false.</p>
+<details class="check"><summary>Why can't run just say <code>throws InterruptedException</code>?</summary><p>It overrides Runnable's run, which throws no checked exceptions, and an override may not add one.</p></details>
+
+<h3>10. Shared data and the race</h3>
+<p>Threads share objects. Two threads each add 1 to the same counter 100,000 times:</p>
+<pre class="code"><code>class Counter {
+    int value;
+
+    void increment() {
+        value++;
+    }
+}
+
+class Adder implements Runnable {
+    private Counter c;
+
+    Adder(Counter c) {
+        this.c = c;
+    }
+
+    public void run() {
+        for (int i = 0; i &lt; 100000; i++)
+            c.increment();
+    }
+}
+
+public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        Counter c = new Counter();
+        Thread a = new Thread(new Adder(c));
+        Thread b = new Thread(new Adder(c));
+        a.start();
+        b.start();
+        a.join();
+        b.join();
+        System.out.println(c.value);
+    }
+}</code></pre>
+<p>It should print 200000. Run 20 times on this machine, it printed 17 different totals, from 124,388 up to 200,000. <code>value++</code> is three steps: read value, add 1, write it back. When the threads' steps interleave, one update is lost:</p>
+<table><tr><th>Thread A</th><th>Thread B</th><th>value</th></tr>
+<tr><td>reads 5</td><td></td><td>5</td></tr>
+<tr><td></td><td>reads 5</td><td>5</td></tr>
+<tr><td>writes 6</td><td></td><td>6</td></tr>
+<tr><td></td><td>writes 6</td><td>6</td></tr></table>
+<p>Two increments ran, and value went up by one. This is a <b>race condition</b>: the result depends on how the threads happen to be scheduled. The counter is a <b>shared resource</b>; the code that touches it is the <b>critical section</b>; the cure is <b>mutual exclusion</b>, letting only one thread into the critical section at a time.</p>
+<p>Note that one of those 20 runs printed the correct 200,000. A race can pass a test and fail the next day; you cannot test it away, only prevent it.</p>
+<details class="check"><summary>Could this program ever print more than 200,000?</summary><p>No. Lost updates only lower the total; no step adds more than 1.</p></details>
+
+<h3>11. synchronized methods</h3>
+<p>Every object has a <b>lock</b>, also called its monitor. A <code>synchronized</code> method takes the lock of its object before it runs and gives it back when it returns, normally or by an exception. While one thread holds the lock, any other thread that calls a synchronized method on the same object is BLOCKED until the lock is free:</p>
+<pre class="code"><code>class Account {
+    private int balance;
+
+    synchronized void deposit(int amount) {
+        balance += amount;
+    }
+
+    synchronized int getBalance() {
+        return balance;
+    }
+}
+
+class Saver implements Runnable {
+    private Account acct;
+
+    Saver(Account acct) {
+        this.acct = acct;
+    }
+
+    public void run() {
+        for (int i = 0; i &lt; 50000; i++)
+            acct.deposit(2);
+    }
+}
+
+public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        Account acct = new Account();
+        Thread a = new Thread(new Saver(acct)), b = new Thread(new Saver(acct));
+        a.start();
+        b.start();
+        a.join();
+        b.join();
+        System.out.println(acct.getBalance());
+    }
+}</code></pre>
+<pre class="out"><code>200000</code></pre>
+<ul><li>The lock belongs to the <b>object</b>. Two threads on two different Accounts never wait for each other, which is fine when they share no data, and wrong when the data is static and shared by all objects.</li>
+<li>A <code>static synchronized</code> method locks the class itself, one lock shared by every object.</li>
+<li>getBalance is synchronized too, so a reader never sees a deposit half done.</li></ul>
+<p>This is the deck's <b>monitor</b>: the shared object holds its own lock and enforces the exclusion, so the threads cannot forget to.</p>
+<details class="check"><summary>Only deposit is synchronized; a third method <code>void reset() { balance = 0; }</code> is not. Can reset run while a deposit is in progress?</summary><p>Yes. A method that is not synchronized never asks for the lock, so it is not kept out.</p></details>
+
+<h3>12. synchronized blocks</h3>
+<p><code>synchronized (obj) { … }</code> takes obj's lock for just the lines inside. Lock only the step that touches shared data, and the threads wait for each other less. Every thread must lock the <b>same</b> object, or nothing is excluded:</p>
+<pre class="code"><code>import java.util.ArrayList;
+
+class Filler implements Runnable {
+    private ArrayList&lt;Integer&gt; list;
+
+    Filler(ArrayList&lt;Integer&gt; list) {
+        this.list = list;
+    }
+
+    public void run() {
+        for (int i = 0; i &lt; 1000; i++) {
+            int square = i * i;
+            synchronized (list) {
+                list.add(square);
+            }
+        }
+    }
+}
+
+public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        ArrayList&lt;Integer&gt; list = new ArrayList&lt;&gt;();
+        Thread a = new Thread(new Filler(list)), b = new Thread(new Filler(list));
+        a.start();
+        b.start();
+        a.join();
+        b.join();
+        System.out.println(list.size());
+    }
+}</code></pre>
+<pre class="out"><code>2000</code></pre>
+<p>The square is computed outside the block, because it touches nothing shared. ArrayList is not safe to change from two threads at once: without the block, adds can be lost or throw. A synchronized method is the same as a method whose whole body is <code>synchronized (this) { … }</code>.</p>
+<details class="check"><summary>Each Filler does <code>synchronized (this)</code> around the add instead. Is the list safe?</summary><p>No. this is a different Filler in each thread, so they hold different locks and never exclude each other.</p></details>
+
+<h3>13. wait, notify and notifyAll</h3>
+<p>A lock keeps threads out. Sometimes a thread must also wait for another to do something first: a consumer for the producer's next value. Object has three methods for this:</p>
+<table><tr><th>Call</th><th>Effect</th></tr>
+<tr><td><code>wait()</code></td><td>Gives up the lock and sleeps until notified; takes the lock back before it returns</td></tr>
+<tr><td><code>notify()</code></td><td>Wakes one thread waiting on this object; the JVM picks which</td></tr>
+<tr><td><code>notifyAll()</code></td><td>Wakes every thread waiting on this object</td></tr></table>
+<p>All three must be called while holding the object's lock, inside a synchronized method or block on that object. Otherwise they throw IllegalMonitorStateException.</p>
+<pre class="code"><code>class Mailbox {
+    private String letter;
+
+    synchronized void send(String s) {
+        letter = s;
+        notifyAll();
+    }
+
+    synchronized String receive() throws InterruptedException {
+        while (letter == null)
+            wait();
+        return letter;
+    }
+}
+
+class Reader implements Runnable {
+    private Mailbox box;
+
+    Reader(Mailbox box) {
+        this.box = box;
+    }
+
+    public void run() {
+        try {
+            System.out.println("got " + box.receive());
+        } catch (InterruptedException e) {
+            System.out.println("interrupted");
+        }
+    }
+}
+
+public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        Mailbox box = new Mailbox();
+        Thread r = new Thread(new Reader(box));
+        r.start();
+        while (r.getState() != Thread.State.WAITING)
+            Thread.yield();
+        System.out.println("sending");
+        box.send("hello");
+        r.join();
+    }
+}</code></pre>
+<pre class="out"><code>sending
+got hello</code></pre>
+<p>Always wait inside a <code>while</code> that tests the condition, never an <code>if</code>. When a waiting thread wakes, the condition may be false again: another consumer may have taken the value first, or the wake-up may have no cause at all (Java allows these "spurious" wake-ups). The while tests again and waits again if it must. A producer and consumer that take turns use a flag the same way: the producer waits while the box is full, the consumer while it is empty, and each calls notifyAll after changing the flag.</p>
+<details class="check"><summary>Why does receive's <code>wait()</code> not block send for ever, when both are synchronized on the box?</summary><p>wait gives up the lock while it sleeps, so send can take it. wait takes the lock back before it returns.</p></details>
+
+<h3>14. An exception in a thread</h3>
+<p>An exception that run does not catch ends that thread only. The JVM prints its stack trace, headed <code>Exception in thread "Thread-0"</code>, and the other threads carry on. A try around <code>start()</code> in main cannot catch it, because it happens on the other thread's stack:</p>
+<pre class="code"><code>class Faulty implements Runnable {
+    public void run() {
+        throw new IllegalStateException("broken");
+    }
+}
+
+public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        Thread t = new Thread(new Faulty());
+        try {
+            t.start();
+            t.join();
+        } catch (IllegalStateException e) {
+            System.out.println("caught in main");
+        }
+        System.out.println("main goes on");
+    }
+}</code></pre>
+<pre class="out"><code>main goes on</code></pre>
+<p>The stack trace goes to the error stream, not the output, so the box shows only main's line. To handle a thread's errors, catch them inside its run.</p>
+<details class="check"><summary>run catches the exception and prints "caught" itself. What changes?</summary><p>The thread ends normally after printing caught; no stack trace appears. main's output is the same.</p></details>
+
+<p><b>Last pass:</b> the question bank file <code>Multithreading_Parallel_Programming.pdf</code>. It writes most jobs as lambdas, <code>() -&gt; …</code> (round 14). Its Q18 needs the Thread constructor that takes a ThreadGroup first: <code>new Thread(group, task, "job")</code>.</p>

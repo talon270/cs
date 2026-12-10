@@ -1,0 +1,115 @@
+<section data-id="r03.bool-print">
+<p><b>The idea.</b> A comparison is a value, true or false, and println prints it as a word.</p>
+<ol><li><code>radius &gt; 0</code>: 5 &gt; 0, true.</li><li><code>radius == 0</code> is false; <code>radius &lt; 3</code> is false; false || false is false.</li></ol>
+<p><b>Common wrong answer.</b> <code>1</code> and <code>0</code>, the C habit. Java prints booleans as <code>true</code> and <code>false</code>.</p>
+</section>
+<section data-id="r03.hifive">
+<p><b>The idea.</b> Two ifs with no else are two independent tests.</p>
+<ol><li>10 % 5 == 0, so HiFive prints.</li><li>The second if is tested regardless: 10 % 2 == 0, so HiEven prints.</li></ol>
+<p><b>Common wrong answer.</b> Only <code>HiFive</code>, as if the second were an else if. Nothing links the two ifs.</p>
+</section>
+<section data-id="r03.grade-multi">
+<p><b>The idea.</b> A multi-way if runs the first branch whose condition is true and skips the rest.</p>
+<ol><li>70 &gt;= 90? No. 70 &gt;= 80? No.</li><li>70 &gt;= 70? Yes: print C, and leave the chain.</li><li><code>score &gt;= 60</code> is never tested.</li></ol>
+<p><b>Common wrong answer.</b> <code>C</code> and <code>D</code> on two lines. The else-if chain stops at the first match.</p>
+</section>
+<section data-id="r03.grade-ifs">
+<p><b>The idea.</b> Without else, every if whose condition is true runs.</p>
+<ol><li>85 &gt;= 90 is false: no A.</li><li>85 &gt;= 80 is true: B.</li><li>85 &gt;= 70 is true: C, on the same line because these are <code>print</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>B</code>, from reading it as a chain. That needs <code>else</code> between the ifs.</p>
+</section>
+<section data-id="r03.dangling-else">
+<p><b>The idea.</b> An else belongs to the nearest if without one; indentation means nothing to javac.</p>
+<ol><li>The else pairs with <code>if (i &gt; k)</code>, the inner if.</li><li><code>i &gt; j</code> (1 &gt; 2) is false, so the whole inner if-else is skipped.</li><li>Only <code>end</code> prints.</li></ol>
+<p><b>Common wrong answer.</b> <code>B</code> then <code>end</code>, from trusting the indentation. Braces round the inner if would make that the answer.</p>
+</section>
+<section data-id="r03.semicolon-if">
+<p><b>The idea.</b> <code>if (…);</code> has an empty statement as its body. The next line is not part of the if.</p>
+<ol><li>radius &gt;= 0 is false, so the empty statement is skipped, which does nothing either way.</li><li>The println is an ordinary statement after the if, and always runs.</li></ol>
+<p><b>Common wrong answer.</b> Nothing printed, from reading the indented line as the body. javac with <code>-Xlint:all</code> warns <code>[empty] empty statement after if</code>; plain javac says nothing.</p>
+</section>
+<section data-id="r03.switch-fall">
+<p><b>The idea.</b> A switch jumps to the matching label and runs on through the labels below until a break.</p>
+<ol><li>day is 2: jump to <code>case 2</code>, print <code>two </code>.</li><li>No break, so fall into <code>case 3</code>: print <code>three </code>.</li><li>break: leave the switch. <code>four</code> and <code>other</code> never run.</li></ol>
+<p><b>Common wrong answer.</b> <code>two</code> alone, from expecting each case to stop by itself. Only break stops it.</p>
+</section>
+<section data-id="r03.switch-default">
+<p><b>The idea.</b> default runs when no label matches, wherever it is written, and then falls through like any other case.</p>
+<ol><li>9 matches neither 1 nor 2, so the switch jumps to <code>default</code>: <code>other </code>.</li><li>No break after it, so it falls into <code>case 2</code>: <code>two </code>.</li><li>The switch ends.</li></ol>
+<p><b>Common wrong answer.</b> <code>other</code> alone, from assuming default is always the last thing that runs. Its position in the code decides what follows it.</p>
+</section>
+<section data-id="r03.switch-string">
+<p><b>The idea.</b> Since Java 7, a switch can match a String against String labels; it compares the text.</p>
+<ol><li>size is <code>"M"</code>, which matches <code>case "M"</code>.</li><li>Print 200, then break.</li></ol>
+<p><b>Common wrong answer.</b> "It does not compile: switch needs an int". That was true before Java 7. At the Java 8 level this course uses, Strings are allowed.</p>
+</section>
+<section data-id="r03.ternary">
+<p><b>The idea.</b> <code>c ? a : b</code> is a value: a when c is true, b otherwise.</p>
+<ol><li>x &gt; 0 is false, so y = −1.</li><li><code>x % 2</code> is −3 % 2 = −1, which is not 0, so the second choice is <code>"odd"</code>.</li><li><code>-1 + " " + "odd"</code> = <code>-1 odd</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>-1 even</code>, from thinking −3 % 2 is not "1" so the test fails. The test is <code>== 0</code>; −1 is not 0, so the number is odd.</p>
+</section>
+<section data-id="r03.ternary-type">
+<p><b>The idea.</b> The two choices of <code>? :</code> get one common type, by the same rule as arithmetic.</p>
+<ol><li>The choices are an int (1) and a double (2.0).</li><li>The expression's type is double, so the chosen 1 becomes 1.0.</li></ol>
+<p><b>Common wrong answer.</b> <code>1</code>. The condition is true and 1 is chosen, but it arrives as a double.</p>
+</section>
+<section data-id="r03.short-circuit">
+<p><b>The idea.</b> <code>&amp;&amp;</code> does not look at its right side when the left side is false.</p>
+<ol><li><code>n &gt; 0</code>: 0 &gt; 0 is false.</li><li>false &amp;&amp; anything is false, so <code>n++ &gt; 0</code> is never evaluated.</li><li>b is false and n is still 0.</li></ol>
+<p><b>Common wrong answer.</b> <code>false 1</code>, from assuming both sides always run. With <code>&amp;</code> instead of <code>&amp;&amp;</code> they would, and n would be 1.</p>
+</section>
+<section data-id="r03.xor">
+<p><b>The idea.</b> <code>^</code> on booleans is true when exactly one side is true.</p>
+<ol><li>18 % 2 == 0: true.</li><li>18 % 3 == 0: true.</li><li>true ^ true = false.</li></ol>
+<p><b>Common wrong answer.</b> <code>true</code>, reading <code>^</code> as "or". Both sides true is the one case where or and exclusive or differ.</p>
+</section>
+<section data-id="r03.leap">
+<p><b>The idea.</b> Divisible by 4 and not by 100, or divisible by 400.</p>
+<ol><li>1900: by 4 yes, by 100 yes, so the first part fails; by 400 no. false.</li><li>2000: the first part fails (by 100), but by 400 yes. true.</li><li>2024: by 4 yes, by 100 no. true.</li></ol>
+<p><b>Common wrong answer.</b> <code>true true true</code>, from the "every fourth year" rule alone. Century years are leap years only when divisible by 400.</p>
+</section>
+<section data-id="r03.precedence">
+<p><b>The idea.</b> Arithmetic comes before comparison, and brackets before both.</p>
+<ol><li>(4 + 3) = 7.</li><li>4 * 4 = 16 and 5 * 7 = 35.</li><li>Left: 3 + 16 = 19. Right: 35 − 1 = 34.</li><li>19 &gt; 34 is false.</li></ol>
+<p><b>Common wrong answer.</b> A compile error, from thinking <code>&gt;</code> splits the line oddly. It is one boolean expression, and println prints booleans.</p>
+</section>
+<section data-id="r03.assign-right">
+<p><b>The idea.</b> Assignment operators group right to left, and each one gives the value it stored.</p>
+<ol><li><code>c = 5</code>: c is 5, and the expression is 5.</li><li><code>b += 5</code>: b is 1 + 5 = 6, and the expression is 6.</li><li><code>a = 6</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>1 6 5</code>, as if a took b's old value. Nothing is assigned until the right-hand side is done.</p>
+</section>
+<section data-id="r03.if-assign">
+<p><b>The idea.</b> An if needs a boolean; <code>x = 5</code> is an int.</p>
+<ol><li><code>x = 5</code> assigns 5 and its value is 5, an int.</li><li>Java will not turn an int into a boolean.</li><li>javac stops: <code>incompatible types: int cannot be converted to boolean</code>.</li></ol>
+<p><b>Common wrong answer.</b> "It prints five", which is what C does. Java's type rule catches the typo at compile time.</p>
+</section>
+<section data-id="r03.case-const">
+<p><b>The idea.</b> Case labels are fixed at compile time; a variable's value is not known until the program runs.</p>
+<ol><li><code>y</code> is an ordinary variable, even though it holds 2.</li><li>javac stops: <code>constant expression required</code>.</li><li>Writing <code>final int y = 2;</code> would make it a constant, and then it compiles.</li></ol>
+<p><b>Common wrong answer.</b> "It prints match": x and y are both 2. Equal values do not matter; the label has to be a constant.</p>
+</section>
+<section data-id="r03.double-eq">
+<p><b>The idea.</b> Doubles carry tiny rounding errors, so test whether they are close, not whether they are identical.</p>
+<ol><li><code>0.1 + 0.2 == 0.3</code> is false: the two sides differ in the last bit.</li><li><code>Math.abs(a - b) &lt; 1e-9</code> asks whether they are within a billionth: true.</li></ol>
+<p><b>Common wrong answer.</b> <code>a.equals(b)</code>. <code>double</code> is a primitive type and has no methods, so that does not compile.</p>
+</section>
+<section data-id="r03.random-range">
+<p><b>The idea.</b> Scale [0, 1) up to [0, 6), cut to a whole number, then shift.</p>
+<ol><li><code>Math.random() * 6</code> is from 0.0 up to, not including, 6.0.</li><li><code>(int)</code> cuts that to 0, 1, 2, 3, 4 or 5.</li><li><code>+ 1</code> makes it 1 to 6.</li></ol>
+<p><b>Common wrong answer.</b> 1 to 7, from thinking <code>* 6</code> can reach 6. <code>Math.random()</code> never returns 1.0, so the product never reaches 6.</p>
+</section>
+<section data-id="r03.bmi">
+<p><b>The idea.</b> Compute once, then one multi-way if from the lowest band up.</p>
+<ol><li>BMI = 70 / (1.75 × 1.75) = 70 / 3.0625 ≈ 22.86.</li><li>Not below 18.5; below 25: Normal.</li><li>The later bands need no lower bound: the chain has already ruled out the smaller values.</li></ol>
+<p><b>Common wrong answer.</b> <code>w / h * h</code>, which divides by h and then multiplies by h, giving w back. Brackets: <code>w / (h * h)</code>.</p>
+</section>
+<section data-id="r03.max3">
+<p><b>The idea.</b> Keep a running maximum: start with the first value and let each later one replace it if bigger.</p>
+<ol><li><code>max = a</code>.</li><li>If b is bigger, <code>max = b</code>.</li><li>If c is bigger than the max so far, <code>max = c</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>if (a &gt; b &amp;&amp; a &gt; c) max = a; if (b &gt; a &amp;&amp; b &gt; c) max = b; …</code>. With two equal largest values, such as 4, 4, 4, no condition is true and max is never set: that does not compile, or gives the wrong answer once a default is added.</p>
+</section>
+<section data-id="r03.ticket">
+<p><b>The idea.</b> One chain, the narrow age bands first, and every path assigns price.</p>
+<ol><li>Under 5: 0. Else under 18: 50.</li><li>Else 60 and over: 70.</li><li>Else (18 to 59): 100.</li></ol>
+<p><b>Common wrong answer.</b> Testing <code>age &gt;= 60</code> before <code>age &lt; 18</code> works too, but leaving off the final <code>else</code> does not compile: javac cannot prove price is always set (<code>variable price might not have been initialized</code>).</p>
+</section>

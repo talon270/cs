@@ -1,0 +1,80 @@
+<section data-id="r10.strcmp-sign">
+<p><b>The idea.</b> strcmp's result means: negative if the first string sorts first, 0 if equal, positive if it sorts after. The standard fixes the sign and nothing else.</p>
+<p>'b' (98) comes before 'h' (104), so the result is negative. Whether it is −1 or −6 depends on the library and on whether the compiler worked it out at build time. The deck's "−1" is one possible run, not a rule. Always test <code>&lt; 0</code>, <code>== 0</code> or <code>&gt; 0</code>.</p>
+</section>
+<section data-id="r10.literal-write">
+<p><b>The idea.</b> A string literal is stored in memory the program must not change. <code>char *p = "abc"</code> points at it; writing through p is undefined behaviour.</p>
+<p>On Linux the literal sits in a read-only page, and the write usually crashes with a segmentation fault. <code>char s[] = "abc"</code> makes a changeable copy instead. Writing <code>const char *p</code> makes the compiler refuse the write.</p>
+</section>
+<section data-id="r10.scanf-word">
+<p><b>The idea.</b> <code>%s</code> reads one word: it stops at the first whitespace. The <code>19</code> caps it at 19 characters so the '\0' still fits in 20.</p>
+<p>So name holds <code>"Ada"</code>, and <code> Lovelace</code> waits unread for the next input call. To read the whole line, use fgets. No <code>&amp;</code> is needed: an array name is already an address.</p>
+</section>
+<section data-id="r10.size-strlen">
+<p><b>The idea.</b> sizeof is the array's size, fixed when declared; strlen counts characters up to the '\0'.</p>
+<p>The array is 20 bytes; "hello" is 5 characters. Output: <code>20 5</code>. The other 15 bytes are zeros from the initialiser.</p>
+</section>
+<section data-id="r10.embedded-null">
+<p><b>The idea.</b> <code>"ab\0cd"</code> stores a, b, '\0', c, d, and the automatic '\0' at the end.</p>
+<ol><li>sizeof: 6 bytes.</li><li>strlen stops at the first '\0': 2.</li><li><code>s + 3</code> starts at 'c': prints <code>cd</code>.</li></ol>
+<p>Output: <code>6 2 cd</code>.</p>
+</section>
+<section data-id="r10.ex1">
+<p><b>The idea.</b> <code>s + n</code> is the string starting at index n. strcpy and strcat work from whatever address they are given.</p>
+<ol><li>strlen(s1) = 25. <code>s2 + 8</code> is "brown cow": 9.</li><li><code>strcpy(s1 + 10, s2 + 8)</code> overwrites from index 10 — just after "beautiful " — with "brown cow" and its '\0'.</li><li>strcat appends "s!" at that '\0'.</li></ol>
+<p>Second line: <code>beautiful brown cows!</code>. The deck lists the 25 but leaves the 9 out of its answers.</p>
+</section>
+<section data-id="r10.ex3">
+<p><b>The idea.</b> An octal escape uses up to three octal digits (0–7). After <code>\0</code> comes 9, which is not octal, so the escape is just <code>\0</code>.</p>
+<p>The string is "12345678", a '\0', then "90". strlen stops at the '\0': <code>8</code>.</p>
+</section>
+<section data-id="r10.ex5">
+<p><b>The idea.</b> An array name in a comparison becomes its address. str1 and str2 are two separate arrays at two different addresses.</p>
+<p>So <code>str1 == str2</code> is always false and the program prints <code>Unequal</code>, even though the contents match. gcc warns: <i>comparison between two arrays</i> [-Warray-compare]. Compare contents with <code>strcmp(str1, str2) == 0</code>.</p>
+</section>
+<section data-id="r10.ptr-literal">
+<p><b>The idea.</b> Pointer arithmetic on a string moves the starting point.</p>
+<ol><li><code>p + 2</code>: from 'c' → <code>cd</code>.</li><li><code>p[1]</code>: 'b'.</li><li><code>p + 4</code> points at the '\0', an empty string: length 0.</li></ol>
+</section>
+<section data-id="r10.count-char">
+<p><b>The idea.</b> Walk to the '\0' and count matches.</p>
+<p>M-i-<b>s</b>-<b>s</b>-i-<b>s</b>-<b>s</b>-i-p-p-i: <code>4</code>. The test is case-sensitive: 'S' would not count.</p>
+</section>
+<section data-id="r10.cat-cpy">
+<p><b>The idea.</b> strcat appends at the '\0'; strcpy overwrites from the address given and ends the string there.</p>
+<ol><li>"C" → "Cat" → "Cats".</li><li><code>strcpy(buf + 1, "ow")</code> writes 'o', 'w', '\0' from index 1 → "Cow". The 's' is beyond the new '\0'.</li></ol>
+<p>Output: <code>Cow 3</code>.</p>
+</section>
+<section data-id="r10.fgets-keeps">
+<p><b>The idea.</b> fgets stores the new line it reads, when there is room. The '\n' is part of the string.</p>
+<p>So <code>[%s]</code> prints <code>[hi there</code>, then the new line, then <code>] 9</code>: 8 letters and spaces, plus 1 for the '\n'.</p>
+</section>
+<section data-id="r10.upper-loop">
+<p><b>The idea.</b> Only characters from 'a' to 'z' are changed; digits, spaces and symbols fail the test and are left alone.</p>
+<p>"c99 &amp; C11" → <code>C99 &amp; C11</code>. The C that was already uppercase is not in the range either.</p>
+</section>
+<section data-id="r10.strcmp-case">
+<p><b>The idea.</b> strcmp compares ASCII codes from the first character, and a string that ends first is smaller.</p>
+<ol><li>"apple" vs "Apple": 'a' is 97, 'A' is 65 → positive → 1.</li><li>"app" vs "apple": equal for 3 characters, then '\0' vs 'l' → negative → 1.</li><li>"b" vs "abc": 'b' &gt; 'a' at once → positive → 1.</li></ol>
+<p>Uppercase sorts before lowercase, and length matters only after a common prefix.</p>
+</section>
+<section data-id="r10.my-strlen">
+<p><b>The idea.</b> Count characters until the '\0'. The '\0' itself is not counted.</p>
+<p>An empty string has '\0' at index 0, so the loop never runs and the answer is 0. Tabs and spaces are characters like any other.</p>
+</section>
+<section data-id="r10.my-strcpy">
+<p><b>The idea.</b> Copy one character at a time; the loop condition checks the character just copied, so the '\0' is copied and then the loop stops.</p>
+<p>The test fills the buffer with X first and checks <code>buf[5]</code>: a correct copy writes exactly five bytes ("copy" plus '\0') and leaves the rest alone. The brackets around the assignment, and the <code>!= '\0'</code>, keep gcc from warning about an assignment used as a condition.</p>
+</section>
+<section data-id="r10.palindrome">
+<p><b>The idea.</b> Find the length, then compare s[i] with s[n − 1 − i] for the first half only.</p>
+<p>Return 0 at the first mismatch; reaching the end means 1. For "" and "a", n / 2 is 0, the loop never runs, and both count as palindromes.</p>
+</section>
+<section data-id="r10.shift2">
+<p><b>The idea.</b> Turn the letter into its position 0–25, add 2, wrap with <code>% 26</code>, and turn it back.</p>
+<p>'y': 24 + 2 = 26, 26 % 26 = 0 → 'a'. 'z' → 'b'. Without the <code>% 26</code>, 'y' + 2 would be '{'. Uppercase letters and punctuation fail the test and stay as they are.</p>
+</section>
+<section data-id="r10.strip-newline">
+<p><b>The idea.</b> <code>strcspn(line, "\n")</code> is the index of the first new line, or the string's length if there is none. Writing '\0' at that index removes the new line, or rewrites the existing terminator — harmless either way.</p>
+<p>A version with <code>line[strlen(line) - 1] = '\0'</code> deletes a real character when the line had no new line, and breaks on an empty string. The test checks both cases.</p>
+</section>

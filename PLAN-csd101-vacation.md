@@ -13,6 +13,11 @@ topic words in the 3 midsem papers and the practice set; checked the dates with
 **Approved 2026-12-08.** The `vacation/` folder in Part C was built the same
 day; the study itself starts on day 1.
 
+**Log 2026-12-10: no round's machine plates landed after its study day.** r01
+shipped on its study day, 9 Dec; r02–r05 the same evening, before theirs (10–14
+Dec); r06–r14 on 10 Dec, a week or more before theirs (`PLAN-c-drill-batches.md`,
+*Done* column).
+
 | | |
 |---|---|
 | Dates | Wed 2026-12-09 to Tue 2027-01-05 — 28 days, 24 study days, 4 rest days |

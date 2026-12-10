@@ -1,0 +1,192 @@
+<div class="lesson-map"><b>What you need first:</b> rounds 2 to 4. A method gives a piece of code a name, inputs and an output, so you write it once and call it anywhere. This round also pays round 1's debt: what each word of <code>public static void main(String[] args)</code> means.
+<ol><li>Why methods</li><li>Defining a method</li><li>Calling a method, and the call stack</li><li>void methods</li><li>Every path must return</li><li>Pass by value</li><li>Overloading</li><li>Scope of local variables</li><li>static, and main explained</li><li>Thinking in methods</li></ol></div>
+
+<h3>1. Why methods</h3>
+<p>To print the sums of 1 to 10, 20 to 30 and 35 to 45 you could write the same loop three times with different numbers. Or write it once, with the numbers as inputs:</p>
+<pre class="code"><code>public class Sums {
+    static int sum(int from, int to) {
+        int s = 0;
+        for (int i = from; i <= to; i++)
+            s += i;
+        return s;
+    }
+
+    public static void main(String[] args) {
+        System.out.println("1 to 10: " + sum(1, 10));
+        System.out.println("20 to 30: " + sum(20, 30));
+        System.out.println("35 to 45: " + sum(35, 45));
+    }
+}</code></pre>
+<pre class="out"><code>1 to 10: 55
+20 to 30: 275
+35 to 45: 440</code></pre>
+<p>A fix to the loop is now one fix, not three. That is the first reason for methods: <b>write once, reuse anywhere</b>. The second is <b>information hiding</b>: whoever calls <code>sum</code> needs to know what it does, not how. The third is that a long program split into small named pieces is easier to read and test.</p>
+<details class="check"><summary>What does <code>sum(5, 4)</code> return, and why?</summary><p>0. The loop starts at 5, and 5 &lt;= 4 is false at once, so s stays 0.</p></details>
+
+<h3>2. Defining a method</h3>
+<pre class="code"><code>public static int max(int num1, int num2) {
+    int result;
+    if (num1 > num2)
+        result = num1;
+    else
+        result = num2;
+    return result;
+}</code></pre>
+<table><tr><th>Part</th><th>Here</th><th>Meaning</th></tr>
+<tr><td>modifiers</td><td><code>public static</code></td><td>who may call it; static is section 9</td></tr>
+<tr><td>return type</td><td><code>int</code></td><td>the type of value it hands back, or <code>void</code> for none</td></tr>
+<tr><td>name</td><td><code>max</code></td><td>a verb or verb phrase, lower case first</td></tr>
+<tr><td>parameters</td><td><code>(int num1, int num2)</code></td><td>the inputs: each a type and a name</td></tr>
+<tr><td>body</td><td><code>{ … }</code></td><td>the statements; <code>return</code> hands the value back</td></tr></table>
+<p>The name together with the parameter types, <code>max(int, int)</code>, is the method's <b>signature</b>. The variables in the header are the <b>formal parameters</b>; the values you pass when calling, as in <code>max(i, j)</code>, are the <b>actual parameters</b> or <b>arguments</b>.</p>
+<details class="check"><summary>What is the signature of <code>public static double area(double radius, int sides)</code>?</summary><p><code>area(double, int)</code>. The return type, the modifiers and the parameter names are not part of it.</p></details>
+
+<h3>3. Calling a method, and the call stack</h3>
+<p>A call such as <code>int k = max(i, j);</code> does four things in order:</p>
+<ol><li>Works out each argument: the values of i and j.</li><li>Copies them into the parameters: num1 gets i's value, num2 gets j's.</li><li>Runs the body until a <code>return</code>.</li><li>Replaces the call with the returned value, here stored in k.</li></ol>
+<p>Each call gets its own fresh set of parameters and local variables, kept in a block of memory on the <b>call stack</b>. The block appears when the call starts and is thrown away when it returns. main's block sits at the bottom; a call from main stacks on top of it.</p>
+<p>Arguments are worked out before the call, so in a nested call the inner one runs first:</p>
+<pre class="code"><code>public class Twice {
+    static int twice(int x) {
+        System.out.print("t" + x + " ");
+        return 2 * x;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(twice(twice(3)));
+    }
+}</code></pre>
+<pre class="out"><code>t3 t6 12</code></pre>
+<p>The arguments must match the parameters in number, order and type. <code>nPrintln(15, "CS")</code> for a method declared <code>nPrintln(String message, int n)</code> stops with <code>incompatible types: int cannot be converted to String</code>.</p>
+<details class="check"><summary>A method's result is not stored or printed: <code>sq(4);</code> on its own line. What happens to it?</summary><p>It is thrown away. Calling a method for its value and ignoring the value is legal, and javac does not warn.</p></details>
+
+<h3>4. void methods</h3>
+<p>A method with return type <code>void</code> does something but hands nothing back. It cannot be used as a value: <code>int x = hi();</code> for a void <code>hi</code> stops with <code>void cannot be converted to int</code>. Inside it, a bare <code>return;</code> leaves early:</p>
+<pre class="code"><code>public class Countdown {
+    static void countdown(int n) {
+        if (n < 0) {
+            System.out.println("no");
+            return;
+        }
+        for (int i = n; i > 0; i--)
+            System.out.print(i + " ");
+        System.out.println("go");
+    }
+
+    public static void main(String[] args) {
+        countdown(3);
+        countdown(-1);
+    }
+}</code></pre>
+<pre class="out"><code>3 2 1 go
+no</code></pre>
+<details class="check"><summary>When should a method print, and when should it return a value?</summary><p>Return a value when the caller may want to use it: to print, store, compare or pass on. A method that prints its answer can only ever print it.</p></details>
+
+<h3>5. Every path must return</h3>
+<p>A method with a return type must reach a <code>return</code> on every possible path. javac checks this by looking at the code's shape, not at what the conditions mean:</p>
+<pre class="code"><code>public class Sign {
+    static int sign(int n) {
+        if (n > 0) return 1;
+        else if (n == 0) return 0;
+        else if (n < 0) return -1;
+    }
+}</code></pre>
+<pre class="out"><code>Sign.java:6: error: missing return statement</code></pre>
+<p>You know every int is positive, zero or negative; javac only sees three ifs that might all be false. Make the last branch a plain <code>else</code>, or end with a return:</p>
+<pre class="code"><code>public class Sign2 {
+    static String sign(int n) {
+        if (n > 0)
+            return "+";
+        if (n < 0)
+            return "-";
+        return "0";
+    }
+
+    public static void main(String[] args) {
+        System.out.println(sign(-3) + sign(0) + sign(8));
+    }
+}</code></pre>
+<pre class="out"><code>-0+</code></pre>
+<details class="check"><summary>Does <code>static int f(boolean b) { if (b) return 1; else return 2; }</code> compile?</summary><p>Yes. An if with an else covers both paths, and both return.</p></details>
+
+<h3>6. Pass by value</h3>
+<p>Java passes the <b>value</b> of each argument: the parameter is a copy. Changing the copy cannot change the caller's variable:</p>
+<pre class="code"><code>public class Swap {
+    static void swap(int a, int b) {
+        int t = a;
+        a = b;
+        b = t;
+        System.out.print(a + " " + b + " | ");
+    }
+
+    public static void main(String[] args) {
+        int a = 1, b = 2;
+        swap(a, b);
+        System.out.println(a + " " + b);
+    }
+}</code></pre>
+<pre class="out"><code>2 1 | 1 2</code></pre>
+<p>The copies inside swap were swapped; main's a and b were not. Having the same names does not connect them. To get a value out of a method, <b>return</b> it.</p>
+<p class="tip"><b>Coming from C.</b> Same rule as C (c-drill round 7), but C then fixes swap with pointers (c-drill round 8). Java has no pointer to an int, so a method cannot change a caller's int, ever. With arrays and objects the copy is a reference to the same object, which the method can change: round 7.</p>
+<details class="check"><summary><code>static void zero(int n) { n = 0; }</code> is called as <code>zero(score);</code>. What is score afterwards?</summary><p>Unchanged. n was a copy of score's value. Write <code>score = 0;</code> in the caller, or have a method return the new value.</p></details>
+
+<h3>7. Overloading</h3>
+<p>Several methods in a class may share a name if their parameter lists differ. This is <b>overloading</b>. javac picks the version whose parameters fit the arguments best:</p>
+<pre class="code"><code>public class Overload {
+    static void f(int x, int y) { System.out.println("int"); }
+    static void f(double x, double y) { System.out.println("double"); }
+
+    public static void main(String[] args) {
+        f(3, 4.5);
+        f(3, 4);
+        f('a', 'b');
+    }
+}</code></pre>
+<pre class="out"><code>double
+int
+int</code></pre>
+<ul><li><code>f(3, 4.5)</code>: 4.5 cannot go into an int, so only the double version fits.</li><li><code>f(3, 4)</code>: both fit (ints widen to double), and javac picks the <b>most specific</b>: the one needing no conversion.</li><li><code>f('a', 'b')</code>: a char widens to int more closely than to double.</li></ul>
+<p>Two rules about what counts:</p>
+<ul><li>The return type does not count. <code>static int f(int a)</code> and <code>static double f(int b)</code> have the same signature, <code>f(int)</code>, and javac stops with <code>method f(int) is already defined</code>.</li><li>If two versions fit equally well and neither is more specific, the call is <b>ambiguous</b>, a compile error. With <code>max(int, double)</code> and <code>max(double, int)</code>, the call <code>max(1, 2)</code> fits both after one conversion each: <code>reference to max is ambiguous</code>.</li></ul>
+<details class="check"><summary>With only <code>f(long)</code> and <code>f(double)</code> declared, which does <code>f(5)</code> call?</summary><p><code>f(long)</code>. An int widens to both, and long is the more specific (a long converts to a double, not the other way).</p></details>
+
+<h3>8. Scope of local variables</h3>
+<p>A <b>local variable</b> is one declared inside a method. Its <b>scope</b>, the part of the code that can use it, runs from its declaration to the end of the block it is declared in. A for loop's header variable belongs to the loop (round 4).</p>
+<p>Two blocks one after the other may each declare a variable of the same name: their scopes do not overlap. A block <b>inside</b> another may not reuse a name that is still in scope:</p>
+<pre class="code"><code>public class Shadow {
+    public static void main(String[] args) {
+        int x = 1;
+        {
+            int x = 2;
+        }
+    }
+}</code></pre>
+<pre class="out"><code>Shadow.java:5: error: variable x is already defined in method main(String[])</code></pre>
+<p class="tip"><b>Coming from C.</b> C allows the inner <code>int x</code>, which then hides the outer one until the block ends (c-drill round 7). Java forbids it inside a method, so one name means one variable throughout.</p>
+<details class="check"><summary>Two for loops one after the other both declare <code>int i</code>. Legal?</summary><p>Yes. The first i's scope ends with the first loop, so the second loop's i is a new variable.</p></details>
+
+<h3>9. static, and main explained</h3>
+<p>Every method so far is <code>static</code>: it belongs to the class and is called without any object. A method without <code>static</code> is an <b>instance method</b> and must be called on an object, as <code>s.length()</code> is called on a String (round 5). A static method like main has no object, so it cannot call an instance method of its own class directly:</p>
+<pre class="code"><code>public class Static {
+    int twice(int x) {
+        return 2 * x;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(twice(3));
+    }
+}</code></pre>
+<pre class="out"><code>Static.java:7: error: non-static method twice(int) cannot be referenced from a static context</code></pre>
+<p>Until round 9, mark every method you write <code>static</code>. Now the header round 1 asked you to take on trust:</p>
+<table><tr><th>Word</th><th>Meaning</th></tr>
+<tr><td><code>public</code></td><td>callable from outside the class: the JVM must be able to call it</td></tr>
+<tr><td><code>static</code></td><td>called on the class, with no object, because none exists yet when the program starts</td></tr>
+<tr><td><code>void</code></td><td>returns nothing</td></tr>
+<tr><td><code>main</code></td><td>the name the JVM looks for</td></tr>
+<tr><td><code>String[] args</code></td><td>one parameter: an array of strings, the words typed after the class name in <code>java Main one two</code> (arrays are round 7)</td></tr></table>
+<details class="check"><summary>Why must main be static?</summary><p>When the program starts there are no objects, only classes. A static method can be called on the class alone.</p></details>
+
+<h3>10. Thinking in methods</h3>
+<p>Treat each method as a <b>black box</b>: its header says what goes in and what comes out, and the caller relies on nothing else. That lets you build a program top-down, by <b>stepwise refinement</b>: write main as a few calls to methods that do not exist yet (<code>readInput</code>, <code>computeResult</code>, <code>printReport</code>), then write each of them, splitting further where one is still too big.</p>
+<p>Good methods do one job, have a name that says it, and take everything they need as parameters instead of reading it from elsewhere.</p>
+<details class="check"><summary>A method called <code>check</code> reads input, validates it, and prints a report. What is wrong with it?</summary><p>It does three jobs, and its name says none of them. Split it into a reading method, a validating method that returns a result, and a printing method.</p></details>

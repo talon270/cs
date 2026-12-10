@@ -1,0 +1,1039 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>__LANG__ Drill</title>
+<style>
+/* ==========================================================================
+   __BANNER__ · PAGE
+   · tokens     cream neobrutalist, "Butter and cobalt" from md/designs.md
+   · layout     sticky nav left, one white slab right; stacks under 860px
+   · lessons    IN / OUT cells, check-yourself questions, warning boxes
+   · session    question, answer, feedback; shared by round quizzes and review
+   Cream only, by choice: designs.md records that the dark version of this
+   look was seen and turned down. Fonts: ten WOFF subsets embedded below as
+   data: URIs (build/gen_fonts.py), so the page looks the same on any machine
+   and never asks the network.
+   ========================================================================== */
+__FONTS__
+:root {
+__PALETTE__
+  /* Every family is embedded. Each stack names the other two embedded families
+     next, so a character one face lacks (Inter has no floor brackets, and no
+     triangle for a <details> marker) is drawn by another embedded face, never
+     by the machine's. The build refuses a character no subset draws. */
+  --display: "Noto Sans", "Inter", "JetBrains Mono", sans-serif;
+  --body: "Inter", "JetBrains Mono", "Noto Sans", sans-serif;
+  --mono: "JetBrains Mono", "Inter", monospace;
+  color-scheme: light; --bw: 3px; --sh: 5px 5px 0 var(--shadow); --sh-sm: 3px 3px 0 var(--shadow);
+  --spring: linear(0, .21 6%, .62 15%, .9 25%, 1.03 35%, 1.05 43%, 1.02 55%, 1 70%, 1);
+}
+* { box-sizing: border-box }
+html { background: var(--bg) }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 64px }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 28px }
+/* memory.md: a page uses at least 65% of a 16:9 screen. 86vw at 1920 is 1651 px; the views fill it with
+   columns (each view's @container main rule), never with longer lines. */
+@media (min-width: 1200px) { .wrap { width: 86vw; max-width: 1760px } }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; padding-bottom: 18px; border-bottom: var(--bw) solid var(--line) }
+.eyebrow { font: 700 12px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted) }
+h1, h2, .score, dialog h3 { font-synthesis: none }
+h1 { font: 900 clamp(34px, 6vw, 58px)/1 var(--display); margin: 10px 0 0; letter-spacing: -.01em; text-transform: uppercase; text-wrap: balance }
+h1 span { background: var(--accent); color: var(--accent-ink); padding: 0 .14em; border: var(--bw) solid var(--line); box-shadow: var(--sh-sm); display: inline-block; transform: rotate(-1.5deg); margin-right: .1em }
+.meta { color: var(--ink); font: 600 13px/1 var(--mono); display: flex; flex-wrap: wrap; gap: 8px }
+.meta > span { border: 2px solid var(--line); background: var(--surface); padding: 7px 10px }
+.meta b { font-weight: 800 }
+
+#notice:empty { display: none }
+#notice { display: grid; gap: 10px }
+.banner { margin: 0 }
+.banner .row { margin-top: 10px }
+
+.cols { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 28px; align-items: start }
+/* On a phone the day's work comes first; the round list follows it. */
+@media (max-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr) } nav { position: static !important; order: 2 } }
+nav { position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); display: grid; gap: 20px }
+.navgroup { display: grid; gap: 6px }
+.navgroup h4 { font: 800 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px 2px }
+.navlist { display: grid; gap: 6px }
+/* all: unset resets box-sizing to content-box; with width: 100% that overflowed 8px at 390px */
+.navbtn { all: unset; box-sizing: border-box; cursor: pointer; display: grid; width: 100%; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 8px;
+  padding: 8px 10px; font-size: 14.5px; font-weight: 500; border: 2px solid transparent; transition: transform .35s var(--spring), box-shadow .35s var(--spring), background-color .1s }
+.navbtn:hover { border-color: var(--line); background: var(--surface) }
+.navbtn[aria-current="page"] { background: var(--surface); border-color: var(--line); box-shadow: var(--sh-sm); font-weight: 700; transform: translate(-2px, -2px) }
+.navbtn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+.navbtn .n { font: 800 12px/1 var(--mono); color: var(--muted) }
+.chip { font: 700 11px/1 var(--mono); padding: 4px 7px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; text-transform: uppercase; letter-spacing: .03em }
+.chip:empty { display: none }
+.chip.learned { background: var(--surface-2) }
+.chip.ok { background: var(--ink); color: var(--bg) }
+.chip.low { background: var(--accent); color: var(--accent-ink) }
+@media (max-width: 860px) { .navlist { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)) } }
+.foot { color: var(--muted); font-size: 13px; display: grid; gap: 6px }
+.foot .links { display: flex; flex-wrap: wrap; gap: 6px 14px }
+.foot button { all: unset; cursor: pointer; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; color: var(--ink); font-weight: 600 }
+.foot button:focus-visible { outline: 3px solid var(--accent) }
+
+main:focus { outline: none }
+main { container: main / inline-size; min-width: 0; background: var(--surface); border: var(--bw) solid var(--line); box-shadow: 8px 8px 0 var(--shadow); padding: clamp(18px, 3.5vw, 36px) }
+main h2 { font: 900 clamp(24px, 3.6vw, 34px)/1.1 var(--display); margin: 8px 0 8px; text-transform: uppercase; text-wrap: balance }
+main h3 { font: 800 19px/1.3 var(--body); margin: 32px 0 10px; text-wrap: balance; display: inline-block; border-bottom: 4px solid var(--accent); padding-bottom: 2px }
+.src { color: var(--muted); font-size: 13.5px }
+.notes, .prose { max-width: 72ch }
+.notes ul, .prose ul, .prose ol, .notes ol { padding-left: 1.2em; margin: 8px 0 }
+.notes li, .prose li { margin: 4px 0 }
+.notes li::marker, .prose li::marker { color: var(--accent); font-weight: 800 }
+code { font: 500 .88em/1.5 var(--mono); background: var(--surface-2); padding: .05em .35em; border: 1.5px solid var(--line); overflow-wrap: anywhere }
+/* Code wraps instead of scrolling: ui.md lets only the page scroll. A wrapped line hangs 2ch in, so it
+   never reads as a new line, which matters most in an OUT box, where the spacing is the answer.
+   break-spaces, not pre-wrap: a run of spaces wraps too, where pre-wrap lets it hang past the edge. */
+pre { margin: 12px 0; position: relative; padding: 12px 14px 12px 54px; font: 400 13.5px/1.6 var(--mono); max-width: 100%; border: var(--bw) solid var(--line);
+  white-space: break-spaces; overflow-wrap: anywhere; text-indent: 2ch hanging each-line }
+pre code { background: none; padding: 0; border: 0; font-size: inherit; overflow-wrap: inherit; white-space: inherit }
+pre::before { position: absolute; left: 0; top: 0; bottom: 0; width: 40px; padding-top: 12px; text-align: center; font: 800 11px/1.6 var(--mono); border-right: 2px solid var(--line) }
+pre.code { background: var(--surface-2); box-shadow: var(--sh-sm) }
+pre.code::before { content: "IN"; background: var(--surface); color: var(--ink) }
+pre.out { background: var(--term); color: var(--term-ink); margin-top: -4px; box-shadow: var(--sh-sm) }
+pre.out::before { content: "OUT"; background: var(--accent); color: var(--accent-ink); border-color: var(--line) }
+pre.msg { margin-top: 12px }
+pre.msg::before { content: "MSG" }
+table { border-collapse: collapse; margin: 12px 0; font-size: 14.5px; max-width: 100%; border: var(--bw) solid var(--line) }
+th, td { text-align: left; padding: 8px 14px; border-bottom: 2px solid var(--line); vertical-align: top }
+th { font: 800 12px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .05em; background: var(--ink); color: var(--bg) }
+tr:last-child td { border-bottom: 0 }
+.tip { background: var(--surface-2); border: var(--bw) solid var(--line); box-shadow: var(--sh-sm); padding: 12px 16px; font-size: 15px }
+.warn { background: var(--accent-soft); border: var(--bw) solid var(--line); border-left-width: 10px; border-left-color: var(--accent); padding: 12px 16px; font-size: 15px; margin: 16px 0; box-shadow: var(--sh-sm) }
+.warn b:first-child { color: var(--ink); text-transform: uppercase; font-family: var(--mono); letter-spacing: .03em }
+
+.tabs { display: flex; gap: 8px; margin: 20px 0 6px; border-bottom: var(--bw) solid var(--line) }
+.tab { all: unset; cursor: pointer; padding: 9px 16px; font: 800 14px/1.2 var(--body); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border: var(--bw) solid transparent; border-bottom: 0; margin-bottom: -3px }
+.tab[aria-selected="true"] { color: var(--accent-ink); background: var(--accent); border-color: var(--line) }
+.tab:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.btn { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border: var(--bw) solid var(--line);
+  font: 800 14.5px/1.2 var(--body); text-transform: uppercase; letter-spacing: .03em; background: var(--accent); color: var(--accent-ink); box-shadow: var(--sh);
+  transition: transform .35s var(--spring), box-shadow .35s var(--spring) }
+.btn:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--shadow) }
+.btn:active { transform: translate(5px, 5px); box-shadow: 0 0 0 var(--shadow); transition-duration: .06s }
+.btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px }
+.btn.ghost { background: var(--surface); color: var(--ink) }
+.btn.good { background: var(--ink); color: var(--bg) }
+.btn.bad { background: var(--accent); color: var(--accent-ink) }
+.btn.small { padding: 4px 10px; font-size: 13px; box-shadow: var(--sh-sm) }
+.btn[disabled] { opacity: .45; pointer-events: none; box-shadow: none }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 18px }
+kbd { font: 700 11px/1 var(--mono); border: 2px solid currentColor; padding: 2px 5px; margin-left: 2px }
+
+.qhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 20px; font: 700 13px/1 var(--mono); color: var(--ink); font-variant-numeric: tabular-nums; text-transform: uppercase }
+.bar { height: 14px; background: var(--surface); border: var(--bw) solid var(--line); margin-top: 10px }
+.bar i { display: block; height: 100%; background: var(--accent); border-right: var(--bw) solid var(--line); transition: width .5s var(--spring) }
+.bar i[style*="width:0"] { border-right: 0 }
+.kind { display: inline-block; font: 800 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; background: var(--ink); color: var(--bg); padding: 6px 8px; margin: 24px 8px 10px 0 }
+.kind.practice { background: var(--surface); color: var(--ink); border: 2px solid var(--line); padding: 4px 6px }
+.qtext { font-size: 18px; font-weight: 600; max-width: 68ch }
+.opts { display: grid; gap: 10px; margin-top: 16px; max-width: 680px }
+.opt { all: unset; cursor: pointer; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; padding: 11px 14px; border: var(--bw) solid var(--line); background: var(--surface); box-shadow: var(--sh-sm); font-size: 15.5px; font-weight: 500;
+  transition: transform .35s var(--spring), box-shadow .35s var(--spring), background-color .1s }
+.opt .k { font: 800 12px/1.9 var(--mono); color: var(--muted) }
+.opt:hover { background: var(--surface-2); transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--shadow) }
+.opt:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+.opt.right { background: var(--ink); color: var(--bg) }
+.opt.right .k, .opt.wrong .k { color: inherit }
+.opt.right .k::after { content: " ✓" }
+.opt.wrong { background: var(--accent); color: var(--accent-ink) }
+.opt.wrong .k::after { content: " ✗" }
+.opt.right code, .opt.wrong code { background: transparent; color: inherit; border-color: currentColor }
+.opt[disabled] { pointer-events: none }
+.opt pre { margin: 0; padding: 6px 10px; border-width: 2px; background: var(--surface-2); color: var(--ink) }
+.opt pre::before { content: none }
+textarea, input[type="text"] { width: 100%; max-width: 680px; display: block; margin-top: 16px; padding: 10px 12px; border: var(--bw) solid var(--line); border-radius: 0;
+  background: var(--surface-2); color: var(--ink); font: 400 14px/1.55 var(--mono); resize: vertical; box-shadow: inset 3px 3px 0 rgba(0, 0, 0, .08) }
+textarea { overflow: hidden; resize: none }  /* it grows as you type instead (the input listener) */
+textarea:focus, input:focus { outline: 3px solid var(--accent); outline-offset: 2px }
+.fb { margin-top: 18px; padding: 14px 16px; max-width: 72ch; border: var(--bw) solid var(--line); box-shadow: var(--sh);
+  transition: opacity .3s ease-out, transform .5s var(--spring) }
+.fb.enter { opacity: 0; transform: translate(-6px, 10px) }
+.fb.good { background: var(--surface) } .fb.bad { background: var(--accent-soft) } .fb.neutral { background: var(--surface-2) }
+.fb strong { display: block; margin-bottom: 6px; font: 800 14px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .04em }
+.fb.good strong::before { content: "✓ " }
+.fb.bad strong::before { content: "✗ " }
+.fb pre { margin: 10px 0 4px }
+.proof { margin-top: 10px; font: 600 12.5px/1.5 var(--mono); color: var(--muted) }
+.score { font: 900 clamp(52px, 9vw, 80px)/1 var(--display); font-variant-numeric: tabular-nums; margin: 20px 0 6px }
+.score small { font-size: .38em; color: var(--muted) }
+.missed { display: grid; gap: 8px; margin-top: 14px; padding: 0; list-style: none; max-width: 68ch }
+.missed li { padding: 8px 12px; background: var(--accent-soft); border: 2px solid var(--line); border-left: 8px solid var(--accent); font-size: 14.5px }
+.missed li .btn { margin-left: 8px }
+
+.big { font: 900 clamp(44px, 7vw, 68px)/1 var(--display); font-synthesis: none; font-variant-numeric: tabular-nums; margin: 14px 0 4px }
+.big small { font-size: .36em; color: var(--muted); text-transform: uppercase }
+.forecast { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); max-width: 640px; border: var(--bw) solid var(--line); box-shadow: var(--sh-sm); margin: 10px 0 }
+.forecast div { padding: 8px 6px; text-align: center; border-right: 2px solid var(--line); font: 600 12px/1.3 var(--mono); text-transform: uppercase }
+.forecast div:last-child { border-right: 0 }
+.forecast b { display: block; font: 800 20px/1.2 var(--mono); font-variant-numeric: tabular-nums }
+.forecast div.now { background: var(--ink); color: var(--bg) }
+.stats td:nth-child(2) { font: 700 14px/1.5 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap }
+details.how { margin-top: 28px; border: 2px solid var(--line); max-width: 72ch }
+details.how summary { cursor: pointer; padding: 10px 14px; font-weight: 700 }
+details.how > div { padding: 0 16px 12px }
+
+dialog { border: var(--bw) solid var(--line); box-shadow: 8px 8px 0 var(--shadow); padding: 24px; background: var(--dialog); color: var(--ink); max-width: min(460px, calc(100vw - 32px)) }
+dialog::backdrop { background: var(--scrim) }
+dialog h3 { margin: 0 0 8px; font: 900 22px/1.2 var(--display); text-transform: uppercase }
+
+code, pre, textarea, input { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0 }  /* show == and != as typed */
+.notes p { margin: 10px 0 }
+.notes h4 { font: 800 16px/1.3 var(--body); margin: 22px 0 6px }
+/* An idea's three parts, machine first (PLAN-c-drill-machines.md, decision 2): labelled like the
+   page's eyebrows, so a lesson's own subheadings (h5) stay the larger type. */
+.notes h4.part { font: 700 12px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 22px 0 4px }
+.notes section.idea h4.part:first-of-type { margin-top: 4px }
+.notes h5 { font: 800 16px/1.3 var(--body); margin: 18px 0 6px }
+.notes h3 { margin-top: 40px }
+.lesson-map { background: var(--surface-2); border: var(--bw) solid var(--line); box-shadow: var(--sh-sm); padding: 14px 18px; margin: 16px 0 8px; font-size: 15px }
+.lesson-map ol { margin: 8px 0 0; padding-left: 1.4em; columns: 2 260px; column-gap: 28px }
+.lesson-map li { margin: 3px 0; break-inside: avoid }
+/* ---- view columns (PLAN-c-drill-machines.md B4) ------------------------------
+   Under 1000 px of main, one column in reading order, a plate before its text.
+   From 1000 px, every view fills the slab without long lines: an idea with a
+   plate puts its text (68ch at most) beside the machine; any other idea flows
+   its own blocks into two columns in written order; a question sits beside its
+   answer; Today's queue sits beside the forecast and the stubborn cards. */
+section.idea.plated { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "h" "p" "t" }
+section.idea.plated > h3 { grid-area: h; justify-self: start }
+section.idea > .t { grid-area: t; min-width: 0 }
+section.idea > .p { grid-area: p; min-width: 0 }
+.today { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "queue" "fore" "stats" "stub" "how" }
+.today > .t-queue { grid-area: queue } .today > .t-fore { grid-area: fore } .today > .t-stats { grid-area: stats }
+.today > .t-stub { grid-area: stub } .today > .t-how { grid-area: how }
+/* A lesson table reflows into one block per row, each cell beside its column's name, when the slab is
+   too narrow for it (ui.md: a table may reflow, never scroll). 560 px: the widest table, r06's marks[],
+   needs 541 px at its narrowest. The build copies each column's name into data-th. */
+@container main (max-width: 559px) {
+  .notes table, .notes tbody, .notes tr, .notes td { display: block }
+  .notes table { border: 0 }
+  .notes tr:first-child { display: none }
+  .notes tr { border: var(--bw) solid var(--line); margin-bottom: 10px }
+  .notes td { display: grid; grid-template-columns: minmax(5.5em, 35%) minmax(0, 1fr); gap: 10px; padding: 7px 12px; overflow-wrap: anywhere }
+  .notes td::before { content: attr(data-th); font: 800 11.5px/1.6 var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--muted) }
+  .notes tr td:last-child { border-bottom: 0 }
+}
+@container main (min-width: 1000px) {
+  .notes { max-width: none }
+  section.idea.plated { grid-template-columns: minmax(0, 68ch) minmax(0, 1fr); grid-template-areas: "h h" "t p"; column-gap: 40px; align-items: start }
+  section.idea:not(.plated) { columns: 2; column-gap: 40px }
+  section.idea:not(.plated) > h3 { column-span: all; display: block; width: fit-content }
+  section.idea pre, section.idea table, section.idea .warn, section.idea .tip, section.idea details, section.idea li { break-inside: avoid }
+  section.idea pre.code { break-after: avoid }
+  .qa { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; align-items: start }
+  .qa .qtext, .qa .opts { max-width: none }
+  .today { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "queue fore" "stats stub" "how stub"; column-gap: 40px; align-items: start }
+  .today .prose { max-width: none }
+}
+details.check { border: 2px solid var(--line); background: var(--surface); margin: 10px 0; max-width: 72ch }
+details.check summary { cursor: pointer; padding: 10px 14px; font-weight: 600; list-style: none }
+details.check summary::-webkit-details-marker { display: none }
+details.check summary::before { content: "?"; display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 10px; background: var(--ink); color: var(--bg); font: 800 12px/1 var(--mono) }
+details.check[open] summary::before { content: "✓"; background: var(--accent); color: var(--accent-ink) }
+details.check summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+details.check > :not(summary) { margin: 0; padding: 0 14px 12px 46px }
+.ex { margin-top: 4px }
+.ex p { margin: 8px 0 }
+.ex ol, .ex ul { margin: 6px 0; padding-left: 1.3em }
+.ex li { margin: 3px 0 }
+.ex li::marker { color: var(--accent); font-weight: 800 }
+.ex table { font-size: 13.5px; margin: 8px 0 }
+.ex th, .ex td { padding: 5px 10px }
+.ex pre { margin: 8px 0 }
+
+/* ---- machine plates (PLAN-c-drill-machines.md) ----------------------------
+   Original top-down shapes on a 24-unit tile grid. One colour, one job: red =
+   a signal is on, warm yellow = a lamp is lit, cobalt (the accent) = what the
+   last step changed. Every on/off state also changes shape, so no state rests
+   on colour alone: dust goes from dotted to solid, a lit lamp grows rays. */
+:root { --rs-on: #d42a1f; --rs-off: #6b2b22; --lamp-on: #ffc933; --lamp-pane: #fff1b0; --lamp-off: #3d3631; --lamp-pane-off: #2a2420;
+  --ray: #c98500; --stone: #cfc8b8; --wood: #e6d3a6; --field: #edf0df; --lid: #c49a5a; --tile: rgba(17, 17, 17, .07);
+  --belt: #2f2f2f; --chevron: #f2b705;
+  /* Colour changes: 215 ms on a damped spring, no overshoot. Moves use --spring. */
+  --quick: 215ms linear(0, .039, .129, .239, .352, .459, .555, .639, .709, .768, .816, .855, .886, .911, .931, .946, .958, .968, .975, .981, .985, .989, .992, .994, 1) }
+.plate { margin: 16px 0; background: var(--surface); border: var(--bw) solid var(--line); box-shadow: var(--sh); min-width: 0 }
+.plate > figcaption { padding: 10px 14px; border-bottom: 2px solid var(--line); font-size: 15px; text-wrap: pretty }
+.plate > figcaption b { font-weight: 800 }
+.plate svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none }
+.plate .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border-top: 2px solid var(--line); background: var(--surface-2) }
+.plate .ctl .btn.small { min-height: 44px; min-width: 44px; padding: 6px 14px; justify-content: center }
+.plate .ctl .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg) }
+/* A pick button holds code ("n = 1"): C is case-sensitive, so it keeps its case and the code face. */
+.plate .ctl .btn[data-act="pick"] { text-transform: none; font-family: var(--mono); font-size: 15px }
+.plate .pos { font: 700 13px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); margin-left: auto }
+.plate .readout { display: grid; gap: 8px; padding: 12px 14px; border-top: 2px solid var(--line); font-size: 15px; font-variant-numeric: tabular-nums }
+.plate .readout p { margin: 0 }
+.plate .readout .sum { font: 800 20px/1.3 var(--mono) }
+.plate .readout pre { margin: 0 }
+.plate .readout pre.out code:empty::after { content: "(nothing printed yet)"; opacity: .7 }
+.plate .legend { font-size: 13.5px; color: var(--muted) }
+.plate .breaks { margin: 0; padding: 10px 14px; border-top: 2px dashed var(--line); font-size: 14px; color: var(--muted) }
+.plate .breaks b { color: var(--ink) }
+pre.trace .ln { display: block; margin: 0 -14px; padding: 0 14px; border-left: 4px solid transparent; transition: background-color var(--quick), border-color var(--quick) }
+pre.trace .ln.now { background: var(--accent-soft); border-left-color: var(--accent); font-weight: 700 }
+.plate .floor { fill: var(--surface) }
+.plate .tile { stroke: var(--tile); stroke-width: 1 }
+/* 15 units is the smallest plate text: a 17-tile drawing is 408 units wide and gets 280 px at 360 px, so
+   15 units render at 10.3 px, over the 10 px floor. Sizes below differ by weight and ink, not by size. */
+.plate text { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; font-family: var(--mono); font-size: 15px; font-weight: 700; fill: var(--ink); text-anchor: middle }
+.plate text.start { text-anchor: start }
+.plate text.end { text-anchor: end }
+.plate text.bit { font-size: 18px; font-weight: 800 }
+.plate .dust polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; transition: stroke var(--quick), opacity var(--quick), stroke-dasharray var(--quick), stroke-width var(--quick) }
+.plate .dust .halo { stroke: var(--rs-on); stroke-width: 13; opacity: 0 }
+.plate .dust .core { stroke: var(--rs-off); stroke-width: 4; stroke-dasharray: 1.5 6 }
+.plate .dust.on .halo { opacity: .2 }
+.plate .dust.on .core { stroke: var(--rs-on); stroke-width: 5.5; stroke-dasharray: 7.5 0 }
+.plate .lamp .glass { fill: var(--lamp-off); stroke: var(--ink); stroke-width: 2.5 }
+.plate .lamp .pane { fill: var(--lamp-pane-off) }
+.plate .lamp .rays line { stroke: var(--ray); stroke-width: 3; stroke-linecap: round }
+.plate .lamp .rays { opacity: 0 }
+.plate .lamp.on .glass { fill: var(--lamp-on) }
+.plate .lamp.on .pane { fill: var(--lamp-pane) }
+.plate .lamp.on .rays { opacity: 1 }
+.plate .lamp .glass, .plate .lamp .pane, .plate .lamp .rays { transition: fill var(--quick), opacity var(--quick) }
+.plate .lever { cursor: pointer; outline: none }
+.plate .lever .hit { fill: transparent }
+.plate .lever .base, .plate .lever-icon .base { fill: var(--stone); stroke: var(--ink); stroke-width: 2 }
+.plate .lever .handle { transform: rotate(-32deg); transition: transform .35s var(--spring) }
+.plate .lever.on .handle { transform: rotate(32deg) }
+.plate .lever .handle line, .plate .lever-icon .handle line { stroke: var(--ink); stroke-width: 4; stroke-linecap: round }
+.plate .lever-icon .handle { transform: rotate(-32deg) }
+.plate .lever-icon .knob { fill: var(--rs-off); stroke: var(--ink); stroke-width: 2 }
+.plate .lever-icon { transition: opacity var(--quick) }
+.plate .lever-icon.ghost { opacity: .2 }
+.plate .lever .knob { fill: var(--rs-off); stroke: var(--ink); stroke-width: 2; transition: fill var(--quick) }
+.plate .lever.on .knob { fill: var(--rs-on) }
+.plate .lever .focus { fill: none; stroke: var(--accent); stroke-width: 3; opacity: 0 }
+.plate .lever:focus-visible .focus { opacity: 1 }
+.plate .box { fill: var(--surface-2); stroke: var(--ink); stroke-width: 2.5 }
+.plate text.boxname { font-weight: 800 }
+.plate text.entry { fill: var(--muted); font-weight: 600 }
+.plate text.word { fill: var(--muted); font-weight: 500; transition: fill var(--quick) }
+.plate text.word.said { fill: var(--ink); font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px }
+.plate .block rect { fill: var(--stone); stroke: var(--ink); stroke-width: 2 }
+.plate .block line { stroke: var(--ink); stroke-width: 1.5 }
+.plate text.brk { font-weight: 800 }
+.plate .chest { transition: opacity var(--quick) }
+.plate .chest .body { fill: var(--wood); stroke: var(--ink); stroke-width: 2.5; transition: stroke var(--quick), stroke-width var(--quick) }
+.plate .chest .lid { fill: var(--lid); stroke: var(--ink); stroke-width: 2 }
+.plate .chest .latch { fill: var(--ink) }
+.plate .chest .win, .plate .chest .paper { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5 }
+.plate .chest text.val { font-size: 18px; font-weight: 800 }
+.plate .chest text.val.small { font-size: 15px; font-weight: 600; fill: var(--muted) }
+.plate .chest text.val.addr { font-size: 16px }
+.plate .chest.ghost { opacity: .28 }
+.plate .chest.ghost .body { stroke-dasharray: 4 4 }
+.plate .chest.gone { opacity: 0 }   /* a place in the field where no chest is built yet */
+.plate .chest.new .body { stroke: var(--accent); stroke-width: 5 }
+/* A structure: compartments in one chest; a slot no member holds is padding, drawn empty. */
+.plate .chest .gap { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 3 3 }
+.plate .comp { transition: opacity var(--quick) }
+.plate .comp .win { transition: stroke var(--quick), stroke-width var(--quick) }
+.plate .comp.new .win { stroke: var(--accent); stroke-width: 4 }
+.plate .comp.ghost { opacity: .28 }
+.plate .chest.plan .body, .plate .chest.plan .lid { fill: none; stroke-dasharray: 6 4 }   /* a blueprint: no chest built yet */
+.plate .chest.plan .latch { fill: none; stroke: var(--ink); stroke-width: 1.5 }
+.plate .rail .tie { stroke: var(--muted); stroke-width: 3 }
+.plate .rail .bar { stroke: var(--ink); stroke-width: 2.5 }
+.plate .stop line { stroke: var(--ink); stroke-width: 3 }
+.plate .stop rect { fill: var(--ink) }
+.plate .stop text { fill: var(--bg) }
+.plate .train { transition: transform .7s var(--spring), opacity var(--quick) }
+.plate .train rect { fill: var(--accent); stroke: var(--ink); stroke-width: 2.5 }
+.plate .train text { fill: var(--accent-ink); font-weight: 800 }
+.plate .train.ghost { opacity: 0 }
+.plate .route { fill: none; stroke: var(--accent); stroke-width: 3; stroke-dasharray: 6 6; opacity: 0; transition: opacity var(--quick) }
+.plate .route.on { opacity: 1 }
+.plate .ins { transition: transform .7s var(--spring), opacity var(--quick) }
+.plate .ins .base { fill: var(--stone); stroke: var(--ink); stroke-width: 2.5; transition: stroke var(--quick), stroke-width var(--quick) }
+.plate .ins .arm, .plate .ins .hand { fill: var(--ink) }
+.plate .ins.on .base { stroke: var(--accent); stroke-width: 5 }
+.plate .ins.ghost { opacity: .28 }
+.plate .bolt { fill: var(--ink) }   /* a static local's chest, bolted to the floor */
+.plate .spot { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 5 5 }   /* floor past an array's end */
+.plate .box.field { fill: var(--field); stroke-dasharray: 1 7; stroke-linecap: round; stroke-width: 4 }   /* the heap: open ground, no fence */
+/* A file: storage at the end of a belt. Its band is dark, as a stop's sign is; a state marks it new or ghost (no file). */
+.plate .store { transition: opacity var(--quick) }
+.plate .store .body { fill: var(--stone); stroke: var(--ink); stroke-width: 2.5; transition: stroke var(--quick), stroke-width var(--quick) }
+.plate .store .band { fill: var(--ink) }
+.plate .store text.fname { fill: var(--bg); font-weight: 800 }
+.plate .store .win { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5 }
+.plate .store.new .body { stroke: var(--accent); stroke-width: 5 }
+.plate .store.ghost { opacity: .28 }
+.plate .store.ghost .body { stroke-dasharray: 4 4 }
+.plate .lamp.ghost { opacity: .2 }
+.plate .lamp { transition: opacity var(--quick) }
+.plate .dot { fill: var(--lamp-off); transition: fill var(--quick) }
+.plate .dot.on, .plate .dots.on .dot { fill: var(--lamp-on) }
+.plate text.count { font-size: 40px; font-weight: 800 }
+.plate text.unit, .plate text.range { fill: var(--muted) }
+.plate .byte, .plate .slot { fill: var(--wood); stroke: var(--ink); stroke-width: 1.5 }
+.plate .span { fill: none; stroke: var(--ink); stroke-width: 2.5 }
+.plate .belt rect { fill: var(--belt) }
+.plate .belt polyline { fill: none; stroke: var(--chevron); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
+.plate .comb rect { fill: var(--stone); stroke: var(--ink); stroke-width: 2.5 }
+.plate .sign .board { fill: var(--ink); stroke: var(--ink); stroke-width: 2.5; transition: stroke var(--quick), stroke-width var(--quick) }
+.plate .sign.new .board { stroke: var(--accent); stroke-width: 5 }
+.plate .sign text { fill: var(--bg) }
+.plate .sign text.fmt { fill: var(--lamp-on) }
+.plate .sign text.shown { font-size: 22px; font-weight: 800 }
+.plate text.digit { font-size: 18px; font-weight: 800 }
+.plate text.neg { fill: var(--accent) }
+.plate .unit > rect, .plate .unit > polygon { fill: var(--stone); stroke: var(--ink); stroke-width: 2.5; transition: stroke var(--quick), stroke-width var(--quick) }
+.plate .unit.on > rect, .plate .unit.on > polygon { stroke: var(--accent); stroke-width: 5 }
+.plate .unit.halt > rect, .plate .unit.halt > polygon { stroke: var(--rs-on); stroke-width: 5 }
+.plate .unit, .plate .cell, .plate .doc { transition: opacity var(--quick) }
+.plate .unit.ghost, .plate .cell.ghost, .plate .sign.ghost { opacity: .28 }
+.plate .unit.ghost > rect { stroke-dasharray: 4 4 }
+.plate .unit.big text { font-size: 30px; font-weight: 800 }
+.plate .torch .stick { fill: var(--wood); stroke: var(--ink); stroke-width: 2 }
+.plate .torch .head { fill: var(--rs-off); stroke: var(--ink); stroke-width: 2; transition: fill var(--quick) }
+.plate .torch.on .head { fill: var(--rs-on) }
+/* A scale: a ruler with a tick at each value a double can hold, a pointer
+   where a result lands, and a band that lights for "close enough". */
+.plate .ruler, .plate .tick { stroke: var(--ink); stroke-width: 3 }
+.plate .ptr { transition: transform .7s var(--spring) }
+.plate .ptr polygon { fill: var(--accent); stroke: var(--ink); stroke-width: 2 }
+.plate .ptr.arg polygon { fill: var(--muted) }
+.plate .ptr.gone { opacity: 0 }
+.plate .readout .flag { white-space: nowrap }
+.plate .band { fill: transparent; transition: fill var(--quick) }
+.plate .band.on { fill: var(--lamp-on); opacity: .45 }
+.plate .cell rect { fill: var(--wood); stroke: var(--ink); stroke-width: 1.5; transition: stroke var(--quick), stroke-width var(--quick) }
+.plate .cell text { font-size: 22px; font-weight: 800 }
+.plate .cell.pad text { fill: var(--muted) }
+.plate .cell.gone { opacity: 0 }   /* taken off the belt: the belt under it shows */
+.plate .cell.new rect { stroke: var(--accent); stroke-width: 4 }
+.plate .doc .sheet { fill: var(--surface); stroke: var(--ink); stroke-width: 2 }
+.plate .doc line { stroke: var(--muted); stroke-width: 3; stroke-linecap: round; transition: stroke var(--quick) }
+.plate .doc.typo line.bad { stroke: var(--rs-on); stroke-width: 4 }
+.plate .lamp.alarm.on .glass { fill: var(--rs-on) }
+.plate .lamp.alarm.on .pane { fill: #ff9a8f }
+.plate .lamp.alarm .rays line { stroke: var(--rs-on) }
+.plate .readout .err { font: 600 14px/1.45 var(--mono); color: var(--rs-on); overflow-wrap: anywhere }
+.plate .readout .err:empty { display: none }
+.plate .grp { transition: opacity var(--quick) }
+.plate .grp.ghost { opacity: .28 }
+.plate .grp.gone { opacity: 0 }   /* a part that drops in later: r05's break block */
+/* A trace table a frames plate fills one pass at a time; a cell the last line wrote is marked as a chest is. */
+.plate .readout table { margin: 0 }
+.plate .readout td .new { outline: 3px solid var(--accent); outline-offset: 2px; font-weight: 800 }
+.plate .lock rect { fill: var(--ink) }
+.plate .lock path { fill: none; stroke: var(--ink); stroke-width: 3.5 }
+
+@supports (corner-shape: squircle) {
+  .plate { corner-shape: squircle; border-radius: 14px; overflow: clip }
+  /* main keeps a round corner. Chromium paints a squircle box with a hard shadow solid black once the
+     box is very tall: round 1's lesson card, 23,080 px at 390 px wide, showed black text on black on
+     2026-12-09, and round corners paint it white. verify_drill.py samples the card's paint. */
+  main { border-radius: 14px }
+  .btn, .opt, pre, .fb, .tip, .warn, dialog, textarea, input[type="text"], .forecast { corner-shape: squircle; border-radius: 14px }
+  .chip, .navbtn, .kind { corner-shape: squircle; border-radius: 10px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fb, .bar i, .btn, .opt, .navbtn { transition: opacity .15s linear !important; transform: none !important }
+  /* A plate's state changes at once: no lever swings, no train travels. */
+  .plate *, pre.trace .ln { transition: none !important }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">__LANG__ from zero · learn, quiz, then spaced review</div>
+      <h1><span>__LANG__</span> drill</h1>
+    </div>
+    <div class="meta" id="meta"></div>
+  </header>
+  <div id="notice" aria-live="polite"></div>
+  <div class="cols">
+    <nav aria-label="Drill">
+      <div class="navgroup"><h4>Every day</h4><div class="navlist" id="nav-day"></div></div>
+      <div class="navgroup"><h4>Learn → quiz rounds</h4><div class="navlist" id="nav-rounds"></div></div>
+      <div class="foot">
+        <span>Progress saves in this browser only.</span>
+        <div class="links">
+          <button id="backupBtn" type="button">Back up</button>
+          <button id="restoreBtn" type="button">Restore</button>
+          <button id="csvBtn" type="button">Export CSV</button>
+          <button id="resetBtn" type="button">Reset</button>
+        </div>
+        <input id="restoreFile" type="file" accept="application/json,.json" hidden>
+      </div>
+    </nav>
+    <main id="main" tabindex="-1"></main>
+  </div>
+</div>
+
+<dialog id="resetDlg">
+  <h3>Reset all progress?</h3>
+  <p id="resetText">This clears every scheduled card, the review log and your streak in this browser.</p>
+  <p>A copy is kept, so Reset can be undone from the message it leaves.</p>
+  <div class="row">
+    <button class="btn ghost" id="resetBackup" type="button">Download a backup first</button>
+    <button class="btn bad" id="resetYes" type="button">Reset</button>
+    <button class="btn ghost" id="resetNo" type="button">Keep progress</button>
+  </div>
+</dialog>
+
+<script type="application/json" id="data">__DATA__</script>
+<script>__SCHED__</script>
+<script>__MACHINES__</script>
+<script>
+/* ==========================================================================
+   __BANNER__ · APP
+   · storage    one key, __KEY__, migrated on every load; an
+                unreadable key is copied aside before anything can overwrite it
+   · nav        Today, Review, fourteen rounds
+   · today      what is due, the week ahead, accuracy on reviews, stubborn cards
+   · session    one engine for a round's quiz and for review
+   · data       backup, restore, CSV, reset; restore and reset leave an undo
+   Namespace: window.Drill (the scheduler is Drill.sched, inlined above).
+   ========================================================================== */
+(function () {
+  "use strict";
+  const D = JSON.parse(document.getElementById("data").textContent);
+  const Sched = window.Drill.sched;
+  const KEY = "__KEY__", SCHEMA_VERSION = 1;
+  // About 400 days at 25 reviews a day. Today reads only the last 30.
+  const LOG_CAP = 10000;
+  // A miss comes back three cards later, at most twice, inside the same session.
+  const REPEAT_GAP = 3, REPEAT_MAX = 2;
+  // Interval at which a card counts as mature: the usual Anki threshold.
+  const MATURE = 21;
+  // Days of review the accuracy table looks back over.
+  const WINDOW = 30;
+  const KIND = { mcq: "Choose one", out: "Write the output", code: "Write code" };
+  const KIND_ROW = { mcq: "Choose one", out: "Write the output", code: "Write code (self-marked)" };
+
+  const ALL = [];
+  const ROUND_OF = {};
+  D.rounds.forEach((r, i) => { r.n = i + 1; r.items.forEach(id => { ALL.push(id); ROUND_OF[id] = r; }); });
+  const roundById = id => D.rounds.find(r => r.id === id);
+
+  const $ = (s, el = document) => el.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const codeBlock = (s, cls = "code") => `<pre class="${cls}"><code>${esc(s)}</code></pre>`;
+  const strip = s => String(s || "").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/&quot;/g, '"');
+  const today = () => Sched.dayIndex(Date.now());
+  const dayLabel = (d, opts) => new Date(d * 86400000).toLocaleDateString("en-IN", Object.assign({ timeZone: "UTC" }, opts));
+  const isoDay = d => d == null ? "" : new Date(d * 86400000).toISOString().slice(0, 10);
+  const main = $("#main");
+
+  /* ---- storage ------------------------------------------------------- */
+  function blank() { return { v: SCHEMA_VERSION, cards: {}, rounds: {}, log: [], streak: { count: 0, last: null, grace: 2 } }; }
+  function migrate(s) {
+    if (!s || typeof s !== "object" || Array.isArray(s)) return blank();
+    const b = blank();
+    if (!s.cards || typeof s.cards !== "object" || Array.isArray(s.cards)) s.cards = b.cards;
+    if (!s.rounds || typeof s.rounds !== "object" || Array.isArray(s.rounds)) s.rounds = b.rounds;
+    if (!Array.isArray(s.log)) s.log = b.log;
+    if (!s.streak || typeof s.streak !== "object") s.streak = b.streak;
+    // A card from an older build keeps every value it has; only missing fields are filled.
+    for (const id in s.cards) s.cards[id] = Object.assign(Sched.card(), s.cards[id]);
+    if (typeof s.v !== "number") s.v = SCHEMA_VERSION;
+    return s;
+  }
+  let storageOK = true, readOnly = false;
+  function banner(html, opts = {}) {
+    const d = document.createElement("div");
+    d.className = "warn banner";
+    d.innerHTML = html + (opts.actions ? `<div class="row">${opts.actions}</div>` : "");
+    $("#notice").appendChild(d);
+    if (opts.dismiss) {
+      const b = document.createElement("button");
+      b.className = "btn ghost small"; b.type = "button"; b.textContent = "Dismiss";
+      b.onclick = () => d.remove();
+      (d.querySelector(".row") || d.appendChild(Object.assign(document.createElement("div"), { className: "row" }))).appendChild(b);
+    }
+    return d;
+  }
+  function load() {
+    let raw;
+    try { raw = localStorage.getItem(KEY); }
+    catch (e) {
+      storageOK = false;
+      banner("<b>Not saving.</b> This browser refuses storage for this page. Progress made now is lost when the tab closes.");
+      return blank();
+    }
+    if (raw === null) return blank();
+    let parsed;
+    try { parsed = JSON.parse(raw); }
+    catch (e) {
+      // Unreadable is not empty. Copy it aside before the first save writes over it.
+      const aside = KEY + ".unreadable-" + Date.now();
+      try {
+        localStorage.setItem(aside, raw);
+        banner(`<b>Saved progress could not be read.</b> It was kept under <code>${esc(aside)}</code> in this browser's storage, and this page started fresh.`);
+      } catch (e2) {
+        readOnly = true;
+        banner("<b>Saved progress could not be read, and could not be copied aside.</b> This page will not save, so the unreadable copy stays untouched.");
+      }
+      return blank();
+    }
+    if (parsed && typeof parsed.v === "number" && parsed.v > SCHEMA_VERSION) {
+      readOnly = true;
+      banner(`<b>Saved by a newer version of this file</b> (schema ${parsed.v}; this copy reads ${SCHEMA_VERSION}). It will not write over that data.`);
+    }
+    return migrate(parsed);
+  }
+  function save() {
+    if (readOnly || !storageOK) return;
+    try { localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch (e) {
+      storageOK = false;
+      banner("<b>Not saving.</b> This browser refused to save. Progress made now is lost when the tab closes.");
+    }
+  }
+  let state = load();
+
+  function bumpStreak() {
+    const s = state.streak, t = today();
+    if (s.last === t) return;
+    const gap = s.last === null ? 1 : t - s.last;
+    if (gap === 1) s.count += 1;
+    else if (gap - 1 <= s.grace) { s.count += 1; s.grace -= gap - 1; }
+    else { s.count = 1; s.grace = 2; }
+    s.last = t;
+  }
+  function liveStreak() {
+    const s = state.streak;
+    if (s.last === null) return 0;
+    return today() - s.last - 1 <= s.grace ? s.count : 0;
+  }
+
+  /* ---- counts -------------------------------------------------------- */
+  const scheduled = () => ALL.filter(id => state.cards[id]);
+  const dueNow = () => Sched.queue(state.cards, ALL, today());
+
+  function renderMeta() {
+    const q = dueNow();
+    const due = q.list.length + q.backlog;
+    $("#meta").innerHTML = `<span><b>${scheduled().length}</b>/${ALL.length} cards scheduled</span>` +
+      `<span><b>${due}</b> due today</span><span>streak <b>${liveStreak()}</b></span>`;
+  }
+
+  /* ---- navigation ---------------------------------------------------- */
+  const VIEWS = [{ id: "today", label: "Today", group: "day", n: "—" }, { id: "review", label: "Review", group: "day", n: "↺" }]
+    .concat(D.rounds.map(r => ({ id: r.id, label: r.title, group: "rounds", n: String(r.n) })));
+
+  function chipFor(v) {
+    if (v.id === "today") return "";
+    if (v.id === "review") { const q = dueNow(), n = q.list.length + q.backlog; return `<span class="chip ${n ? "low" : ""}">${n} due</span>`; }
+    const r = roundById(v.id), k = r.items.filter(id => state.cards[id]).length, rec = state.rounds[r.id];
+    if (k === r.items.length) return `<span class="chip ok">${k}/${k}</span>`;
+    if (k) return `<span class="chip learned">${k}/${r.items.length}</span>`;
+    if (rec && rec.learned) return `<span class="chip learned">read</span>`;
+    return `<span class="chip">to do</span>`;
+  }
+  let current = "today";
+  function renderNav() {
+    for (const g of ["day", "rounds"]) {
+      $("#nav-" + g).innerHTML = VIEWS.filter(v => v.group === g).map(v =>
+        `<button class="navbtn" type="button" data-view="${v.id}" ${v.id === current ? 'aria-current="page"' : ""}><span class="n">${v.n}</span><span>${esc(v.label)}</span>${chipFor(v)}</button>`).join("");
+    }
+    renderMeta();
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-view]");
+    if (b) go(b.dataset.view, b.dataset.tab);
+  });
+
+  let session = null;
+  document.addEventListener("keydown", e => { if (session && session.key) session.key(e); });
+  // An answer box grows with what you type, so only the page scrolls (ui.md). Its rows stay the
+  // smallest height; the border is added back because scrollHeight leaves it out.
+  document.addEventListener("input", e => {
+    const t = e.target;
+    if (t.tagName !== "TEXTAREA") return;
+    t.style.height = "auto";
+    t.style.height = t.scrollHeight + (t.offsetHeight - t.clientHeight) + "px";
+  });
+
+  let booted = false;
+  function go(id, tab) {
+    if (!VIEWS.some(v => v.id === id)) id = "today";
+    current = id;
+    session = null;
+    try { history.replaceState(null, "", "#" + id + (tab === "quiz" ? "/quiz" : "")); } catch (e) {}
+    if (id === "today") renderToday();
+    else if (id === "review") renderReview();
+    else renderRound(roundById(id), tab || "learn");
+    renderNav();
+    main.focus({ preventScroll: true });
+    if (booted && window.innerWidth <= 860) main.scrollIntoView({ block: "start" });
+    else if (booted) window.scrollTo({ top: 0 });
+    booted = true;
+  }
+
+  /* ---- today --------------------------------------------------------- */
+  function renderToday() {
+    const t = today(), q = dueNow(), due = q.list.length + q.backlog;
+    const next = D.rounds.find(r => !r.items.every(id => state.cards[id]));
+    const fc = Sched.forecast(state.cards, ALL, t, 7);
+    const sched = scheduled();
+    const mature = sched.filter(id => state.cards[id].interval >= MATURE).length;
+    const since = t - WINDOW + 1;
+    const acc = { mcq: [0, 0], out: [0, 0], code: [0, 0] };
+    state.log.forEach(([d, id, ok, isReview]) => {
+      const it = D.items[id];
+      if (!it || !isReview || d < since) return;
+      acc[it.t][1] += 1; acc[it.t][0] += ok ? 1 : 0;
+    });
+    // Worst first, and only the first few: a wall of forty cards is not a reading list.
+    const stub = Sched.stubborn(state.cards, ALL).sort((a, b) => state.cards[b].lapses - state.cards[a].lapses);
+    const STUB_SHOW = 8;
+    const stubRest = stub.slice(STUB_SHOW);
+    const restRounds = Array.from(new Set(stubRest.map(id => ROUND_OF[id].n))).sort((a, b) => a - b);
+    const nextBtn = next ? `<button class="btn ${due ? "ghost" : ""}" data-view="${next.id}" type="button">Round ${next.n}: ${esc(next.title)}</button>` : "";
+    main.innerHTML = `
+      <div class="eyebrow">Today · ${esc(dayLabel(t, { weekday: "long", day: "numeric", month: "long" }))} · the day turns at 04:00</div>
+      <h2>${due ? "Review first, then learn" : sched.length ? "Nothing due. Learn something new" : "Start with round 1"}</h2>
+      <div class="today"><div class="t-queue">
+      <div class="big">${due}<small> due now</small></div>
+      ${q.backlog ? `<p class="prose">That is more than one sitting. Review takes ${Sched.CAP} at a time, oldest first, so ${q.backlog} wait for the next session. Two sessions today clears it.</p>` : ""}
+      <div class="row">
+        ${due ? `<button class="btn" data-view="review" type="button">Start review (${Math.min(due, Sched.CAP)})</button>` : ""}
+        ${nextBtn}
+      </div>
+      ${next ? `<p class="src">${due ? "Suggested: clear today's review, then" : "Next:"} round ${next.n}, ${esc(next.title)} — about ${esc(next.mins)} min. A suggestion, not a lock: any round opens any time.</p>` : `<p class="src">Every round is scheduled. From here on the drill is review only.</p>`}
+      </div>
+
+      <div class="t-fore"><h3>The next 7 days</h3>
+      <div class="forecast">${fc.map((n, i) => `<div class="${i ? "" : "now"}">${i ? esc(dayLabel(t + i, { weekday: "short" })) : "Today"}<b>${n}</b></div>`).join("")}</div>
+      <p class="src">Cards already scheduled, by the day they fall due. New rounds add to these.</p></div>
+
+      <div class="t-stats"><h3>How reviews are going</h3>
+      <table class="stats"><tr><th>Kind</th><th>Right first time</th><th>Over</th></tr>
+        ${["mcq", "out", "code"].map(k => `<tr><td>${KIND_ROW[k]}</td><td>${acc[k][1] ? `${acc[k][0]} / ${acc[k][1]}` : "—"}</td><td>reviews, last ${WINDOW} days</td></tr>`).join("")}
+      </table>
+      <p class="prose">Recognising the right line, predicting output and writing code are three skills, so they are three rows and never one figure. Code cards are marked by you against the model answer. Only reviews count here: a round's first quiz comes straight after the lesson and would flatter the number.</p>
+      <p class="prose"><b>${sched.length}</b> of ${ALL.length} cards scheduled · <b>${mature}</b> mature (next review ${MATURE}+ days away) · streak <b>${liveStreak()}</b> day${liveStreak() === 1 ? "" : "s"}, ${state.streak.grace} grace day${state.streak.grace === 1 ? "" : "s"} left</p></div>
+
+      ${stub.length ? `<div class="t-stub"><h3>Stubborn cards</h3>
+      <p class="prose">Missed ${Sched.STUBBORN} or more times. Repetition alone is not fixing these, so reread the lesson they came from before the next review.</p>
+      <ul class="missed">${stub.slice(0, STUB_SHOW).map(id => `<li>${esc(qLabel(id))} <span class="src">· missed ${state.cards[id].lapses}×</span> <button class="btn ghost small" data-view="${ROUND_OF[id].id}" type="button">Round ${ROUND_OF[id].n} lesson</button></li>`).join("")}</ul>
+      ${stubRest.length ? `<p class="src">${stubRest.length} more, from round${restRounds.length === 1 ? "" : "s"} ${restRounds.join(", ")}. The worst ${STUB_SHOW} are shown first.</p>` : ""}</div>` : ""}
+
+      <details class="how t-how"><summary>How the schedule works</summary><div class="prose">
+        <p>Every quiz question is a card. The first time you answer it, after reading its lesson, the card is scheduled for tomorrow. Each time you get it right in review, the gap grows: 1 day, then 6, then the last gap multiplied by the card's ease, which starts at 2.5 and rises 0.1 with each right answer. A miss sends the card back to tomorrow and lowers its ease by 0.2, never below 1.3. This is SM-2 with a right-or-wrong grade, the same rule cuolingo uses.</p>
+        <p>A miss also comes back ${REPEAT_GAP} cards later in the same session, up to ${REPEAT_MAX} times. Only your first answer moves the schedule; the repeats are practice and are counted separately.</p>
+        <p>Re-taking a round's quiz is practice too. Once a card is scheduled, only Review moves it, so rehearsing a round the night before something can never reset an interval you earned.</p>
+      </div></details></div>`;
+  }
+  // The first line that says something: not an #include, a brace, main's header or a blank.
+  const BOILER = /^\s*(#|\{|\}|int main\s*\(|return 0;|$)/;
+  function qLabel(id) {
+    const it = D.items[id];
+    if (it.q) return strip(it.q).slice(0, 110);
+    const line = it.code.split("\n").find(l => !BOILER.test(l)) || it.code.split("\n")[0];
+    return "Output of: " + line.trim().slice(0, 90);
+  }
+
+  /* ---- round --------------------------------------------------------- */
+  function renderRound(r, tab) {
+    const have = r.items.filter(id => state.cards[id]).length;
+    main.innerHTML = `
+      <div class="eyebrow">Round ${r.n} of ${D.rounds.length} · ${esc(r.mins)} min</div>
+      <h2>${esc(r.title)}</h2>
+      <div class="src">From: ${esc(r.src)}</div>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" type="button" aria-selected="${tab === "learn"}" data-view="${r.id}" data-tab="learn">Learn</button>
+        <button class="tab" role="tab" type="button" aria-selected="${tab === "quiz"}" data-view="${r.id}" data-tab="quiz">Quiz · ${r.items.length}</button>
+      </div>
+      <div id="pane"></div>`;
+    if (tab === "learn") {
+      $("#pane").innerHTML = `<div class="notes">${r.notes}</div>
+        <div class="row"><button class="btn" id="toQuiz" type="button">I've read it. Start the quiz</button></div>`;
+      Machines.init($("#pane"));
+      $("#toQuiz").onclick = () => {
+        state.rounds[r.id] = Object.assign(state.rounds[r.id] || {}, { learned: true }); save();
+        go(r.id, "quiz");
+      };
+      return;
+    }
+    const fresh = r.items.length - have;
+    const note = !fresh
+      ? `<b>Practice.</b> Every card in this round is already scheduled, so nothing here moves your schedule. Review does.`
+      : have
+        ? `<b>${fresh} new card${fresh === 1 ? "" : "s"}.</b> First answers to these schedule them. The other ${have} are already scheduled and are practice here.`
+        : "";
+    $("#pane").innerHTML = (note ? `<div class="warn">${note}</div>` : "") + `<div id="sess"></div>`;
+    runSession("round", r.items.slice(), $("#sess"), r);
+  }
+
+  /* ---- review -------------------------------------------------------- */
+  function renderReview() {
+    const q = dueNow();
+    main.innerHTML = `<div class="eyebrow">Review · ${esc(dayLabel(today(), { weekday: "long", day: "numeric", month: "long" }))}</div>
+      <h2>Review</h2>
+      <div class="src">${q.list.length ? `${q.list.length} card${q.list.length === 1 ? "" : "s"}, oldest due first, mixed across rounds.` : ""}${q.backlog ? ` ${q.backlog} more wait for the next session.` : ""}</div>
+      <div id="sess"></div>`;
+    if (!q.list.length) {
+      $("#sess").innerHTML = `<p class="prose" style="margin-top:18px">Nothing is due. ${scheduled().length ? "Come back tomorrow, or learn a new round." : "Cards appear here after you take a round's quiz."}</p>
+        <div class="row"><button class="btn" data-view="today" type="button">Back to Today</button></div>`;
+      return;
+    }
+    runSession("review", q.list, $("#sess"), null);
+  }
+
+  /* ---- session engine ------------------------------------------------ */
+  const normOut = s => String(s).replace(/\r/g, "").split("\n").map(l => l.replace(/\s+$/, "")).join("\n").replace(/\n+$/, "");
+  function optHtml(o) {
+    if (o.includes("\n")) return `<pre><code>${esc(o)}</code></pre>`;
+    return esc(o).replace(/`([^`]+)`/g, "<code>$1</code>");
+  }
+  function shuffled(n) {
+    const a = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  const editing = e => e.target && (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT") && !e.target.readOnly;
+
+  function runSession(mode, ids, host, round) {
+    const before = new Set(ids.filter(id => state.cards[id]));
+    const q = ids.map(id => ({ id, rep: 0 }));
+    const st = { i: 0, first: 0, firstOK: 0, rep: 0, repOK: 0, wrong: [], wrote: 0 };
+    const me = { key: null };
+    session = me;
+
+    function record(entry, ok) {
+      if (entry.rep === 0) {
+        st.first += 1;
+        if (ok) st.firstOK += 1; else st.wrong.push(entry.id);
+        // A card's first answer creates it; after that only Review moves it.
+        if (mode === "review" || !state.cards[entry.id]) {
+          const c = state.cards[entry.id] || (state.cards[entry.id] = Sched.card());
+          Sched.review(c, ok, today());
+          state.log.push([today(), entry.id, ok ? 1 : 0, mode === "review" ? 1 : 0]);
+          if (state.log.length > LOG_CAP) state.log.splice(0, state.log.length - LOG_CAP);
+          bumpStreak();
+          st.wrote += 1;
+          save();
+        }
+      } else {
+        st.rep += 1;
+        if (ok) st.repOK += 1;
+      }
+      if (!ok && entry.rep < REPEAT_MAX) q.splice(Math.min(st.i + 1 + REPEAT_GAP, q.length), 0, { id: entry.id, rep: entry.rep + 1 });
+      renderNav();
+    }
+
+    function step() {
+      if (session !== me) return;
+      if (st.i >= q.length) return finish();
+      const entry = q[st.i], it = D.items[entry.id], r = ROUND_OF[entry.id];
+      const practice = mode === "round" && before.has(entry.id) && entry.rep === 0;
+      const tags = `<span class="kind">${KIND[it.t]}</span>` +
+        (entry.rep ? `<span class="kind practice">Again · ${entry.rep} of ${REPEAT_MAX}</span>` : "") +
+        (practice ? `<span class="kind practice">Practice · already scheduled</span>` : "");
+      host.innerHTML = `
+        <div class="qhead"><span>Question ${st.i + 1} / ${q.length}${mode === "review" ? ` · round ${r.n}` : ""}</span><span>${st.firstOK} right first time</span></div>
+        <div class="bar"><i style="width:${st.i / q.length * 100}%"></i></div>
+        <div class="qa"><div class="qcol">${tags}
+        <div class="qtext">${it.q || (it.t === "out" ? "What does this print?" : "")}</div>
+        ${it.msg ? codeBlock(it.msg, "out msg") : ""}
+        ${it.code ? codeBlock(it.code) : ""}
+        ${it.stdin ? `<p class="src">The user types: <code>${esc(it.stdin.replace(/\n$/, "").replace(/\n/g, " ⏎ "))}</code></p>` : ""}
+        ${it.args ? `<p class="src">Run as: <code>./prog ${esc(it.args.join(" "))}</code></p>` : ""}
+        </div><div class="acol"><div id="ans" data-item="${entry.id}" data-rep="${entry.rep}"></div><div id="fbHost" aria-live="polite"></div></div></div>`;
+      requestAnimationFrame(() => { const b = $(".bar i", host); if (b) b.style.width = ((st.i + 1) / q.length * 100) + "%"; });
+      const ans = $("#ans", host), fbHost = $("#fbHost", host);
+      const proof = it.from ? `<div class="proof">${esc(it.from)}${it.warn ? ` · compiles with a warning: ${esc(it.warn)}` : ""}</div>` : "";
+      const why = (it.ex ? `<div class="ex">${it.ex}</div>` : "") + proof;
+      const advance = () => { st.i += 1; step(); };
+
+      function feedback(cls, title, body, nextBtn = true) {
+        fbHost.innerHTML = `<div class="fb ${cls} enter"><strong>${title}</strong>${body}</div>
+          ${nextBtn ? `<div class="row"><button class="btn" id="nextQ" type="button">${st.i + 1 < q.length ? "Next question" : "See score"} <kbd>Enter</kbd></button></div>` : ""}`;
+        requestAnimationFrame(() => requestAnimationFrame(() => { const f = $(".fb", fbHost); if (f) f.classList.remove("enter"); }));
+        const n = $("#nextQ", fbHost);
+        if (n) { n.onclick = advance; n.focus({ preventScroll: true }); }
+      }
+      const enterNext = e => {
+        if (e.key === "Enter" && !editing(e) && $("#nextQ", fbHost)) { e.preventDefault(); $("#nextQ", fbHost).click(); }
+      };
+
+      if (it.t === "mcq") {
+        const order = shuffled(it.opts.length);
+        ans.innerHTML = `<div class="opts">${order.map((j, pos) => `<button class="opt" type="button" data-j="${j}"><span class="k">${pos + 1}</span><span>${optHtml(it.opts[j])}</span></button>`).join("")}</div>`;
+        const pick = b => {
+          const ok = +b.dataset.j === it.a;
+          ans.querySelectorAll(".opt").forEach(x => { x.disabled = true; if (+x.dataset.j === it.a) x.classList.add("right"); });
+          if (!ok) b.classList.add("wrong");
+          record(entry, ok);
+          feedback(ok ? "good" : "bad", ok ? "Right." : "Not quite.", why);
+        };
+        ans.querySelectorAll(".opt").forEach(b => b.onclick = () => pick(b));
+        me.key = e => {
+          if ($("#nextQ", fbHost)) return enterNext(e);
+          const n = +e.key;
+          if (!editing(e) && n >= 1 && n <= it.opts.length) { e.preventDefault(); pick(ans.querySelectorAll(".opt")[n - 1]); }
+        };
+      } else if (it.t === "out") {
+        const multi = it.a.includes("\n");
+        ans.innerHTML = (multi
+          ? `<textarea id="outIn" rows="${Math.min(10, it.a.split("\n").length + 1)}" spellcheck="false" placeholder="Type the exact output, one line per line"></textarea>`
+          : `<input id="outIn" type="text" spellcheck="false" autocomplete="off" placeholder="Type the exact output">`) +
+          `<div class="row"><button class="btn" id="chk" type="button">Check <kbd>${multi ? "Ctrl+Enter" : "Enter"}</kbd></button><span class="src">Spaces inside a line count. Trailing spaces do not.</span></div>`;
+        const inp = $("#outIn", ans);
+        inp.focus({ preventScroll: true });
+        const check = () => {
+          if (inp.readOnly) return;
+          const ok = normOut(inp.value) === normOut(it.a);
+          inp.readOnly = true; $("#chk", ans).disabled = true;
+          if (ok) { record(entry, true); feedback("good", "Right.", codeBlock(it.a, "out") + why); return; }
+          feedback("bad", "Does not match. The real output:", codeBlock(it.a, "out") + why +
+            `<div class="row"><button class="btn ghost" id="override" type="button">Mine was right (spacing only)</button></div>`);
+          let counted = false;
+          const commit = ok2 => { if (!counted) { counted = true; record(entry, ok2); } };
+          $("#override", fbHost).onclick = () => { commit(true); advance(); };
+          $("#nextQ", fbHost).onclick = () => { commit(false); advance(); };
+        };
+        $("#chk", ans).onclick = check;
+        me.key = e => {
+          if (inp.readOnly) return enterNext(e);
+          if (e.key === "Enter" && (!multi || e.ctrlKey || e.metaKey)) { e.preventDefault(); check(); }
+        };
+      } else {
+        ans.innerHTML = `<textarea id="codeIn" rows="7" spellcheck="false" placeholder="Write your answer here or on paper, then show the model answer"></textarea>
+          <div class="row"><button class="btn" id="reveal" type="button">Show model answer <kbd>Ctrl+Enter</kbd></button></div>`;
+        const box = $("#codeIn", ans);
+        box.focus({ preventScroll: true });
+        let revealed = false;
+        const reveal = () => {
+          if (revealed) return;
+          revealed = true; box.readOnly = true; $("#reveal", ans).disabled = true;
+          feedback("neutral", "Model answer. Mark yourself honestly.", codeBlock(it.a) + why +
+            `<div class="row"><button class="btn good" id="gotIt" type="button">I got it <kbd>G</kbd></button><button class="btn bad" id="missIt" type="button">I missed parts <kbd>M</kbd></button></div>`, false);
+          $("#gotIt", fbHost).onclick = () => { record(entry, true); advance(); };
+          $("#missIt", fbHost).onclick = () => { record(entry, false); advance(); };
+          $("#gotIt", fbHost).focus({ preventScroll: true });
+        };
+        $("#reveal", ans).onclick = reveal;
+        me.key = e => {
+          if (!revealed) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); reveal(); } return; }
+          if (editing(e)) return;
+          if (e.key === "g" || e.key === "G") { e.preventDefault(); $("#gotIt", fbHost).click(); }
+          if (e.key === "m" || e.key === "M") { e.preventDefault(); $("#missIt", fbHost).click(); }
+        };
+      }
+    }
+
+    function finish() {
+      me.key = null;
+      if (mode === "round" && st.first === round.items.length) {
+        const rec = state.rounds[round.id] = Object.assign(state.rounds[round.id] || {}, { learned: true, of: round.items.length });
+        rec.best = Math.max(rec.best || 0, st.firstOK);
+        save();
+      }
+      const t = today(), fc = Sched.forecast(state.cards, ALL, t, 8);
+      const week = fc.slice(1).reduce((a, b) => a + b, 0);
+      const nextRound = round && D.rounds[round.n] ? D.rounds[round.n] : null;
+      const uniqueWrong = Array.from(new Set(st.wrong));
+      host.innerHTML = `
+        <div class="score">${st.firstOK}<small> / ${st.first} right first time</small></div>
+        <div class="prose">
+          ${st.rep ? `<p>${st.repOK} of ${st.rep} repeat${st.rep === 1 ? "" : "s"} right. Repeats are practice: they never move the schedule.</p>` : ""}
+          ${mode === "round" ? (st.wrote ? `<p><b>${st.wrote}</b> new card${st.wrote === 1 ? "" : "s"} scheduled. They come back in Review tomorrow.</p>` : `<p>Practice only. Nothing was scheduled or moved.</p>`) : ""}
+          <p>Next due: <b>${fc[1]}</b> tomorrow · <b>${week}</b> in the next 7 days.</p>
+        </div>
+        ${uniqueWrong.length ? `<ul class="missed">${uniqueWrong.map(id => `<li>${esc(qLabel(id))}</li>`).join("")}</ul>` : ""}
+        <div class="row">
+          ${mode === "review" && dueNow().list.length ? `<button class="btn" data-view="review" type="button">Next ${Math.min(Sched.CAP, dueNow().list.length + dueNow().backlog)}</button>` : ""}
+          ${nextRound ? `<button class="btn ${mode === "review" ? "ghost" : ""}" data-view="${nextRound.id}" type="button">Round ${nextRound.n}: ${esc(nextRound.title)}</button>` : ""}
+          ${round ? `<button class="btn ghost" data-view="${round.id}" data-tab="learn" type="button">Back to the lesson</button>` : ""}
+          <button class="btn ghost" data-view="today" type="button">Today</button>
+        </div>`;
+    }
+    step();
+  }
+
+  /* ---- data: backup, restore, CSV, reset ------------------------------ */
+  function download(name, text, type) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+  }
+  const stamp = () => isoDay(today());
+  function backup() {
+    download(`__SLUG__-backup-${stamp()}.json`, JSON.stringify({ app: "__SLUG__", exported: new Date().toISOString(), state }, null, 1), "application/json");
+  }
+  function csv() {
+    const cell = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+    const rows = [["id", "round", "kind", "reps", "ease", "interval", "due_date", "lapses", "last_date"]];
+    Object.keys(state.cards).sort().forEach(id => {
+      const c = state.cards[id], it = D.items[id];
+      rows.push([id, id.split(".")[0], it ? it.t : "removed", c.reps, c.ease, c.interval, isoDay(c.due), c.lapses, isoDay(c.last)]);
+    });
+    download(`__SLUG__-cards-${stamp()}.csv`, rows.map(r => r.map(cell).join(",")).join("\n") + "\n", "text/csv");
+  }
+  // Reversibility over confirmation: the state before a restore or a reset is
+  // kept under its own key, and the message it leaves has an Undo.
+  function snapshot(label) {
+    try { localStorage.setItem(KEY + ".before-" + label, JSON.stringify(state)); return true; }
+    catch (e) { return false; }
+  }
+  function offerUndo(label, html) {
+    const d = banner(html, { actions: `<button class="btn ghost small" type="button">Undo</button>`, dismiss: true });
+    d.querySelector(".row .btn").onclick = () => {
+      let prev = null;
+      try { prev = JSON.parse(localStorage.getItem(KEY + ".before-" + label)); } catch (e) {}
+      if (!prev) { d.firstChild.textContent = "The copy could not be read, so nothing was undone."; return; }
+      state = migrate(prev); save(); d.remove(); go(current);
+    };
+  }
+  function restoreFrom(text) {
+    let parsed;
+    try { parsed = JSON.parse(text); } catch (e) { banner("<b>Restore refused.</b> That file is not JSON.", { dismiss: true }); return; }
+    const s = parsed && parsed.state ? parsed.state : parsed;
+    if (!s || typeof s !== "object" || !s.cards || typeof s.cards !== "object") { banner("<b>Restore refused.</b> That file holds no cards. Nothing was changed.", { dismiss: true }); return; }
+    if (typeof s.v === "number" && s.v > SCHEMA_VERSION) { banner(`<b>Restore refused.</b> The backup is schema ${s.v}; this file reads ${SCHEMA_VERSION}. Nothing was changed.`, { dismiss: true }); return; }
+    if (readOnly || !storageOK) { banner("<b>Restore refused.</b> This page is not saving, so a restore would be lost on reload.", { dismiss: true }); return; }
+    snapshot("restore");
+    state = migrate(s); save();
+    go(current);
+    offerUndo("restore", `<b>Restored</b> ${Object.keys(state.cards).length} cards. The state before it was kept.`);
+  }
+  $("#backupBtn").onclick = backup;
+  $("#csvBtn").onclick = csv;
+  $("#restoreBtn").onclick = () => $("#restoreFile").click();
+  $("#restoreFile").onchange = e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    f.text().then(restoreFrom);
+    e.target.value = "";
+  };
+  const dlg = $("#resetDlg");
+  $("#resetBtn").onclick = () => {
+    $("#resetText").textContent = `This clears ${Object.keys(state.cards).length} scheduled cards, ${state.log.length} logged answers and your streak in this browser.`;
+    dlg.showModal();
+  };
+  $("#resetNo").onclick = () => dlg.close();
+  $("#resetBackup").onclick = backup;
+  $("#resetYes").onclick = () => {
+    dlg.close();
+    if (readOnly || !storageOK) { banner("<b>Reset refused.</b> This page is not saving.", { dismiss: true }); return; }
+    snapshot("reset");
+    state = blank(); save(); go("today");
+    offerUndo("reset", "<b>Progress reset.</b> The state before it was kept.");
+  };
+
+  window.Drill.version = SCHEMA_VERSION;
+  const [startId, startTab] = (location.hash || "").slice(1).split("/");
+  go(startId || "today", startTab);
+})();
+</script>
+</body>
+</html>

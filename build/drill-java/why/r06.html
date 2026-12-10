@@ -1,0 +1,85 @@
+<section data-id="r06.sum-range">
+<p><b>The idea.</b> One method, three calls, three sets of arguments.</p>
+<ol><li><code>sum(1, 10)</code> = 55.</li><li><code>sum(20, 30)</code> = 20 + 21 + … + 30 = 11 numbers averaging 25 = 275.</li><li><code>sum(5, 4)</code>: the loop test fails at once, so 0.</li></ol>
+<p><b>Common wrong answer.</b> 9 for the last, from adding 5 and 4. The loop runs from 5 while i &lt;= 4: never.</p>
+</section>
+<section data-id="r06.call-order">
+<p><b>The idea.</b> Arguments are worked out before the call, so the inner call runs first.</p>
+<ol><li>The outer call needs its argument: <code>twice(3)</code> runs, prints <code>t3 </code>, returns 6.</li><li>Now <code>twice(6)</code> runs, prints <code>t6 </code>, returns 12.</li><li>println prints 12 on the same line.</li></ol>
+<p><b>Common wrong answer.</b> <code>t6 t3 12</code>, from reading the outer call first. It cannot start until it has its argument.</p>
+</section>
+<section data-id="r06.swap">
+<p><b>The idea.</b> Parameters are copies; swapping copies leaves the originals alone.</p>
+<ol><li>swap gets a = 1, b = 2 as copies.</li><li>Inside, the copies swap and print <code>2 1 | </code>.</li><li>Back in main, its own a and b are still 1 and 2.</li></ol>
+<p><b>Common wrong answer.</b> <code>2 1 | 2 1</code>, because the names match. Same names, different variables.</p>
+</section>
+<section data-id="r06.param-copy">
+<p><b>The idea.</b> A method that changes its parameter changes only its copy; the way out is the return value.</p>
+<ol><li>inc receives a copy of 5 and makes it 6.</li><li>It returns 6, stored in m.</li><li>main's n was never touched: 5.</li></ol>
+<p><b>Common wrong answer.</b> <code>6 6</code>. Only the returned value comes back.</p>
+</section>
+<section data-id="r06.early-return">
+<p><b>The idea.</b> return leaves the method at once, so later lines run only when earlier tests failed.</p>
+<ol><li><code>sign(-3)</code>: not &gt; 0; &lt; 0, so "-".</li><li><code>sign(0)</code>: neither, so the last return: "0".</li><li><code>sign(8)</code>: "+". Joined: <code>-0+</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>-0+0</code> or similar, from expecting the final return to run as well. Each call returns once.</p>
+</section>
+<section data-id="r06.void-return">
+<p><b>The idea.</b> A bare <code>return;</code> ends a void method early.</p>
+<ol><li><code>countdown(3)</code>: not negative, so the loop prints <code>3 2 1 </code> and then <code>go</code>.</li><li><code>countdown(-1)</code>: prints <code>no</code> and returns before the loop.</li></ol>
+<p><b>Common wrong answer.</b> <code>no</code> followed by <code>go</code>. The return skips everything after it.</p>
+</section>
+<section data-id="r06.overload-pick">
+<p><b>The idea.</b> javac picks the overload that fits with the least conversion.</p>
+<ol><li><code>f(3, 4.5)</code>: 4.5 cannot become an int, so the double version.</li><li><code>f(3, 4)</code>: both fit; the int version needs no conversion.</li><li><code>f('a', 'b')</code>: a char widens to int before double, so int.</li></ol>
+<p><b>Common wrong answer.</b> <code>double</code> for the chars, or a compile error. Chars are numbers and widen to int.</p>
+</section>
+<section data-id="r06.overload-widen">
+<p><b>The idea.</b> With no exact match, javac takes the most specific version the argument can widen to.</p>
+<ol><li><code>f(5)</code>: an int fits long and double; long is more specific: <code>long</code>.</li><li><code>f(5.0f)</code>: a float cannot narrow to long, only widen to double: <code>double</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>double</code> for f(5), from thinking a "bigger" type wins. The closer one wins.</p>
+</section>
+<section data-id="r06.ignored-result">
+<p><b>The idea.</b> Calling a method does not change your variable; only an assignment would.</p>
+<ol><li><code>sq(x);</code> computes 9 and throws it away. x is still 3.</li><li><code>sq(sq(2))</code> = sq(4) = 16.</li></ol>
+<p><b>Common wrong answer.</b> <code>9 16</code>. That needs <code>x = sq(x);</code>.</p>
+</section>
+<section data-id="r06.missing-return">
+<p><b>The idea.</b> javac checks that every path returns by the code's shape, not by what the conditions mean.</p>
+<ol><li>The chain ends with <code>else if (n &lt; 0)</code>, not a plain else.</li><li>As far as javac knows, all three tests could be false.</li><li>That path reaches the end with no return: <code>missing return statement</code>.</li></ol>
+<p><b>Common wrong answer.</b> "Yes: every int is positive, zero or negative". True, but javac does not reason about it. Make the last branch <code>else</code>.</p>
+</section>
+<section data-id="r06.ambiguous">
+<p><b>The idea.</b> When two overloads fit equally well and neither is more specific, the call is a compile error.</p>
+<ol><li><code>max(1, 2)</code> passes two ints.</li><li>Version 1 converts the second to double; version 2 converts the first.</li><li>Neither is better: <code>reference to max is ambiguous</code>.</li></ol>
+<p><b>Common wrong answer.</b> "It calls the first version", from expecting the order in the file to decide. Order never matters.</p>
+</section>
+<section data-id="r06.static-context">
+<p><b>The idea.</b> An instance method needs an object to run on; static main has none.</p>
+<ol><li><code>twice</code> has no <code>static</code>, so it belongs to objects of Main.</li><li>main is static: there is no Main object for twice to run on.</li><li>javac stops: <code>non-static method twice(int) cannot be referenced from a static context</code>.</li></ol>
+<p><b>Common wrong answer.</b> "It prints 6". Add <code>static</code> to twice, or call it on an object: <code>new Main().twice(3)</code>.</p>
+</section>
+<section data-id="r06.return-type-only">
+<p><b>The idea.</b> Overloads must differ in their parameter types. The return type and the parameter names are not part of the signature.</p>
+<ol><li>Both are <code>f(int)</code>.</li><li>A call <code>f(1)</code> could not say which it wants.</li><li>javac stops: <code>method f(int) is already defined</code>.</li></ol>
+<p><b>Common wrong answer.</b> "Yes: the return types differ". The caller may ignore the result, so the return type cannot pick the method.</p>
+</section>
+<section data-id="r06.shadow-block">
+<p><b>The idea.</b> Inside one method, a name in scope cannot be declared again in a nested block.</p>
+<ol><li>The outer x is in scope until the end of main.</li><li>The inner block tries to declare another x.</li><li>javac stops: <code>variable x is already defined</code>.</li></ol>
+<p><b>Common wrong answer.</b> "Yes, and it prints 2": C's rule. Java does not allow the inner one to hide the outer.</p>
+</section>
+<section data-id="r06.is-prime">
+<p><b>The idea.</b> Rule out the small cases, then search for a divisor up to √n; return as soon as the answer is known.</p>
+<ol><li>n &lt; 2: false.</li><li>Any d from 2 with d × d ≤ n that divides n: false.</li><li>None found: true.</li></ol>
+<p><b>Common wrong answer.</b> Forgetting <code>n &lt; 2</code>, so 0 and 1 come out prime: the loop never runs for them and the method returns true.</p>
+</section>
+<section data-id="r06.max3">
+<p><b>The idea.</b> An overload can reuse another: the max of three is the max of (the max of two) and the third.</p>
+<ol><li><code>max(a, b)</code> calls the two-argument version.</li><li>Its result and c go into the two-argument version again.</li></ol>
+<p><b>Common wrong answer.</b> Copying the comparison logic into the new method. Correct, but two copies of one rule is what methods exist to avoid.</p>
+</section>
+<section data-id="r06.print-chars">
+<p><b>The idea.</b> A void method: loop n times with print, then println once.</p>
+<ol><li><code>print(c)</code> inside the loop keeps the characters on one line.</li><li><code>println()</code> after the loop ends it, even when n is 0, which prints an empty line.</li></ol>
+<p><b>Common wrong answer.</b> <code>println(c)</code> in the loop: one character per line.</p>
+</section>

@@ -1,0 +1,196 @@
+<div class="lesson-map"><b>What you need first:</b> round 7. A two-dimensional array stores a table: rows and columns, reached with two indexes. In Java it is an array whose elements are arrays, and almost everything in this round follows from that one fact.
+<ol><li>Tables as arrays of arrays</li><li>Declaring, creating and the two lengths</li><li>Initializers</li><li>Each row is its own array</li><li>Ragged arrays</li><li>Processing a table</li><li>Printing a whole table</li><li>Methods that take or return a table</li><li>Worked problem: the closest pair</li><li>More than two dimensions</li></ol></div>
+
+<h3>1. Tables as arrays of arrays</h3>
+<p>A table of distances between seven cities has seven rows and seven columns. A one-dimensional array holds a list; to hold a table, Java uses an array of rows, where each row is itself an array. The element in row i, column j is written <code>distances[i][j]</code>.</p>
+<details class="check"><summary>In <code>m[2][5]</code>, which index picks the row?</summary><p>The first: row 2. The second index, 5, picks the column within that row.</p></details>
+
+<h3>2. Declaring, creating and the two lengths</h3>
+<pre class="code"><code>int[][] matrix;              // declare
+matrix = new int[5][4];      // create: 5 rows of 4 columns, all 0
+double[][] d = new double[10][10];   // both in one statement</code></pre>
+<p>A 2D array has two lengths. <code>matrix.length</code> is the number of rows; <code>matrix[i].length</code> is the length of row i:</p>
+<pre class="code"><code>int[][] x = new int[3][4];
+System.out.println(x.length + " " + x[0].length + " " + x[2][3]);</code></pre>
+<pre class="out"><code>3 4 0</code></pre>
+<p>The standard loop over every element uses one length for each index:</p>
+<pre class="code"><code>for (int i = 0; i < matrix.length; i++)
+    for (int j = 0; j < matrix[i].length; j++)
+        matrix[i][j] = (int) (Math.random() * 1000);</code></pre>
+<details class="check"><summary>For <code>new int[5][4]</code>, what is the last valid element?</summary><p><code>[4][3]</code>: rows 0 to 4, columns 0 to 3.</p></details>
+
+<h3>3. Initializers</h3>
+<p>Braces inside braces, one inner pair per row:</p>
+<pre class="code"><code>int[][] array = {
+    {1, 2, 3},
+    {4, 5, 6},
+    {7, 8, 9},
+    {10, 11, 12}
+};
+System.out.println(array.length + " " + array[0].length + " " + array[1][2] + " " + array[3][0]);</code></pre>
+<pre class="out"><code>4 3 6 10</code></pre>
+<p>That is the same as <code>new int[4][3]</code> followed by twelve assignments. <code>array[4]</code> would be one row past the end and throw ArrayIndexOutOfBoundsException, as would <code>array[0][3]</code>.</p>
+<details class="check"><summary>What is <code>array[2][array[0].length - 1]</code>?</summary><p>9: row 2, last column (index 2).</p></details>
+
+<h3>4. Each row is its own array</h3>
+<p><code>matrix[i]</code> on its own is a whole row: an <code>int[]</code>. It can be stored, passed or replaced like any array, and the rules of round 7, section 7 apply. Taking a row gives a reference to it, not a copy, and swapping two rows swaps two references:</p>
+<pre class="code"><code>int[][] m = {{1, 2}, {3, 4}};
+int[] row = m[0];
+row[0] = 9;
+int[] t = m[0];
+m[0] = m[1];
+m[1] = t;
+System.out.println(Arrays.deepToString(m));</code></pre>
+<pre class="out"><code>[[3, 4], [9, 2]]</code></pre>
+<p>Two rows can even be the same array. Then a change through one is a change to both:</p>
+<pre class="code"><code>int[] a = {1, 2};
+int[][] m = {a, a};
+m[0][0] = 7;
+System.out.println(m[1][0]);</code></pre>
+<pre class="out"><code>7</code></pre>
+<p class="tip"><b>Coming from C.</b> A C 2D array is one block of memory, row after row (c-drill round 6, section 9). A Java 2D array is an array of references to separate row arrays, which is why rows can be swapped, shared, or of different lengths.</p>
+<details class="check"><summary>How do you swap rows 0 and 2 of a table with 1000 columns, and how many elements move?</summary><p>Swap the two row references with a temporary, as above. No elements move: only two references change.</p></details>
+
+<h3>5. Ragged arrays</h3>
+<p>Since each row is a separate array, rows may have different lengths. Such a table is called <b>ragged</b>:</p>
+<pre class="code"><code>int[][] m = {{1, 2, 3, 4, 5}, {2, 3, 4, 5}, {3, 4, 5}, {4, 5}, {5}};
+for (int[] row : m)
+    System.out.print(row.length + " ");
+System.out.println();</code></pre>
+<pre class="out"><code>5 4 3 2 1</code></pre>
+<p>To build one with <code>new</code>, give only the number of rows, then create each row:</p>
+<pre class="code"><code>int[][] tri = new int[3][];
+System.out.println(tri[0]);
+for (int i = 0; i < tri.length; i++)
+    tri[i] = new int[i + 1];
+System.out.println(tri[2].length);</code></pre>
+<pre class="out"><code>null
+3</code></pre>
+<p>Until a row is created it is <code>null</code>, and <code>tri[0].length</code> would throw NullPointerException. The first size is the one you may leave out; <code>new int[][3]</code> is a syntax error (<code>']' expected</code>).</p>
+<details class="check"><summary>In a ragged array, why must the inner loop test <code>j &lt; m[i].length</code> and not <code>j &lt; m[0].length</code>?</summary><p>Rows differ in length. Row 0's length overruns every shorter row.</p></details>
+
+<h3>6. Processing a table</h3>
+<p>Each job is a pair of loops. Row by row (outer loop on rows) for input, printing and totals:</p>
+<pre class="code"><code>int[][] m = {{1, 2, 3}, {4, 5, 6}};
+for (int i = 0; i < m.length; i++) {
+    for (int j = 0; j < m[i].length; j++)
+        System.out.print(m[i][j] + " ");
+    System.out.println();
+}</code></pre>
+<pre class="out"><code>1 2 3
+4 5 6</code></pre>
+<p>Column by column, swap the loops: the outer loop runs over columns, and the total starts again for each one:</p>
+<pre class="code"><code>int[][] m = {{1, 2, 3}, {4, 5, 6}};
+for (int c = 0; c < m[0].length; c++) {
+    int total = 0;
+    for (int r = 0; r < m.length; r++)
+        total += m[r][c];
+    System.out.print(total + " ");
+}
+System.out.println();</code></pre>
+<pre class="out"><code>5 7 9</code></pre>
+<p>To find the row with the largest sum, total each row and keep the best so far. Starting <code>bestSum</code> at <code>Integer.MIN_VALUE</code>, the smallest int, means even a row of negative numbers beats it:</p>
+<pre class="code"><code>int[][] m = {{3, 1}, {2, 8}, {5, 5}};
+int best = 0, bestSum = Integer.MIN_VALUE;
+for (int r = 0; r < m.length; r++) {
+    int s = 0;
+    for (int v : m[r])
+        s += v;
+    if (s > bestSum) {
+        bestSum = s;
+        best = r;
+    }
+}
+System.out.println(best + " " + bestSum);</code></pre>
+<pre class="out"><code>1 10</code></pre>
+<p>Shuffling a table swaps each element with one at a random row and column:</p>
+<pre class="code"><code>for (int i = 0; i < matrix.length; i++)
+    for (int j = 0; j < matrix[i].length; j++) {
+        int i1 = (int) (Math.random() * matrix.length);
+        int j1 = (int) (Math.random() * matrix[i].length);
+        int temp = matrix[i][j];
+        matrix[i][j] = matrix[i1][j1];
+        matrix[i1][j1] = temp;
+    }</code></pre>
+<p>A for-each loop over a table needs two levels: the outer variable is a row, <code>int[]</code>, and the inner one an element, <code>int</code>. The <code>for (int v : m[r])</code> above is the inner level on its own.</p>
+<details class="check"><summary>The column-sum loop declares <code>total</code> before both loops instead. What is printed?</summary><p>Running totals: 5 12 21. The total must start at 0 for each column, so it is declared inside the outer loop.</p></details>
+
+<h3>7. Printing a whole table</h3>
+<p><code>Arrays.toString</code> prints one level only. On a table its elements are rows, so it prints their references. <code>Arrays.deepToString</code> goes inside:</p>
+<pre class="code"><code>int[][] m = {{1, 2}, {3, 4}};
+System.out.println(Arrays.deepToString(m));
+System.out.println(Arrays.toString(m).startsWith("[[I@"));</code></pre>
+<pre class="out"><code>[[1, 2], [3, 4]]
+true</code></pre>
+<p><code>[[I@…</code> is an array whose elements are int arrays: one <code>[</code> for each dimension.</p>
+<details class="check"><summary>What does <code>Arrays.toString(m[1])</code> print?</summary><p><code>[3, 4]</code>. m[1] is a one-dimensional row, so toString is enough.</p></details>
+
+<h3>8. Methods that take or return a table</h3>
+<p>The parameter or return type is <code>int[][]</code>. As in round 7, the method gets a reference, so it can change the caller's elements, and a table it creates and returns is the caller's to keep:</p>
+<pre class="code"><code>import java.util.Arrays;
+
+public class Tables {
+    static int sum(int[][] m) {
+        int total = 0;
+        for (int[] row : m)
+            for (int v : row)
+                total += v;
+        return total;
+    }
+
+    static int[][] identity(int n) {
+        int[][] id = new int[n][n];
+        for (int i = 0; i < n; i++)
+            id[i][i] = 1;
+        return id;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(sum(new int[][]{{1, 2}, {3, 4, 5}}));
+        System.out.println(Arrays.deepToString(identity(3)));
+    }
+}</code></pre>
+<pre class="out"><code>15
+[[1, 0, 0], [0, 1, 0], [0, 0, 1]]</code></pre>
+<p>The for-each version of sum works for ragged tables too, since each row brings its own length.</p>
+<details class="check"><summary>Why does identity need no loop to set the zeros?</summary><p>A new int array is filled with 0 already (round 7, section 2). Only the diagonal needs writing.</p></details>
+
+<h3>9. Worked problem: the closest pair</h3>
+<p>Given points in a plane, find the two nearest each other. Store the points as a table with one row per point and two columns, x and y. Then compare every pair once: j starts at i + 1, so no pair is checked twice and no point is compared with itself.</p>
+<pre class="code"><code>public class Closest {
+    static double distance(double[] p, double[] q) {
+        double dx = p[0] - q[0], dy = p[1] - q[1];
+        return Math.sqrt(dx * dx + dy * dy);
+    }
+
+    public static void main(String[] args) {
+        double[][] points = {{-1, 3}, {-1, -1}, {1, 1}, {2, 0.5}, {2, -1}, {3, 3}, {4, 2}, {4, -0.5}};
+        int p1 = 0, p2 = 1;
+        double shortest = distance(points[p1], points[p2]);
+        for (int i = 0; i < points.length; i++)
+            for (int j = i + 1; j < points.length; j++) {
+                double d = distance(points[i], points[j]);
+                if (d < shortest) {
+                    p1 = i;
+                    p2 = j;
+                    shortest = d;
+                }
+            }
+        System.out.println(p1 + " " + p2 + " " + shortest);
+    }
+}</code></pre>
+<pre class="out"><code>2 3 1.118033988749895</code></pre>
+<p>Points 2 and 3, (1, 1) and (2, 0.5), are √1.25 apart. Each row, <code>points[i]</code>, is passed to distance as a <code>double[]</code> of two numbers. For n points this makes n(n − 1)/2 comparisons: 28 here.</p>
+<details class="check"><summary>Why start <code>shortest</code> at the distance of points 0 and 1 rather than at 0?</summary><p>Starting at 0, no distance would ever be smaller, and the answer would stay 0 and 1. Start from a real pair, or from <code>Double.MAX_VALUE</code>.</p></details>
+
+<h3>10. More than two dimensions</h3>
+<p>The idea extends to any number of dimensions: a 3D array is an array of 2D arrays. With one row per student, one column per exam, and two parts per exam (multiple choice, essay):</p>
+<pre class="code"><code>double[][][] scores = {
+    {{7.5, 20.5}, {9.0, 22.5}},
+    {{4.5, 21.5}, {9.0, 22.5}},
+    {{6.5, 30.5}, {9.4, 10.5}}
+};
+System.out.println(scores.length + " " + scores[0].length + " " + scores[0][0].length + " " + scores[2][1][0]);</code></pre>
+<pre class="out"><code>3 2 2 9.4</code></pre>
+<p><code>scores[i][j][k]</code> is student i, exam j, part k: student 2's multiple-choice score on exam 1 is 9.4.</p>
+<details class="check"><summary>Write the loop header that walks the exams of student i.</summary><p><code>for (int j = 0; j &lt; scores[i].length; j++)</code></p></details>

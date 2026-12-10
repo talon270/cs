@@ -1,0 +1,155 @@
+<section data-id="r12.ctor-calls-abstract">
+<p><b>The idea.</b> The superclass constructor runs before the subclass's fields are set, but a call it makes still goes to the subclass's method.</p>
+<ol><li><code>new Thermometer()</code> starts with Sensor's constructor.</li><li>It calls unit(), which dynamic binding sends to Thermometer's version. The field unit is not set yet: null. Prints <code>init:null </code>.</li><li>Now unit is set to "C", and Thermometer's constructor body prints <code>T </code>.</li><li>main calls unit() again: C.</li></ol>
+<p><b>Common wrong answer.</b> <code>init:C T C</code>, as if fields were set before any constructor ran. Field initialisers run after the superclass constructor.</p>
+</section>
+<section data-id="r12.array-of-abstract">
+<p><b>The idea.</b> An array of an abstract type is legal; it starts full of null and holds subclass objects.</p>
+<ol><li><code>new Shape[4]</code> makes four null slots, no Shape.</li><li>Slots 0, 1 and 3 get a Square(2), a Rect(3, 5) and a Square(3); slot 2 stays null and is skipped.</li><li>4 + 15 + 9 = 28; the length is still 4.</li></ol>
+<p><b>Common wrong answer.</b> <code>28 3</code>, counting only the filled slots. length is the size the array was made with.</p>
+</section>
+<section data-id="r12.template">
+<p><b>The idea.</b> A concrete method in an abstract class can call an abstract one; each subclass supplies its part.</p>
+<ol><li>Savings() calls <code>super(50)</code>; its fee is 2, so net is 48.</li><li>Current(30) calls <code>super(30)</code>; its fee is 10, so net is 20.</li><li>net is written once, in Account, and calls the right fee for each object.</li></ol>
+<p><b>Common wrong answer.</b> A compile error, because net uses fee before any body exists. No Account object can exist without a subclass that has the body.</p>
+</section>
+<section data-id="r12.reabstract">
+<p><b>The idea.</b> An abstract class may redeclare an inherited concrete method abstract; its concrete subclasses must then supply it.</p>
+<ol><li>a is a plain Base, which is concrete: base.</li><li>b holds a Leaf. Middle made kind abstract, and Leaf overrides it: leaf.</li></ol>
+<p><b>Common wrong answer.</b> A compile error at Middle. Turning an inherited method abstract is legal, if rare.</p>
+</section>
+<section data-id="r12.number-views">
+<p><b>The idea.</b> Every Number subclass implements intValue and doubleValue; intValue drops the fraction.</p>
+<ol><li>intValue: 7 + 2 + 4 + 1 = 14 (2.9 gives 2, 1.5 gives 1).</li><li>doubleValue: 7 + 2.9 + 4 + 1.5 = 15.4.</li></ol>
+<p><b>Common wrong answer.</b> <code>15 15.4</code>, rounding 2.9 up to 3. intValue cuts toward zero, like the (int) cast.</p>
+</section>
+<section data-id="r12.big-equality">
+<p><b>The idea.</b> <code>==</code> compares references, equals compares values, compareTo orders values. BigDecimal's equals also compares the scale.</p>
+<ol><li>a and b are two objects: <code>a == b</code> is false. Same value: equals is true, compareTo is 0.</li><li>2.5 has scale 1, 2.50 has scale 2: equals is false.</li><li>compareTo looks at the value only: 0.</li></ol>
+<p><b>Common wrong answer.</b> <code>true 0</code> on the second line. BigDecimal's equals is stricter than its compareTo.</p>
+</section>
+<section data-id="r12.calendar-add-month">
+<p><b>The idea.</b> Months count from 0, and adding a month keeps the day inside the new month.</p>
+<ol><li>Month 0 is January: the date is 31 January 2025.</li><li>One month on is February. 2025 is not a leap year, so February has 28 days, and the day becomes 28.</li><li>MONTH is 1 (February), the day is 28, and February 2025 has 28 days.</li></ol>
+<p><b>Common wrong answer.</b> <code>2 3 31</code>, rolling over into 3 March. add clamps the day to the end of February.</p>
+</section>
+<section data-id="r12.calendar-add-roll">
+<p><b>The idea.</b> add carries into the larger fields; roll changes one field and leaves the larger ones alone.</p>
+<ol><li>Month 11 is December: both start on 31 December 2025.</li><li>a.add one day: 1 January 2026, printed as 2026/0/1.</li><li>b.roll one day: the day wraps to 1, month and year stay: 2025/11/1.</li><li>1 January 2026 is a Thursday; DAY_OF_WEEK counts Sunday as 1, so Thursday is 5.</li></ol>
+<p><b>Common wrong answer.</b> <code>2026/1/1</code>, reading January as month 1. Calendar months start at 0.</p>
+</section>
+<section data-id="r12.class-beats-default">
+<p><b>The idea.</b> A method inherited from a class wins over an interface's default method.</p>
+<ol><li>Kid gets hello from Base and from Greeter's default. Base's version wins: class.</li><li>Plain has no superclass with hello, so it uses the default: interface.</li></ol>
+<p><b>Common wrong answer.</b> A compile error for Kid, as with two clashing defaults. A class method is not a clash; it simply wins.</p>
+</section>
+<section data-id="r12.two-interfaces">
+<p><b>The idea.</b> When two interfaces declare the same method, one body satisfies both, and one object can be cast between them.</p>
+<ol><li>Player's score() serves Scorer and Ranker alike: 6 each.</li><li>The cast to Ranker succeeds, because the object implements Ranker.</li><li><code>6 + 6</code> is added before the text joins: 12. s and r hold the same object: true.</li></ol>
+<p><b>Common wrong answer.</b> <code>66 true</code>. The two ints are added first; only then does <code>+ " "</code> make text.</p>
+</section>
+<section data-id="r12.super-default">
+<p><b>The idea.</b> When two defaults clash, the class must override the method, and <code>Interface.super.m()</code> calls a chosen one.</p>
+<ol><li>Both overrides id, so the clash is settled.</li><li>It returns Right's id, R, then Left's, L.</li><li>The Left variable does not matter: the object's id runs.</li></ol>
+<p><b>Common wrong answer.</b> <code>L</code>, because x is declared Left. Dynamic binding uses the object's override.</p>
+</section>
+<section data-id="r12.interface-extends">
+<p><b>The idea.</b> An interface can extend several; a class that implements it owes all their methods, and is an instance of each.</p>
+<ol><li>Tile implements Area, so it supplies width and height.</li><li>area() is Area's default: 3 × 4 = 12.</li><li>w.width() is 3, and the Tile is a Height too: true.</li></ol>
+<p><b>Common wrong answer.</b> <code>false</code> at the end, because w is declared Width. instanceof tests the object.</p>
+</section>
+<section data-id="r12.sort-comparable">
+<p><b>The idea.</b> Arrays.sort orders objects by their compareTo.</p>
+<ol><li>compareTo compares times, smallest first.</li><li>51, 55, 58: Isha, Tara, Kabir.</li></ol>
+<p><b>Common wrong answer.</b> <code>Isha Kabir Tara</code>, sorting by name. The order is whatever compareTo says.</p>
+</section>
+<section data-id="r12.sort-reverse">
+<p><b>The idea.</b> Swapping the two sides of a comparison sorts largest first.</p>
+<ol><li><code>other.points - points</code> is negative when this team has more points, so higher scores come first: Q (12), R (9), P (7).</li><li>Q compared with P: 7 − 12 = −5.</li></ol>
+<p><b>Common wrong answer.</b> <code>PRQ</code>, the usual smallest-first order. Read which side is subtracted.</p>
+</section>
+<section data-id="r12.clone-shallow">
+<p><b>The idea.</b> <code>super.clone()</code> copies each field: an int's value, but only a list's reference.</p>
+<ol><li>b is a new object: <code>a == b</code> is false.</li><li>b.count = 5 changes b's own int; a.count stays 1.</li><li>b.items is the same list as a.items, so adding ink shows through a: [pen, ink], and the two references are equal.</li></ol>
+<p><b>Common wrong answer.</b> <code>1 [pen] false false</code>, expecting the list to be copied too. That is a deep copy, which you must write.</p>
+</section>
+<section data-id="r12.clone-not-cloneable">
+<p><b>The idea.</b> Object's clone throws CloneNotSupportedException when the class does not implement Cloneable.</p>
+<ol><li>Token may call <code>super.clone()</code>: protected access allows it inside a subclass, so it compiles.</li><li>Token does not implement Cloneable, so clone throws, and "copied" is skipped.</li><li>The exception's message is the class's name: <code>refused: Token</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>copied</code>. Writing clone is not enough; the class needs the Cloneable mark.</p>
+</section>
+<section data-id="r12.new-number">
+<p><b>The idea.</b> Number is abstract; you make one of its subclasses.</p>
+<ol><li><code>new Number()</code> asks for an object of an abstract class: refused.</li><li>A Number variable is fine: <code>Number n = Integer.valueOf(8);</code> compiles and n.intValue() is 8.</li></ol>
+<p><b>Common wrong answer.</b> It prints 0. No object is ever made; javac stops first.</p>
+</section>
+<section data-id="r12.wrong-signature">
+<p><b>The idea.</b> A method that differs in parameters is an overload and does not implement the abstract method.</p>
+<ol><li>Shape declares <code>area()</code>, with no parameters.</li><li>Circle writes <code>area(int r)</code>: a second, different method.</li><li><code>area()</code> still has no body, and Circle is not abstract: javac refuses, naming <code>area()</code>.</li></ol>
+<p><b>Common wrong answer.</b> Yes, it compiles. The name matches, but the parameter list is part of the method's identity.</p>
+</section>
+<section data-id="r12.abstract-final">
+<p><b>The idea.</b> abstract and final contradict each other.</p>
+<ol><li>abstract says a subclass must finish this class.</li><li>final says no subclass may exist.</li><li>javac refuses the pair: <code>illegal combination of modifiers: abstract and final</code>.</li></ol>
+<p><b>Common wrong answer.</b> It compiles and no Shape can be made. javac rejects the declaration itself.</p>
+</section>
+<section data-id="r12.abstract-static">
+<p><b>The idea.</b> A static method is hidden, not overridden, so it can never be abstract.</p>
+<ol><li>abstract asks a subclass to override score.</li><li>static methods belong to the class and are never overridden.</li><li>No subclass could ever supply the body: <code>illegal combination of modifiers: abstract and static</code>. Remove static from both to keep dynamic binding.</li></ol>
+<p><b>Common wrong answer.</b> It compiles, because Leaf supplies a static score. Leaf's method would hide Root's, not implement it.</p>
+</section>
+<section data-id="r12.interface-not-public">
+<p><b>The idea.</b> Interface methods are public, and an implementation may not narrow that.</p>
+<ol><li><code>String greet();</code> in the interface means <code>public abstract String greet();</code>.</li><li>Hi's greet has no access word, so it is package-private: narrower.</li><li>javac: <code>attempting to assign weaker access privileges; was public</code>. Write <code>public String greet()</code>.</li></ol>
+<p><b>Common wrong answer.</b> Yes, it compiles. The interface never wrote public, but javac adds it.</p>
+</section>
+<section data-id="r12.constant-final">
+<p><b>The idea.</b> Every interface field is public static final, written or not.</p>
+<ol><li><code>int MAX = 3;</code> in an interface is a constant.</li><li><code>MAX++</code> tries to change it: <code>cannot assign a value to final variable MAX</code>.</li><li>To print one more, write <code>MAX + 1</code>, which changes nothing.</li></ol>
+<p><b>Common wrong answer.</b> Each Counter gets its own MAX. Interfaces have no instance fields.</p>
+</section>
+<section data-id="r12.default-conflict">
+<p><b>The idea.</b> Two unrelated default methods with the same header make the class choose.</p>
+<ol><li>Both inherits id() from Left and from Right, with different bodies.</li><li>The order in the implements list decides nothing.</li><li>javac refuses until Both overrides id; inside, <code>Left.super.id()</code> and <code>Right.super.id()</code> reach the two versions.</li></ol>
+<p><b>Common wrong answer.</b> L, because Left is listed first. Java never picks by position.</p>
+</section>
+<section data-id="r12.static-via-class">
+<p><b>The idea.</b> A static interface method belongs to the interface only; implementing classes do not inherit it.</p>
+<ol><li>twice is static in MathOps.</li><li><code>Calc.twice(5)</code> looks for twice in Calc and finds none: <code>cannot find symbol</code>.</li><li><code>MathOps.twice(5)</code> compiles and prints 10.</li></ol>
+<p><b>Common wrong answer.</b> 10. A static method in a superclass is reachable through a subclass's name, but an interface's is not.</p>
+</section>
+<section data-id="r12.clone-protected">
+<p><b>The idea.</b> Cloneable is an empty marker; it does not make Object's protected clone public.</p>
+<ol><li>Paper implements Cloneable but does not override clone.</li><li>Main is not a subclass of Paper, so Object's protected clone is out of reach: <code>clone() has protected access in Object</code>.</li><li>The fix is a <code>public Paper clone()</code> in Paper that calls super.clone and handles CloneNotSupportedException.</li></ol>
+<p><b>Common wrong answer.</b> It prints 10. Implementing the marker allows copying; it does not open the method.</p>
+</section>
+<section data-id="r12.checked-in-impl">
+<p><b>The idea.</b> An implementation may not throw a checked exception the interface's method does not declare.</p>
+<ol><li>Job's run declares no exceptions.</li><li>Backup's run adds <code>throws IOException</code>, a checked exception (round 11).</li><li>Code that calls run through a Job variable would never expect it: <code>overridden method does not throw IOException</code>. Remove the throws clause, or catch inside.</li></ol>
+<p><b>Common wrong answer.</b> The throws clause is ignored. It is part of the method's promise to callers, and javac checks it.</p>
+</section>
+<section data-id="r12.abstract-vs-interface">
+<p><b>The idea.</b> In Java 8 an interface holds constants and methods; only a class holds instance fields.</p>
+<ol><li>An instance field such as <code>private int balance;</code>: abstract class only.</li><li>A method with a body: both, as a default method in an interface.</li><li>A static method: both, since Java 8.</li><li>A constant: both.</li></ol>
+<p><b>Common wrong answer.</b> A method with a body. That was true before Java 8; default methods changed it.</p>
+</section>
+<section data-id="r12.rect-shape">
+<p><b>The idea.</b> A concrete subclass gives a body to every abstract method it inherits.</p>
+<ol><li><code>extends Shape</code>, with fields for the two sides.</li><li>The constructor stores them.</li><li><code>area()</code> returns w × h, <code>perimeter()</code> returns 2(w + h), each with exactly the abstract header.</li><li>For 3 by 4.5: 13.5 and 15.0.</li></ol>
+<p><b>Common wrong answer.</b> Writing only area. Rect then stays abstract, and <code>new Rect(3, 4.5)</code> is refused.</p>
+</section>
+<section data-id="r12.largest">
+<p><b>The idea.</b> A parameter of the abstract type accepts every subclass, and dynamic binding picks each area.</p>
+<ol><li>Start with the first shape as the best so far.</li><li>Replace it only when a shape's area is strictly larger, so the first of equal areas is kept.</li><li>Areas 4, 10, 9, 9: the Rect 2 by 5 wins. Then 9 against 9: the Square stays.</li></ol>
+<p><b>Common wrong answer.</b> Using <code>&gt;=</code>, which returns the last of equal shapes.</p>
+</section>
+<section data-id="r12.comparable-book">
+<p><b>The idea.</b> compareTo compares the main key first, and the second key only on a tie.</p>
+<ol><li>Different page counts: <code>Integer.compare(pages, other.pages)</code>, fewer first.</li><li>Equal page counts: String's compareTo, which orders titles A to Z.</li><li>120, 250, then the two 300s by title: Go C Java Rust.</li></ol>
+<p><b>Common wrong answer.</b> Leaving out the tie-break. Java and Rust then keep their original order, Rust first.</p>
+</section>
+<section data-id="r12.deep-clone">
+<p><b>The idea.</b> A deep copy clones each reference field after super.clone() has copied the object.</p>
+<ol><li><code>super.clone()</code> makes the new Scores; its marks still points at the original array.</li><li><code>copy.marks = marks.clone();</code> gives the copy its own array.</li><li>The checked CloneNotSupportedException cannot happen here, since Scores implements Cloneable, so it is turned into an AssertionError.</li></ol>
+<p><b>Common wrong answer.</b> Returning <code>(Scores) super.clone()</code> alone. That shallow copy shares the array, and the original would print 99.</p>
+</section>

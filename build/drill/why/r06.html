@@ -1,0 +1,77 @@
+<section data-id="r06.last-index">
+<p><b>The idea.</b> Indices start at 0, so an array of size 10 runs from <code>x[0]</code> to <code>x[9]</code>.</p>
+<p><code>x[10]</code> is one past the end: reading or writing it is undefined behaviour, and the compiler will not stop you. <code>x[-1]</code> is before the start, equally invalid — C has no Python-style negative indices.</p>
+</section>
+<section data-id="r06.vla-init">
+<p><b>The idea.</b> In C, <code>const int n</code> is a read-only variable, not a compile-time constant. So <code>int a[n]</code> inside a function is a <b>variable-length array</b>, and a VLA cannot have an initialiser.</p>
+<p>gcc stops: <i>variable-sized object may not be initialized</i>. The deck's "Alternate Version 1" gets away with <code>int a[size]</code> only because it never initialises it. Use <code>#define N 5</code> for array sizes.</p>
+</section>
+<section data-id="r06.array-assign">
+<p><b>The idea.</b> An array name cannot be assigned to. Copying means copying each element.</p>
+<p><code>b = a;</code> gives <i>error: assignment to expression with array type</i>. <code>b[3] = a[3]</code> compiles but copies one element — and index 3 is out of bounds for both. <code>b[] = a[]</code> is not C at all.</p>
+</section>
+<section data-id="r06.bounds-ub">
+<p><b>The idea.</b> C does not check array bounds, at compile time or at run time. Writing <code>m[8]</code> in a 5-element array stores 75 into memory that belongs to something else.</p>
+<p>The standard calls it <b>undefined behaviour</b>, meaning no outcome is guaranteed, including "it works". The deck's own wording is "would not necessarily cause an error". AddressSanitizer (<code>-fsanitize=address</code>) is how you find it.</p>
+</section>
+<section data-id="r06.size-count">
+<p><b>The idea.</b> <code>sizeof</code> on an array is its total size in bytes; divide by one element's size for the count.</p>
+<ol><li>6 ints × 4 bytes = <code>24</code>.</li><li>24 / 4 = <code>6</code>.</li></ol>
+<p>This only works in the scope where the array is declared. In a function that received the array, <code>sizeof</code> gives 8 — the size of an address (trace T10).</p>
+</section>
+<section data-id="r06.reverse-print">
+<p><b>The idea.</b> Walk the indices from the last (3) down to the first (0).</p>
+<p>a[3] = 8, a[2] = 6, a[1] = 4, a[0] = 2: <code>8642</code>. The array itself is unchanged; only the printing order differs.</p>
+</section>
+<section data-id="r06.min-loop">
+<p><b>The idea.</b> Track the smallest value so far and its index. <code>&lt;</code> updates only for a strictly smaller value.</p>
+<ol><li>Start: min = 4, at = 0.</li><li>i = 1: 9 is not smaller.</li><li>i = 2: −1 &lt; 4 → min = −1, at = 2.</li><li>i = 3: 6 is not smaller.</li><li>i = 4: −1 &lt; −1 is false, so at stays 2.</li></ol>
+<p>Output: <code>-1 at 2</code>. With <code>&lt;=</code> it would report the last −1, index 4.</p>
+</section>
+<section data-id="r06.shift-left">
+<p><b>The idea.</b> Each element takes its right-hand neighbour's value, going left to right. Nothing is lost because each source is read before it is overwritten.</p>
+<ol><li>a[0] = a[1] → 2; a[1] = a[2] → 3; a[2] = a[3] → 4; a[3] = a[4] → 5.</li><li>a[4] is not touched: still 5.</li></ol>
+<p>Output: <code>23455</code>. The last value is duplicated, not cleared.</p>
+</section>
+<section data-id="r06.shift-wrong">
+<p><b>The idea.</b> Going left to right, each step copies the value the previous step just wrote.</p>
+<ol><li>a[1] = a[0] → 6.</li><li>a[2] = a[1] → 6 (already overwritten).</li><li>a[3], a[4] → 6.</li></ol>
+<p>Output: <code>6 6 6 6 6</code>. To shift right, loop from the end: <code>for (i = 4; i &gt; 0; i--) a[i] = a[i - 1];</code>.</p>
+</section>
+<section data-id="r06.index-expr">
+<p><b>The idea.</b> An index is any integer expression. Work out the index first, then fetch.</p>
+<ol><li><code>a[i + 2]</code> = a[3] → 40.</li><li><code>a[i] + 2</code> = 20 + 2 → 22 (the brackets close before the +).</li><li><code>a[a[0] / 10 + 2]</code>: a[0] = 10; 10 / 10 + 2 = 3; a[3] → 40.</li></ol>
+<p>Output: <code>40 22 40</code>.</p>
+</section>
+<section data-id="r06.2d-partial">
+<p><b>The idea.</b> Each inner brace list fills one row; anything not listed is 0.</p>
+<ol><li>Row 0: <code>{1}</code> → 1, 0, 0.</li><li>Row 1: <code>{2, 3}</code> → 2, 3, 0.</li><li>Row 2: not listed → 0, 0, 0.</li></ol>
+<p>m[0][0] = 1, m[0][1] = 0, m[1][1] = 3, m[2][2] = 0 → <code>1 0 3 0</code>.</p>
+</section>
+<section data-id="r06.2d-flat">
+<p><b>The idea.</b> Without inner braces, the values fill the array in memory order: row 0 first, then row 1.</p>
+<ol><li>Row 0 takes 1, 2, 3.</li><li>Row 1 takes 4, then zeros.</li></ol>
+<p>m[0][2] = 3, m[1][0] = 4, m[1][2] = 0 → <code>3 4 0</code>. Compare the previous card, where the braces changed which row each value landed in.</p>
+</section>
+<section data-id="r06.diagonals">
+<p><b>The idea.</b> <code>m[i][i]</code> is the main diagonal; <code>m[i][2 - i]</code> is the other one.</p>
+<ol><li>i = 0: m[0][0] + m[0][2] = 1 + 3.</li><li>i = 1: m[1][1] + m[1][1] = 5 + 5 — the centre is counted twice.</li><li>i = 2: m[2][2] + m[2][0] = 9 + 7.</li></ol>
+<p>4 + 10 + 16 = <b>30</b>.</p>
+</section>
+<section data-id="r06.sum-avg">
+<p><b>The idea.</b> Accumulate in an int, then divide with one operand made a double.</p>
+<p><code>(double)sum / n</code> converts sum first, so the division keeps its fraction: 18 / 4 = 4.5. <code>sum / n</code> would be 4, and printing an int with <code>%.1f</code> is undefined behaviour (round 3).</p>
+</section>
+<section data-id="r06.reverse">
+<p><b>The idea.</b> Swap pairs from the outside in, with two indices moving towards each other. Stop when they meet.</p>
+<ol><li><code>i = 0, j = n - 1</code>: first and last.</li><li>Swap through a temporary.</li><li><code>i++, j--</code>, while <code>i &lt; j</code>.</li></ol>
+<p>Odd length: the middle element meets itself and stays. Running i all the way to n would swap each pair twice and undo the reversal.</p>
+</section>
+<section data-id="r06.above-avg">
+<p><b>The idea.</b> Two passes: one to find the sum, one to count. The average is not known until the first pass ends.</p>
+<p>The model answer avoids floating point: <code>a[i] &gt; sum / n</code> exactly when <code>a[i] * n &gt; sum</code>, since n is positive. A version with <code>double avg = (double)sum / n;</code> is equally right. For {2, 9, 4, 7, 3} the average is 5, and 9 and 7 are above it.</p>
+</section>
+<section data-id="r06.transpose">
+<p><b>The idea.</b> The transpose swaps rows and columns: the transpose's row j is the original's column j. So the <b>outer</b> loop runs over the original columns.</p>
+<p>Row 0 of the output is m[0][0], m[1][0] = 1 4. Swapping the loops back prints the original matrix.</p>
+</section>

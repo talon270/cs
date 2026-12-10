@@ -1,0 +1,586 @@
+<div class="lesson-map"><b>What you need first:</b> round 10. An abstract class is a superclass too general to make objects from: it fixes what every subclass must do and leaves part of the how to each of them. An interface goes further: a list of abilities that any class, related or not, can promise to have. The library's Number, Calendar, Comparable and Cloneable are the worked examples.
+<ol><li>Abstract classes</li><li>Abstract methods</li><li>A concrete subclass implements every one</li><li>Constructors still run</li><li>An abstract class is still a type</li><li>What abstract cannot combine with</li><li>Number: the abstract parent of the numeric classes</li><li>Calendar and GregorianCalendar</li><li>Interfaces</li><li>What an interface may hold</li><li>Several interfaces, and interfaces that extend interfaces</li><li>default and static methods</li><li>Comparable: a natural order for sorting</li><li>Cloneable: copying an object</li><li>Interface or abstract class?</li></ol></div>
+
+<h3>1. Abstract classes</h3>
+<p>A shape in general has no area: only circles, squares and triangles do. Round 10 would give <code>Shape</code> an area method that returns 0, and that 0 is a wrong answer the program can print. Mark the class <code>abstract</code> instead, and Java makes no object of the class itself, only of its subclasses:</p>
+<pre class="code"><code>abstract class Shape {
+    String color = "white";
+
+    String describe() {
+        return color + " shape";
+    }
+}
+
+class Circle extends Shape {
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Shape s = new Circle();
+        System.out.println(s.describe());
+    }
+}</code></pre>
+<pre class="out"><code>white shape</code></pre>
+<p>An abstract class may hold fields, constructors and ordinary methods, all inherited as usual. Only <code>new Shape()</code> is forbidden:</p>
+<pre class="code"><code>abstract class Shape {
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Shape s = new Shape();
+    }
+}</code></pre>
+<pre class="out"><code>Main.java:6: error: Shape is abstract; cannot be instantiated</code></pre>
+<p>A class without <code>abstract</code> is called <b>concrete</b>. The word says "this is a category, not a thing": there are circles and squares, but no plain shapes.</p>
+<details class="check"><summary>Circle above has no body at all. Can you write <code>new Circle()</code>?</summary><p>Yes. Circle is concrete: it inherits color and describe, and has nothing left to fill in.</p></details>
+
+<h3>2. Abstract methods</h3>
+<p>An <b>abstract method</b> has a header and no body: a semicolon where the braces would be. It says "every subclass has this method" and leaves each subclass to write its own:</p>
+<pre class="code"><code>abstract class Shape {
+    abstract double area();
+
+    String describe() {
+        return "area " + area();
+    }
+}
+
+class Square extends Shape {
+    double side = 3;
+
+    double area() {
+        return side * side;
+    }
+}
+
+class Circle extends Shape {
+    double r = 1;
+
+    double area() {
+        return 3.0 * r * r;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Shape[] all = {new Square(), new Circle()};
+        for (Shape s : all)
+            System.out.println(s.describe());
+    }
+}</code></pre>
+<pre class="out"><code>area 9.0
+area 3.0</code></pre>
+<p>describe is written once, in Shape, and calls area without knowing which area it will get. Dynamic binding (round 10) picks the subclass's version at run time. This is the main use of an abstract class: the shared part written once, the part that varies left to each subclass.</p>
+<p>Two rules come with it. An abstract method may not have a body, not even an empty one. And a class that has an abstract method must itself be declared abstract; javac does not add the word for you:</p>
+<pre class="code"><code>public class Main {
+    abstract void show();
+
+    public static void main(String[] args) {
+    }
+}</code></pre>
+<pre class="out"><code>Main.java:1: error: Main is not abstract and does not override abstract method show() in Main</code></pre>
+<details class="check"><summary>Why may describe call area, when Shape has no body for it?</summary><p>No object of Shape itself can exist. Whenever describe runs, <code>this</code> is a Square or a Circle, and that object has an area body.</p></details>
+
+<h3>3. A concrete subclass implements every one</h3>
+<p>To be concrete, a subclass must override every abstract method it inherits, even one it never calls:</p>
+<pre class="code"><code>abstract class Figure {
+    abstract int area();
+
+    abstract int perimeter();
+}
+
+class Square extends Figure {
+    int area() {
+        return 9;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+    }
+}</code></pre>
+<pre class="out"><code>Main.java:7: error: Square is not abstract and does not override abstract method perimeter() in Figure</code></pre>
+<p>There are two fixes: give Square a perimeter, or declare Square abstract too and let a later subclass finish the job.</p>
+<p>The override must match the header exactly: same name, same parameter types. A method with the same name and different parameters is an overload (round 10), a new method beside the abstract one, which stays without a body. javac's message names the method still missing, which is how you spot it.</p>
+<div class="warn"><b>The deck says a class that inherits an abstract class "becomes" abstract.</b> javac makes nothing abstract on its own. Until the subclass is written <code>abstract</code> or gives every method a body, javac refuses it with the error above.</div>
+<details class="check"><summary><code>Shape</code> declares <code>abstract double area();</code>. Does <code>double area(double r) { … }</code> in Circle implement it?</summary><p>No. Different parameters make it an overload. Circle still owes <code>area()</code>, and javac says so.</p></details>
+
+<h3>4. Constructors still run</h3>
+<p>An abstract class cannot be made with new, but it can have constructors. They run as part of building a subclass object, through <code>super(…)</code>, exactly as in round 10:</p>
+<pre class="code"><code>abstract class Account {
+    private int balance;
+
+    Account(int balance) {
+        this.balance = balance;
+        System.out.println("Account " + balance);
+    }
+
+    int getBalance() {
+        return balance;
+    }
+}
+
+class Savings extends Account {
+    Savings() {
+        super(100);
+        System.out.println("Savings");
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Account a = new Savings();
+        System.out.println(a.getBalance());
+    }
+}</code></pre>
+<pre class="out"><code>Account 100
+Savings
+100</code></pre>
+<p>Round 10's rule still holds. Account has only <code>Account(int)</code>, so every subclass constructor must call super with a value; without one, javac inserts <code>super()</code> and refuses it.</p>
+<div class="warn"><b>A constructor that calls an abstract method runs the subclass's version before the subclass is ready.</b> The superclass constructor runs first, before the subclass's fields are set. Dynamic binding still sends the call to the subclass, which then sees its fields at their default values:</div>
+<pre class="code"><code>abstract class Device {
+    Device() {
+        System.out.println("label: " + label());
+    }
+
+    abstract String label();
+}
+
+class Phone extends Device {
+    private String model = "Nova";
+
+    String label() {
+        return model;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Phone p = new Phone();
+        System.out.println("label: " + p.label());
+    }
+}</code></pre>
+<pre class="out"><code>label: null
+label: Nova</code></pre>
+<p>Building a Phone takes three steps, in this order: Device's constructor runs, with model still null; model is set to "Nova"; Phone's constructor body runs. The question bank sets this trap.</p>
+<details class="check"><summary>If model were an <code>int</code> set to 5, what would the first line print?</summary><p><code>label: 0</code>, the default for an int field, for the same reason.</p></details>
+
+<h3>5. An abstract class is still a type</h3>
+<p>You cannot make a Shape, but you can declare Shape variables, parameters, return types and arrays, and they hold any subclass object. <code>new Shape[3]</code> makes an array of three references, all null. It makes no Shape, so it is legal:</p>
+<pre class="code"><code>abstract class Shape {
+    abstract double area();
+}
+
+class Square extends Shape {
+    double side;
+
+    Square(double side) {
+        this.side = side;
+    }
+
+    double area() {
+        return side * side;
+    }
+}
+
+public class Main {
+    static double total(Shape[] shapes) {
+        double sum = 0;
+        for (Shape s : shapes)
+            if (s != null)
+                sum += s.area();
+        return sum;
+    }
+
+    public static void main(String[] args) {
+        Shape[] shapes = new Shape[3];
+        shapes[0] = new Square(2);
+        shapes[2] = new Square(1.5);
+        System.out.println(total(shapes) + " " + (shapes[1] == null));
+    }
+}</code></pre>
+<pre class="out"><code>6.25 true</code></pre>
+<p>total works for every kind of shape that exists now, and for every one written later. That is why a parameter is usually given the most general type that has the methods the method needs.</p>
+<details class="check"><summary>Is <code>Shape[] s = {new Square(2), new Shape()};</code> legal?</summary><p>No, because of <code>new Shape()</code>. The array of Shape is fine; making a Shape is not.</p></details>
+
+<h3>6. What abstract cannot combine with</h3>
+<table><tr><th>Declaration</th><th>Compiles?</th><th>Why</th></tr>
+<tr><td><code>abstract final class Shape</code></td><td>No</td><td>abstract needs a subclass to finish it; final forbids subclasses.</td></tr>
+<tr><td><code>abstract final void show();</code></td><td>No</td><td>abstract needs an override; final forbids one.</td></tr>
+<tr><td><code>abstract static int score();</code></td><td>No</td><td>Static methods are hidden, never overridden (round 10), so no subclass could supply the body.</td></tr>
+<tr><td><code>private abstract void step();</code></td><td>No</td><td>A subclass cannot see a private method, so it cannot override it.</td></tr>
+<tr><td><code>abstract double area() { return 0; }</code></td><td>No</td><td>abstract means no body.</td></tr>
+<tr><td>An abstract class with no abstract methods</td><td>Yes</td><td>The word then only forbids new on the class itself.</td></tr>
+<tr><td>An abstract subclass of a concrete class</td><td>Yes</td><td>Every abstract class extends Object, which is concrete.</td></tr>
+<tr><td>An abstract method that overrides a concrete one</td><td>Yes</td><td>The subclass declares the inherited body wrong for its family and makes its own subclasses replace it.</td></tr></table>
+<p>javac's message for each of the first four is <code>illegal combination of modifiers</code>, naming the two words. An abstract class with only concrete methods still works as a superclass:</p>
+<pre class="code"><code>abstract class Counter {
+    int count = 10;
+
+    int bump() {
+        count += 5;
+        return count;
+    }
+}
+
+class Tally extends Counter {
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Counter c = new Tally();
+        System.out.println(c.bump() + " " + c.count);
+    }
+}</code></pre>
+<pre class="out"><code>15 15</code></pre>
+<details class="check"><summary>Why would anyone write an abstract class with no abstract methods?</summary><p>To share code among subclasses while saying that the general class on its own is not a meaningful object, so nobody makes one by mistake.</p></details>
+
+<h3>7. Number: the abstract parent of the numeric classes</h3>
+<p>Integer, Double, Long, Float, Short, Byte, BigInteger and BigDecimal all extend the abstract class <b>Number</b>. Number declares <code>intValue()</code>, <code>longValue()</code>, <code>floatValue()</code> and <code>doubleValue()</code> abstract, and each subclass implements them. So one Number variable, array or list can hold any of them:</p>
+<pre class="code"><code>Number[] values = {Integer.valueOf(9), Double.valueOf(3.75), Long.valueOf(2)};
+double sum = 0;
+int whole = 0;
+for (Number n : values) {
+    sum += n.doubleValue();
+    whole += n.intValue();
+}
+System.out.println(sum + " " + whole);</code></pre>
+<pre class="out"><code>14.75 14</code></pre>
+<p><code>intValue()</code> of 3.75 is 3: it drops the fraction, as the <code>(int)</code> cast does (round 2). So adding the int values loses 0.75 that adding the double values keeps.</p>
+<p><b>BigInteger</b> holds a whole number of any size, past long's limit. <b>BigDecimal</b> holds a decimal exactly, so 0.1 + 0.2 is 0.3. Both are objects: you call <code>add</code>, <code>subtract</code>, <code>multiply</code> and <code>divide</code> instead of using operators.</p>
+<pre class="code"><code>import java.math.BigDecimal;
+import java.math.BigInteger;
+
+public class Main {
+    public static void main(String[] args) {
+        BigInteger big = new BigInteger("9223372036854775807");
+        System.out.println(big.add(BigInteger.ONE));
+        BigDecimal a = new BigDecimal("0.1");
+        System.out.println(a.add(new BigDecimal("0.2")) + " " + (0.1 + 0.2));
+    }
+}</code></pre>
+<pre class="out"><code>9223372036854775808
+0.3 0.30000000000000004</code></pre>
+<p>As with String (round 5), <code>==</code> on two of these compares references, and <code>equals</code> compares values. BigDecimal adds a twist: its equals also compares the <b>scale</b>, the number of digits after the point, so 2.5 and 2.50 are not equal. Its <code>compareTo</code> (section 13) compares the values only, and returns 0 for them.</p>
+<details class="check"><summary>What is <code>new BigDecimal("1.0").equals(new BigDecimal("1"))</code>?</summary><p>false: the scales differ (1 and 0). Their compareTo is 0.</p></details>
+
+<h3>8. Calendar and GregorianCalendar</h3>
+<p><b>Calendar</b> is an abstract class for reading the parts of a date: year, month, day, weekday. <b>GregorianCalendar</b> is its concrete subclass for the calendar in everyday use. <code>new Calendar()</code> is refused like <code>new Shape()</code>. Write <code>new GregorianCalendar(year, month, day)</code>, or <code>new GregorianCalendar()</code> for the present moment, and read a part with <code>get</code>:</p>
+<pre class="code"><code>Calendar c = new GregorianCalendar(2026, 7, 15);
+System.out.println(c.get(Calendar.YEAR) + " " + c.get(Calendar.MONTH) + " " + c.get(Calendar.DAY_OF_MONTH));
+System.out.println(c.get(Calendar.DAY_OF_WEEK) + " " + c.get(Calendar.DAY_OF_YEAR));</code></pre>
+<pre class="out"><code>2026 7 15
+7 227</code></pre>
+<div class="warn"><b>Months count from 0.</b> 7 is August, not July: January is 0 and December is 11. Days of the month count from 1. DAY_OF_WEEK runs from 1 for Sunday to 7 for Saturday, so 15 August 2026 is a Saturday. The constants <code>Calendar.JANUARY</code> to <code>Calendar.DECEMBER</code> exist to avoid the off-by-one; <code>Calendar.AUGUST</code> is 7.</div>
+<p><code>add(field, n)</code> moves the date and carries into the larger parts: 5 days after 30 March is 4 April. <code>roll(field, n)</code> changes one part and leaves the larger ones alone: the day wraps round inside March. Both change the Calendar they are called on, so the example clones it first (section 14):</p>
+<pre class="code"><code>Calendar a = new GregorianCalendar(2026, Calendar.MARCH, 30);
+Calendar b = (Calendar) a.clone();
+a.add(Calendar.DAY_OF_MONTH, 5);
+b.roll(Calendar.DAY_OF_MONTH, 5);
+System.out.println((a.get(Calendar.MONTH) + 1) + "/" + a.get(Calendar.DAY_OF_MONTH) + " "
+        + (b.get(Calendar.MONTH) + 1) + "/" + b.get(Calendar.DAY_OF_MONTH));</code></pre>
+<pre class="out"><code>4/4 3/4</code></pre>
+<p>Adding a month to 31 January gives the last day of February, not 3 March: add keeps the day inside the new month. <code>getActualMaximum(Calendar.DAY_OF_MONTH)</code> gives the number of days in the current month.</p>
+<details class="check"><summary><code>new GregorianCalendar(2026, 12, 1)</code>: which date is it?</summary><p>1 January 2027. Month 12 is one past December, and GregorianCalendar carries the extra month into the year.</p></details>
+
+<h3>9. Interfaces</h3>
+<p>An abstract class says what its subclasses <i>are</i>. An <b>interface</b> says what a class <i>can do</i>, for classes that may share nothing else. A phone and a radio are unrelated, but both can play music:</p>
+<pre class="code"><code>interface Playable {
+    void play();
+}
+
+class Phone implements Playable {
+    public void play() {
+        System.out.println("Phone playing");
+    }
+
+    void call() {
+        System.out.println("Calling");
+    }
+}
+
+class Radio implements Playable {
+    public void play() {
+        System.out.println("Radio playing");
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Playable[] players = {new Phone(), new Radio()};
+        for (Playable p : players)
+            p.play();
+        ((Phone) players[0]).call();
+    }
+}</code></pre>
+<pre class="out"><code>Phone playing
+Radio playing
+Calling</code></pre>
+<p>A class <b>implements</b> an interface with the word <code>implements</code> and a public body for each of its methods. Like an abstract class, an interface is a type: a variable, parameter or array of it holds any object whose class implements it. Also like an abstract class, it cannot be made with new. Through a Playable variable you can call only what Playable declares, so call needs a cast to Phone, exactly as in round 10. Each interface compiles to its own .class file, as a class does.</p>
+<details class="check"><summary>Does <code>players[1].call();</code> compile?</summary><p>No. The variable's type is Playable, and Playable declares no call. (The object is a Radio, which has no call either.)</p></details>
+
+<h3>10. What an interface may hold</h3>
+<p>In Java 8 an interface holds constants, abstract methods, and default and static methods (section 12). It has no instance fields and no constructors. javac adds the missing words to what you write:</p>
+<table><tr><th>You write</th><th>javac reads</th></tr>
+<tr><td><code>int MAX = 3;</code></td><td><code>public static final int MAX = 3;</code></td></tr>
+<tr><td><code>void play();</code></td><td><code>public abstract void play();</code></td></tr></table>
+<p>Two rules follow. A constant cannot change: <code>MAX++</code> is refused. And the implementing method must be public. Leave the word out and the method is package-private, narrower than the interface's public, which javac refuses:</p>
+<pre class="code"><code>interface Payable {
+    double pay();
+}
+
+class Hourly implements Payable {
+    double pay() {
+        return 8 * 150.0;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+    }
+}</code></pre>
+<pre class="out"><code>Main.java:6: error: pay() in Hourly cannot implement pay() in Payable
+  attempting to assign weaker access privileges; was public</code></pre>
+<p>Read a constant as <code>Interface.NAME</code> anywhere, or as a plain <code>NAME</code> inside a class that implements the interface:</p>
+<pre class="code"><code>interface Limits {
+    int MAX = 3;
+    double RATE = 0.5;
+}
+
+class Meter implements Limits {
+    double cap() {
+        return MAX * RATE;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(Limits.MAX + " " + new Meter().cap());
+    }
+}</code></pre>
+<pre class="out"><code>3 1.5</code></pre>
+<p>If a class implements two interfaces that each have a constant called VALUE, a plain <code>VALUE</code> is ambiguous and javac refuses it. Write <code>Red.VALUE</code> or <code>Blue.VALUE</code>.</p>
+<div class="warn"><b>The deck says interface constants must be in capitals.</b> That is a naming convention, not a rule of the language: javac accepts a lower-case name, and the field is still public static final. Write capitals anyway, because every Java programmer reads MAX as a constant.</div>
+<pre class="code"><code>interface Sizes {
+    int small = 1;
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(Sizes.small);
+    }
+}</code></pre>
+<pre class="out"><code>1</code></pre>
+<details class="check"><summary>Can an interface declare <code>int count;</code> with no value?</summary><p>No. It is a constant, public static final, and a final field must be given its value where it is declared.</p></details>
+
+<h3>11. Several interfaces, and interfaces that extend interfaces</h3>
+<p>A class extends one class, but it may implement any number of interfaces, listed after one <code>implements</code>, with <code>extends</code> first. This gives Java most of what multiple inheritance gives C++, without two superclasses competing over fields and bodies:</p>
+<pre class="code"><code>class Animal {
+    String name;
+
+    Animal(String name) {
+        this.name = name;
+    }
+}
+
+interface Swimmer {
+    String swim();
+}
+
+interface Flyer {
+    String fly();
+}
+
+class Duck extends Animal implements Swimmer, Flyer {
+    Duck() {
+        super("duck");
+    }
+
+    public String swim() {
+        return name + " swims";
+    }
+
+    public String fly() {
+        return name + " flies";
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Duck d = new Duck();
+        Swimmer s = d;
+        Flyer f = d;
+        System.out.println(s.swim() + ", " + f.fly());
+        System.out.println((d instanceof Animal) + " " + (s instanceof Flyer));
+    }
+}</code></pre>
+<pre class="out"><code>duck swims, duck flies
+true true</code></pre>
+<p>A Duck is an Animal, a Swimmer, a Flyer and an Object at once. <code>s instanceof Flyer</code> is true because instanceof looks at the object, not at the variable.</p>
+<ul><li>If two interfaces declare the same abstract method, one public body satisfies both.</li>
+<li>If they declare the same name and parameters with different return types, no class can implement both, and javac refuses it.</li>
+<li>An interface may <b>extend</b> one or more interfaces. A class that implements it owes the methods of all of them.</li>
+<li>An abstract class may implement an interface and leave some of its methods for a subclass to supply.</li></ul>
+<details class="check"><summary><code>interface C extends A, B</code>, and class D implements C. Is a D an A?</summary><p>Yes. <code>new D() instanceof A</code> is true, and an A variable can hold a D.</p></details>
+
+<h3>12. default and static methods</h3>
+<p>Java 8 lets an interface carry bodies of two kinds. A <b>default method</b> is an instance method with a body, inherited by every implementing class that does not override it. A <b>static method</b> belongs to the interface alone and is called through the interface's name:</p>
+<pre class="code"><code>interface Greeter {
+    String name();
+
+    default String greet() {
+        return "Hello, " + name();
+    }
+
+    static String shout(String s) {
+        return s.toUpperCase() + "!";
+    }
+}
+
+class English implements Greeter {
+    public String name() {
+        return "Asha";
+    }
+}
+
+class Polite implements Greeter {
+    public String name() {
+        return "Dev";
+    }
+
+    public String greet() {
+        return "Good morning, " + name();
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Greeter[] gs = {new English(), new Polite()};
+        for (Greeter g : gs)
+            System.out.println(Greeter.shout(g.greet()));
+    }
+}</code></pre>
+<pre class="out"><code>HELLO, ASHA!
+GOOD MORNING, DEV!</code></pre>
+<p>Default methods let an interface gain a method years later without breaking every class that already implements it. The rules for clashes:</p>
+<table><tr><th>Situation</th><th>Result</th></tr>
+<tr><td>A static interface method called through an implementing class, <code>Calc.twice(5)</code></td><td>Refused: <code>cannot find symbol</code>. Write <code>MathOps.twice(5)</code>.</td></tr>
+<tr><td>Two interfaces give a class the same default method</td><td>Refused until the class overrides it. Inside the override, <code>Left.super.id()</code> calls one interface's version.</td></tr>
+<tr><td>A superclass and an interface both give the method</td><td>The superclass's version wins.</td></tr>
+<tr><td>A subinterface overrides a default</td><td>The subinterface's version wins; it can still call <code>One.super.val()</code>.</td></tr>
+<tr><td>An interface method with a body but no <code>default</code></td><td>Refused: <code>interface abstract methods cannot have body</code>.</td></tr></table>
+<div class="warn"><b>Private interface methods are Java 9.</b> The question bank's Q21 and Q22 put a <code>private</code> helper method inside an interface. At the Java 8 level this drill compiles at, javac refuses it: <code>private interface methods are not supported in -source 8</code>. Under Java 9 or later it compiles: the interface's default and static methods can call the helper, and nothing outside the interface can. Checked on this machine with <code>--release 9</code>; not drilled here.</div>
+<details class="check"><summary>A class implements Greeter and does not write greet. Does it compile?</summary><p>Yes, if it writes name. greet has a default body, so only the abstract name is owed.</p></details>
+
+<h3>13. Comparable: a natural order for sorting</h3>
+<p><code>java.lang.Comparable&lt;E&gt;</code> has one method, <code>int compareTo(E o)</code>. Its result says how this object compares with o: negative if this comes first, zero if they tie, positive if this comes after. String, Integer, Double, BigInteger, BigDecimal and Date all implement it, which is how <code>Arrays.sort</code> sorts arrays of them:</p>
+<pre class="code"><code>System.out.println("apple".compareTo("banana") + " " + Integer.valueOf(5).compareTo(5) + " "
+        + Integer.valueOf(9).compareTo(2));</code></pre>
+<pre class="out"><code>-1 0 1</code></pre>
+<p>Your own class gets the same by implementing <code>Comparable&lt;YourClass&gt;</code>:</p>
+<pre class="code"><code>import java.util.Arrays;
+
+class Student implements Comparable&lt;Student&gt; {
+    String name;
+    int marks;
+
+    Student(String name, int marks) {
+        this.name = name;
+        this.marks = marks;
+    }
+
+    public int compareTo(Student other) {
+        return Integer.compare(marks, other.marks);
+    }
+
+    public String toString() {
+        return name + ":" + marks;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Student[] cls = {new Student("Ravi", 72), new Student("Meera", 91), new Student("Anil", 65)};
+        Arrays.sort(cls);
+        System.out.println(Arrays.toString(cls));
+    }
+}</code></pre>
+<pre class="out"><code>[Anil:65, Ravi:72, Meera:91]</code></pre>
+<ul><li><code>Integer.compare(a, b)</code> returns negative, zero or positive in the right sense. Swap its two arguments to sort the other way, largest first.</li>
+<li><code>Collections.sort(list)</code> does the same for an ArrayList.</li>
+<li>Write the header as <code>compareTo(Student other)</code>. <code>compareTo(Object other)</code> does not implement <code>Comparable&lt;Student&gt;</code>, and javac reports a name clash.</li>
+<li>Arrays.sort on objects whose class does not implement Comparable compiles, then throws ClassCastException at run time.</li></ul>
+<p class="tip"><b>Coming from C.</b> compareTo answers the way <code>strcmp</code> does (c-drill round 10): negative, zero or positive, and only the sign means anything.</p>
+<details class="check"><summary>Is <code>return marks - other.marks;</code> a correct compareTo?</summary><p>For marks it is: the sign comes out right. For values near int's limits the subtraction overflows and the sign flips, so Integer.compare is the safe habit.</p></details>
+
+<h3>14. Cloneable: copying an object</h3>
+<p><code>b = a</code> copies a reference; both names then share one object (round 9). To get a second object with the same contents, a class implements <b>Cloneable</b> and overrides <code>clone()</code>. Cloneable is a <b>marker interface</b>: it has no methods at all. It only marks the class as one whose objects may be copied; Object's clone checks for the mark and throws CloneNotSupportedException without it.</p>
+<p>Object's clone is protected, so a class that wants to be copied overrides it as public, calls <code>super.clone()</code> to do the copying, and handles the checked exception javac insists on:</p>
+<pre class="code"><code>class Point implements Cloneable {
+    int x, y;
+
+    Point(int x, int y) {
+        this.x = x;
+        this.y = y;
+    }
+
+    public Point clone() {
+        try {
+            return (Point) super.clone();
+        } catch (CloneNotSupportedException e) {
+            throw new AssertionError(e);
+        }
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Point a = new Point(1, 2);
+        Point b = a.clone();
+        Point c = a;
+        b.x = 7;
+        c.y = 9;
+        System.out.println(a.x + "," + a.y + " " + b.x + "," + b.y + " " + (a == b) + " " + (a == c));
+    }
+}</code></pre>
+<pre class="out"><code>1,9 7,2 false true</code></pre>
+<p>The override may return Point instead of Object, so callers need no cast. The catch never runs, because Point implements Cloneable; the AssertionError says so if it ever does.</p>
+<p><code>super.clone()</code> copies each field. A primitive field's value is copied. A reference field's reference is copied, so the clone shares the array or object it points at with the original. That is a <b>shallow copy</b>. A <b>deep copy</b> also clones each such field:</p>
+<pre class="code"><code>class Team implements Cloneable {
+    String[] members = {"Asha", "Dev"};
+
+    public Team clone() {
+        try {
+            Team t = (Team) super.clone();
+            t.members = members.clone();
+            return t;
+        } catch (CloneNotSupportedException e) {
+            throw new AssertionError(e);
+        }
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Team a = new Team();
+        Team b = a.clone();
+        b.members[0] = "Ira";
+        System.out.println(a.members[0] + " " + b.members[0]);
+    }
+}</code></pre>
+<pre class="out"><code>Asha Ira</code></pre>
+<p>Without the line <code>t.members = members.clone();</code> both would print Ira. A copy is only as deep as you take it: a new list that holds the same changeable objects still shares those objects.</p>
+<p class="tip"><b>Coming from C.</b> Assigning one struct to another copies its members, and a pointer member still points at the same memory (c-drill round 12): a shallow copy too. Java's <code>b = a</code> is not that; it copies a pointer. clone is the struct copy.</p>
+<details class="check"><summary>Paper implements Cloneable and does not override clone. Does <code>new Paper().clone()</code> compile in another class?</summary><p>No: <code>clone() has protected access in Object</code>. Implementing the marker does not make clone public.</p></details>
+
+<h3>15. Interface or abstract class?</h3>
+<table><tr><th></th><th>Abstract class</th><th>Interface (Java 8)</th></tr>
+<tr><td>Fields</td><td>Any</td><td>Constants only: public static final</td></tr>
+<tr><td>Constructors</td><td>Yes, run through super</td><td>None</td></tr>
+<tr><td>Methods</td><td>Abstract and concrete, any access</td><td>Abstract, default and static, all public</td></tr>
+<tr><td>A class may have</td><td>One superclass</td><td>Any number</td></tr>
+<tr><td>Made with new</td><td>No</td><td>No</td></tr>
+<tr><td>Models</td><td>A strong is-a: a Savings is an Account</td><td>An ability, "is a kind of": a String is Comparable</td></tr></table>
+<p>Use a class for a clear parent and child: a staff member is a person. Use an interface for an ability that unrelated classes share, and to give a class more than one supertype. Every class has the single root Object; interfaces have no single root.</p>
+<details class="check"><summary>Fruit, Chicken and Pizza can all be eaten. Abstract class Edible, or interface Edible?</summary><p>Interface. The three share no parent; edible is an ability. Chicken may already extend Animal, and a class has only one superclass.</p></details>
+
+<p><b>Last pass:</b> the question bank file <code>Abstract_Classes and Interfaces.pdf</code>. Its Q21 and Q22 need Java 9 (section 12). The round 10 file's questions on abstract classes (Q8, Q12, Q28, Q41) belong with this round too.</p>

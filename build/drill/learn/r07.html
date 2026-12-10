@@ -1,0 +1,323 @@
+<div class="lesson-map"><b>What you need first:</b> rounds 5–6 (loops, arrays). A <b>function</b> is a named piece of code you can run from anywhere by calling its name. <code>printf</code> and <code>sqrt</code> are functions someone else wrote; this round is about writing your own, and about the rule that surprises everyone once: a function gets <b>copies</b> of its arguments.
+<ol><li>Calling a function: where control goes</li><li>Defining one: header, body, return</li><li>Return values, and void</li><li>Prototypes: declaring before use</li><li>Pass by value: the function gets a copy</li><li>Local variables, scope and lifetime</li><li>Global variables and shadowing</li><li>static locals</li><li>Passing arrays</li><li>Library functions, and gets</li><li>Building with functions</li></ol></div>
+
+<h3>1. Calling a function: where control goes</h3>
+<!--plate:r07.call-->
+<h4 class="part">The machine</h4>
+<p>A function is a machine set off to the side of main's belt. A call is a detour: the run leaves main at the call, goes through the machine, and comes back to the very next statement, while main waits where it left. Calling it twice is two detours through the same machine. Each machine running is built on top of the one that called it, so the last one built is the first torn down.</p>
+<h4 class="part">The C</h4>
+<p>When a program reaches a call, it <b>jumps</b> to the function, runs its body, and then <b>returns</b> to the exact point after the call. The deck's banner example:</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+void print_banner(void)
+{
+    printf("********\n");
+}
+
+int main(void)
+{
+    printf("Hi\n");
+    print_banner();
+    printf("Guys\n");
+    print_banner();
+    return 0;
+}</code></pre><pre class="out"><code>Hi
+********
+Guys
+********</code></pre>
+<p>One definition, two calls. Writing the code once and calling it is the whole point: fix a bug in <code>print_banner</code> and both calls are fixed.</p>
+<p>The function that calls is the <b>caller</b>; the function called is the <b>callee</b>. A callee can call further functions — <code>main</code> calls <code>ncr</code>, which calls <code>fact</code> — and the last one called is the first to return.</p>
+<h4 class="part">The rule</h4>
+<p>A call runs the whole function, then carries on in the caller right after the call.</p>
+
+<h3>2. Defining one: header, body, return</h3>
+<!--plate:r07.define-->
+<h4 class="part">The machine</h4>
+<p>An assembler works from a recipe: which items go in, and what comes out. The header is that recipe card, written on the machine itself: return type, name, and the parameters with their types. The body is the machinery between the inputs and the output. A call feeds the inputs in order: the first argument to the first parameter.</p>
+<h4 class="part">The C</h4>
+<pre class="code"><code>int add(int a, int b)      /* header: return type, name, parameters */
+{
+    return a + b;          /* body */
+}</code></pre>
+<table><tr><th>Part</th><th>Here</th><th>Meaning</th></tr>
+<tr><td>Return type</td><td><code>int</code></td><td>the type of the value handed back</td></tr>
+<tr><td>Name</td><td><code>add</code></td><td>an identifier, same rules as a variable</td></tr>
+<tr><td>Parameters</td><td><code>int a, int b</code></td><td>each with its own type; <code>void</code> if there are none</td></tr>
+<tr><td>Body</td><td><code>{ … }</code></td><td>the statements, in a block</td></tr></table>
+<p>The names in the header are the <b>formal parameters</b>. The values in a call, like the 5 and 3 in <code>add(5, 3)</code>, are the <b>actual arguments</b>. They are matched <b>by position</b>, not by name, and each argument is converted to its parameter's type if it can be.</p>
+<p>Functions cannot be defined inside other functions. Every definition sits at the top level of the file, side by side.</p>
+<h4 class="part">The rule</h4>
+<p>A header names the return type, the function and each parameter's type; arguments are matched to parameters by position.</p>
+
+<h3>3. Return values, and void</h3>
+<!--plate:r07.return-->
+<h4 class="part">The machine</h4>
+<p>The return type is the machine's output port, and it has a shape: an int port hands back an int, a double port a double. <code>return</code> sends one value out through the port and shuts the machine down at once. A <code>void</code> machine has no port at all, so a call to it cannot stand where a value is needed.</p>
+<h4 class="part">The C</h4>
+<p><code>return expression;</code> does two things: it ends the function at once, and it hands the value back to the caller, where the call expression takes that value. A function returns <b>one</b> value. (Round 8 shows how to get more out, through pointers.)</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int factorial(int m)
+{
+    int temp = 1;
+    for (int i = 2; i &lt;= m; i++)
+        temp *= i;
+    return temp;
+}
+
+int main(void)
+{
+    for (int n = 1; n &lt;= 5; n++)
+        printf("%d! = %d\n", n, factorial(n));
+    return 0;
+}</code></pre><pre class="out"><code>1! = 1
+2! = 2
+3! = 6
+4! = 24
+5! = 120</code></pre>
+<p>A function that hands nothing back has return type <b><code>void</code></b>. A bare <code>return;</code> can end it early; at the closing brace it returns anyway.</p>
+<p>The return value is converted to the return type, which can quietly lose a fraction <i>inside</i> the function, before any caller sees it:</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+double half(int n)
+{
+    return n / 2;          /* int / int: the .5 is gone before the conversion */
+}
+
+int main(void)
+{
+    printf("%.1f %.1f\n", half(7), half(8));
+    return 0;
+}</code></pre><pre class="out"><code>3.0 4.0</code></pre>
+<div class="warn"><b>A non-void function that reaches its closing brace without a return</b> hands back garbage, and using that value is undefined behaviour. gcc's <code>-Wall</code> warns: <i>control reaches end of non-void function</i>. Every path through the function needs a <code>return</code>.</div>
+<h4 class="part">The rule</h4>
+<p>A function hands back one value, converted to its return type; a void function hands back none, and using its result is an error.</p>
+
+<h3>4. Prototypes: declaring before use</h3>
+<!--plate:r07.proto-->
+<h4 class="part">The machine</h4>
+<p>gcc's bots read the blueprint from the top down. When they reach a call, they must already hold the machine's recipe card. Either the whole machine stands higher up the file, or its card is posted near the top, and the machine can stand anywhere below.</p>
+<h4 class="part">The C</h4>
+<p>The compiler reads the file top to bottom. A call to a function it has not seen yet is an error in gcc 14 and later: <i>implicit declaration of function 'sum'</i>. Two fixes: define the function above <code>main</code>, or put a <b>prototype</b> — the header with a semicolon — near the top.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int sum(int a, int b);     /* prototype: names optional, types required */
+
+int main(void)
+{
+    printf("Sum = %d\n", sum(4, 9));
+    return 0;
+}
+
+int sum(int a, int b)      /* definition, after the call */
+{
+    return a + b;
+}</code></pre><pre class="out"><code>Sum = 13</code></pre>
+<p><code>#include &lt;stdio.h&gt;</code> is nothing more than a file of prototypes for printf, scanf and the rest.</p>
+<h4 class="part">The rule</h4>
+<p>Declare a function before its first call: define it above, or put its prototype near the top.</p>
+
+<h3>5. Pass by value: the function gets a copy</h3>
+<!--plate:r07.value-->
+<h4 class="part">The machine</h4>
+<p>A call builds the function's machine on top of the caller's, with chests of its own: one per parameter, and one per local. The call copies each argument's value into the parameter's chest. Whatever the machine does to its chests, the caller's chests are untouched, even when the names match.</p>
+<h4 class="part">The C</h4>
+<p><b>When a function is called, each argument's value is copied into the parameter.</b> The parameter is a new variable belonging to the function. Changing it changes the copy, never the caller's variable — even when both have the same name.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int change(int x)
+{
+    printf("F: before x = %d\n", x);
+    x = x / 2;
+    printf("F: after x = %d\n", x);
+    return x;
+}
+
+int main(void)
+{
+    int x = 10, b;
+    b = change(x);
+    printf("M: x = %d, b = %d\n", x, b);
+    return 0;
+}</code></pre><pre class="out"><code>F: before x = 10
+F: after x = 5
+M: x = 10, b = 5</code></pre>
+<p>main's <code>x</code> is still 10. The only way the 5 got out was the return value, which main stored in <code>b</code>. The deck's <code>interchange</code> shows the consequence: a swap function swaps its own copies and leaves the caller untouched.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+void interchange(int x, int y)
+{
+    int temp = x;
+    x = y;
+    y = temp;
+    printf("F: x = %d, y = %d\n", x, y);
+}
+
+int main(void)
+{
+    int x = 10, y = 5;
+    interchange(x, y);
+    printf("M: x = %d, y = %d\n", x, y);
+    return 0;
+}</code></pre><pre class="out"><code>F: x = 5, y = 10
+M: x = 10, y = 5</code></pre>
+<p>Round 8 fixes this by passing <b>addresses</b>: <code>swap(&amp;x, &amp;y)</code>. That is how <code>scanf</code> changes your variables.</p>
+<h4 class="part">The rule</h4>
+<p>Arguments are passed by value: the function changes its copies, never the caller's variables.</p>
+
+<h3>6. Local variables, scope and lifetime</h3>
+<!--plate:r07.locals-->
+<h4 class="part">The machine</h4>
+<p>Every block, a function body or a loop body, is a machine of its own that builds its chests when the run enters and tears them down at the closing brace. A loop body is entered on every pass, so a chest declared inside it is a new chest each time.</p>
+<h4 class="part">The C</h4>
+<p>A variable declared inside a function is <b>local</b>: only that function can use it, and it is created fresh on every call and destroyed when the function returns. Two functions can each have a variable called <code>x</code>; they are different variables. Parameters are locals too.</p>
+<p>The <b>scope</b> of a name is the part of the program where it can be used. For a local, that is from its declaration to the end of the block <code>{ … }</code> it is in — and every block counts, including a loop body. A variable declared inside a loop body is created again on every pass:</p>
+<pre class="code"><code>for (int i = 0; i &lt; 4; i++) {
+    int x = 0;          /* a new x, set to 0, every pass */
+    if (x == 2)
+        break;
+    printf("%d", x);
+    x++;                /* changes this pass's x, which is about to vanish */
+}
+printf("\n");</code></pre><pre class="out"><code>0000</code></pre>
+<p class="tip"><b>The deck answers this question "0 0 0 0".</b> The printf has no spaces in it, so the four zeros print side by side: <code>0000</code>. In an exam, copy exactly what the format string produces.</p>
+<h4 class="part">The rule</h4>
+<p>A local exists from its declaration to the end of its block; a block entered again builds it again.</p>
+
+<h3>7. Global variables and shadowing</h3>
+<!--plate:r07.global-->
+<h4 class="part">The machine</h4>
+<p>A global chest stands on the main bus, outside every machine, and every machine is wired to it. It is built before the program starts and stands until the end, holding 0 unless it was given a value. A machine that builds its own chest with the same label hides the bus chest inside that machine: the label means the nearer chest there.</p>
+<h4 class="part">The C</h4>
+<p>A variable declared outside every function is <b>global</b>: every function after it can read and change it, and it lives for the whole run. It starts at 0 if not initialised, unlike a local.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int A;                     /* global, starts at 0 */
+
+void my_proc(void)
+{
+    A = 2;                 /* changes the one global A */
+}
+
+int main(void)
+{
+    printf("A = %d\n", A);
+    A = 1;
+    my_proc();
+    printf("A = %d\n", A);
+    return 0;
+}</code></pre><pre class="out"><code>A = 0
+A = 2</code></pre>
+<p>If a function declares a local with the same name, the local <b>shadows</b> the global inside that function: the name means the local there, and the global is untouched. The same happens between nested blocks:</p>
+<pre class="code"><code>int x = 1;
+{
+    int x = 2;          /* a different x, hiding the outer one */
+    x++;
+    printf("%d ", x);
+}
+printf("%d\n", x);</code></pre><pre class="out"><code>3 1</code></pre>
+<p>Avoid globals where a parameter will do. Any function can change one, so when a global holds the wrong value, every function is a suspect.</p>
+<h4 class="part">The rule</h4>
+<p>A global is visible to every function after it and lives for the whole run; a local of the same name hides it.</p>
+
+<h3>8. static locals</h3>
+<!--plate:r07.static-->
+<h4 class="part">The machine</h4>
+<p>A static local is a chest bolted to the floor next to its machine. The machine is still built at each call and torn down at each return, but the bolted chest stays, keeping its value from one call to the next. Its value was set once, before the program started, and never again.</p>
+<h4 class="part">The C</h4>
+<p>A local declared <b><code>static</code></b> is created once, initialised once, and keeps its value between calls — while staying invisible outside its function. It is how a function can count its own calls:</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int next_ticket(void)
+{
+    static int n = 0;      /* initialised once, before the first call */
+    n++;
+    return n;
+}
+
+int main(void)
+{
+    int a = next_ticket();
+    int b = next_ticket();
+    int c = next_ticket();
+    printf("%d %d %d\n", a, b, c);
+    return 0;
+}</code></pre><pre class="out"><code>1 2 3</code></pre>
+<p>Without <code>static</code>, n would be a fresh 0 on every call and the function would return 1 three times.</p>
+<h4 class="part">The rule</h4>
+<p>A static local is set once and keeps its value between calls; only its own function can use its name.</p>
+
+<h3>9. Passing arrays</h3>
+<!--plate:r07.arrays-->
+<h4 class="part">The machine</h4>
+<p>An array is never carried into a machine. Passing the bare name hands the machine a schedule card holding the row's first stop, so the machine reaches straight into the caller's own chests. The card says nothing about how long the row is. A single element, though, is one item, and goes in as a copy like any other.</p>
+<h4 class="part">The C</h4>
+<p>An array is <b>not</b> copied into a function. Its name, used as an argument, becomes the <b>address of its first element</b>, and that address is what the parameter receives. So the function works on the caller's actual array, and changes stick:</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+void double_all(int a[], int n)
+{
+    for (int i = 0; i &lt; n; i++)
+        a[i] *= 2;
+}
+
+int main(void)
+{
+    int v[] = {1, 2, 3, 4};
+    double_all(v, 4);
+    for (int i = 0; i &lt; 4; i++)
+        printf("%d ", v[i]);
+    printf("\n");
+    return 0;
+}</code></pre><pre class="out"><code>2 4 6 8</code></pre>
+<ul><li>Call with the bare name: <code>double_all(v, 4)</code>, not <code>v[]</code> or <code>v[4]</code>.</li>
+<li>The function cannot find the length: inside it, <code>sizeof a</code> is the size of an address (trace T10). <b>Pass the length</b> as a second parameter.</li>
+<li>A single element, <code>f(v[2])</code>, is an ordinary int, passed by value as usual.</li>
+<li>For a 2-D array the function must know the number of columns: <code>void add(int x[][25], int rows)</code>. Only the first size may be left empty.</li></ul>
+<p class="tip"><b>The deck calls array passing "call by reference".</b> Strictly, C has only call by value: what is copied is the address. The effect is what the deck describes — the function can change the caller's elements — and the precise version explains why <code>sizeof</code> stops working.</p>
+<div class="warn"><b>The deck's average example writes <code>int x[ASIZE]; x[] = {10, 20, 30, 40, 50};</code></b> That second line does not compile: a brace list is only allowed in the declaration itself. Write <code>int x[] = {10, 20, 30, 40, 50};</code> on one line.</div>
+<h4 class="part">The rule</h4>
+<p>Passing an array passes its first element's address: the function changes the caller's elements, and needs the length passed too.</p>
+
+<h3>10. Library functions, and gets</h3>
+<!--plate:r07.lib-->
+<h4 class="part">The machine</h4>
+<p>The standard library is a set of machines someone else built, with recipe cards in the headers: <code>stdio.h</code> holds the cards for getchar, putchar, printf. gets is the one machine with no limit: it is never told the array's size, so it pours in the whole line, however long. C11 took it out of the library.</p>
+<h4 class="part">The C</h4>
+<p><code>getchar()</code> reads one character and returns its code; <code>putchar(c)</code> prints one. getchar returns an <code>int</code>, not a <code>char</code>, because it also has to be able to return <code>EOF</code> (−1) when input runs out.</p>
+<pre class="code"><code>// input: Hi!
+int c;
+while ((c = getchar()) != EOF &amp;&amp; c != '\n')
+    putchar(c + 1);
+putchar('\n');</code></pre><pre class="out"><code>Ij"</code></pre>
+<div class="warn"><b>The deck teaches gets() for reading a line. Do not use it.</b> gets has no way to know how big your array is, so a long line overflows it — the classic security hole. It was removed from the language in C11, and with <code>-std=c11</code> gcc does not even declare it: <i>implicit declaration of function 'gets'</i>. Use <code>fgets(name, sizeof name, stdin)</code>, which stops at the array's size. Round 10 covers it.</div>
+<h4 class="part">The rule</h4>
+<p>Read lines with fgets(buf, sizeof buf, stdin), never gets.</p>
+
+<h3>11. Building with functions</h3>
+<!--plate:r07.build-->
+<h4 class="part">The machine</h4>
+<p>A program is a factory of small machines. Because a call is an expression, one machine's output port can feed straight into another's input, and main only reads the inputs and prints the result.</p>
+<h4 class="part">The C</h4>
+<p>A function call is an expression, so its result can be another function's argument. The deck's GCD of four numbers is one line:</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int gcd(int a, int b)
+{
+    while (b != 0) {
+        int t = a % b;
+        a = b;
+        b = t;
+    }
+    return a;
+}
+
+int main(void)
+{
+    int n1 = 10, n2 = 20, n3 = 55, n4 = 95;
+    printf("%d\n", gcd(gcd(n1, n2), gcd(n3, n4)));
+    return 0;
+}</code></pre><pre class="out"><code>5</code></pre>
+<p>The habit the deck ends on is the right one: <b>read and print in main, compute in functions</b>. A function that takes parameters and returns a value can be tested on its own, called twice, and reused; one that reads from the keyboard and prints can only be run.</p>
+<h4 class="part">The rule</h4>
+<p>Compute in functions that take parameters and return values; read and print in main.</p>

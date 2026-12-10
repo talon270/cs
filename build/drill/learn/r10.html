@@ -1,0 +1,226 @@
+<div class="lesson-map"><b>What you need first:</b> round 6 (arrays) and round 8 (pointers). C has no string type. A <b>string</b> is a char array whose text ends with the <b>null character</b> <code>'\0'</code>, and every string function works by walking along until it meets that zero. Most string bugs are a missing zero or an array too small to hold one.
+<ol><li>What a string is</li><li>sizeof versus strlen</li><li>Printing and reading strings</li><li>Walking a string</li><li>The string library</li><li>strcmp, and why == does not compare strings</li><li>String literals and char pointers</li><li>Writing strlen and strcpy yourself</li><li>Character tests: ctype.h</li><li>The deck's exercises, run</li></ol></div>
+
+<h3>1. What a string is</h3>
+<!--plate:r10.what-->
+<h4 class="part">The machine</h4>
+<p>A string is a row of letter chests, round 6's array, with one rule added: the text ends at a chest holding the <code>'\0'</code> block. Every string function walks the row from <code>[0]</code> and stops at the first block it meets. The row may go on past the block; nothing reads those chests as part of the string.</p>
+<h4 class="part">The C</h4>
+<pre class="code"><code>char city[15] = "Calcutta";</code></pre>
+<p>This sets <code>city[0]</code> to <code>'C'</code> … <code>city[7]</code> to <code>'a'</code>, puts <code>'\0'</code> in <code>city[8]</code>, and — as with any partly initialised array — zeros in the rest. The text is 8 characters; the array has room for 14 characters plus the terminator.</p>
+<table><tr><th>Index</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9–14</th></tr>
+<tr><td>Holds</td><td>C</td><td>a</td><td>l</td><td>c</td><td>u</td><td>t</td><td>t</td><td>a</td><td><b>\0</b></td><td>\0 …</td></tr></table>
+<p>Written as a list, the terminator is your job: <code>{'H', 'i', '\0'}</code>. With the size left out, <code>char dob[] = "12-10-1975";</code> gets exactly the text plus one: 11 bytes.</p>
+<div class="warn"><b>Leave room for the '\0'.</b> To store a name of up to 10 characters you need <code>char name[11]</code>. A string with no terminator is not a string: printf and strlen run past its end looking for a zero, reading memory that is not yours.</div>
+<h4 class="part">The rule</h4>
+<p>A string is a char array whose text ends with <code>'\0'</code>. Give the array one chest more than the longest text it must hold: the block needs its own.</p>
+
+<h3>2. sizeof versus strlen</h3>
+<!--plate:r10.size-->
+<h4 class="part">The machine</h4>
+<p>Two questions about the same row. How many chests does it have? That is <code>sizeof</code>, and gcc answers it while building. How many letters come before the first block? That is <code>strlen</code>, and it answers by walking the row and counting, while the program runs.</p>
+<h4 class="part">The C</h4>
+<p><code>sizeof</code> measures the <b>array</b>, in bytes, when compiling. <code>strlen</code> (from <code>&lt;string.h&gt;</code>) counts the <b>characters before the first '\0'</b>, at run time. They answer different questions.</p>
+<pre class="code"><code>char a[20] = "hello";
+char b[] = "hello";
+printf("%zu %zu | %zu %zu\n", sizeof a, strlen(a), sizeof b, strlen(b));</code></pre><pre class="out"><code>20 5 | 6 5</code></pre>
+<p>strlen stops at the first zero, wherever it is. A <code>'\0'</code> in the middle cuts the string there, even though the array goes on:</p>
+<pre class="code"><code>char s[] = "ab\0cd";
+printf("%zu %zu %s %s\n", sizeof s, strlen(s), s, s + 3);</code></pre><pre class="out"><code>6 2 ab cd</code></pre>
+<p>strlen returns a <code>size_t</code>; print it with <code>%zu</code>. The deck prints it with <code>%d</code>, which gcc flags [-Wformat].</p>
+<h4 class="part">The rule</h4>
+<p><code>sizeof</code> gives the array's size in bytes, fixed when compiling. <code>strlen</code> counts the characters before the first <code>'\0'</code>, at run time. Print a <code>size_t</code> with <code>%zu</code>.</p>
+
+<h3>3. Printing and reading strings</h3>
+<!--plate:r10.io-->
+<h4 class="part">The machine</h4>
+<p>Reading a string takes keys off the keyboard belt and puts them in letter chests, then adds a block. <code>%s</code> takes one word and stops at the first space, leaving the rest on the belt. <code>fgets</code> takes a whole line, the Enter key included, and you tell it how many chests it may fill.</p>
+<h4 class="part">The C</h4>
+<p><code>%s</code> prints from the address it is given up to the <code>'\0'</code>. Give it the array name, or any address inside the string: <code>s + 3</code> prints from index 3.</p>
+<p><code>scanf("%s", name)</code> reads one <b>word</b>: it skips leading spaces, then stops at the next space or new line. There is no <code>&amp;</code>, because the array name is already an address. Two dangers: it stops at the first space, and it has no idea how big the array is.</p>
+<pre class="code"><code>// input: Ada Lovelace
+char first[20];
+scanf("%19s", first);          /* 19: at most 19 chars plus the '\0' */
+printf("[%s]\n", first);</code></pre><pre class="out"><code>[Ada]</code></pre>
+<p>The number in <code>%19s</code> is a limit; always give one. To read a whole line, spaces and all, use <code>fgets</code>, which takes the array size and never overflows it. It <b>keeps the new line</b> if there was room for it:</p>
+<pre class="code"><code>// input: Ada Lovelace
+char line[40];
+fgets(line, sizeof line, stdin);
+printf("[%s] %zu\n", line, strlen(line));
+line[strcspn(line, "\n")] = '\0';     /* cut at the new line, if any */
+printf("[%s] %zu\n", line, strlen(line));</code></pre><pre class="out"><code>[Ada Lovelace
+] 13
+[Ada Lovelace] 12</code></pre>
+<p><code>strcspn(line, "\n")</code> is the index of the first <code>'\n'</code>, or the length if there is none, so storing <code>'\0'</code> there removes the new line safely either way. The deck's <code>gets</code> is round 7's warning: removed from C, because it cannot be given a size.</p>
+<h4 class="part">The rule</h4>
+<p><code>scanf("%19s", s)</code> reads one word, at most 19 characters, into a 20-byte array. <code>fgets(s, sizeof s, stdin)</code> reads a line, keeps its <code>'\n'</code> when there is room, and never overflows. Cut the new line with <code>s[strcspn(s, "\n")] = '\0'</code>.</p>
+
+<h3>4. Walking a string</h3>
+<!--plate:r10.walk-->
+<h4 class="part">The machine</h4>
+<p>An inserter starts at chest <code>[0]</code> and moves one chest a pass. Before each pass it checks the chest under it: a letter means do the work and move on, the block means stop. The loop never needs to know the length; the block tells it where to stop.</p>
+<h4 class="part">The C</h4>
+<p>Every string loop has the same shape: go from index 0 until the character is <code>'\0'</code>. You never need the length first.</p>
+<pre class="code"><code>char name[] = "Satyanarayana";
+int length = 0, count = 0;
+for (int i = 0; name[i] != '\0'; i++) {
+    length++;
+    if (name[i] == 'a')
+        count++;
+}
+printf("Length = %d, a's = %d\n", length, count);</code></pre><pre class="out"><code>Length = 13, a's = 6</code></pre>
+<p>Since <code>'\0'</code> is 0 and 0 is false, <code>name[i] != '\0'</code> is often written as just <code>name[i]</code>. The deck's palindrome check finds the length with an empty-bodied loop, then compares from both ends:</p>
+<pre class="code"><code>char w[] = "level";
+int n, ok = 1;
+for (n = 0; w[n] != '\0'; n++)
+    ;                                   /* empty body: only n moves */
+for (int i = 0; i &lt; n / 2; i++)
+    if (w[i] != w[n - 1 - i])
+        ok = 0;
+printf("%s %s\n", w, ok ? "is a palindrome" : "is not a palindrome");</code></pre><pre class="out"><code>level is a palindrome</code></pre>
+<p>Changing characters works the same way. Round 1's ASCII arithmetic turns lowercase into uppercase:</p>
+<pre class="code"><code>char s[] = "Hello, C!";
+for (int i = 0; s[i]; i++)
+    if (s[i] &gt;= 'a' &amp;&amp; s[i] &lt;= 'z')
+        s[i] = s[i] - 'a' + 'A';
+printf("%s\n", s);</code></pre><pre class="out"><code>HELLO, C!</code></pre>
+<h4 class="part">The rule</h4>
+<p>Walk a string with <code>for (int i = 0; s[i] != '\0'; i++)</code>, or just <code>s[i]</code> as the condition. The loop stops at the terminator, so it works for any length.</p>
+
+<h3>5. The string library</h3>
+<!--plate:r10.lib-->
+<h4 class="part">The machine</h4>
+<p>The library's string functions are machines that walk rows. <code>strcpy</code> copies letters from one row to another until it has copied the block. <code>strcat</code> first walks the destination to its block, then copies there. <code>strlen</code> only walks and counts. None of them asks how many chests the destination has.</p>
+<h4 class="part">The C</h4>
+<p><code>#include &lt;string.h&gt;</code> for these. None of them knows how big your arrays are: <b>making sure the destination has room is always your job</b>.</p>
+<table><tr><th>Call</th><th>Does</th><th>Watch for</th></tr>
+<tr><td><code>strlen(s)</code></td><td>characters before the '\0'</td><td>returns <code>size_t</code></td></tr>
+<tr><td><code>strcpy(dst, src)</code></td><td>copies src, terminator included, over dst</td><td>dst must hold strlen(src) + 1</td></tr>
+<tr><td><code>strcat(dst, src)</code></td><td>appends src at dst's '\0'</td><td>dst must hold both plus 1</td></tr>
+<tr><td><code>strcmp(a, b)</code></td><td>compares; 0 if equal</td><td>only the <b>sign</b> of the result is defined</td></tr>
+<tr><td><code>strcspn(s, set)</code></td><td>index of the first char of s that is in set</td><td>handy for cutting at '\n'</td></tr></table>
+<pre class="code"><code>char name1[20], name2[10];
+strcpy(name1, "Amit ");
+strcpy(name2, "Roy");
+strcat(name1, name2);
+printf("%s %zu\n", name1, strlen(name1));</code></pre><pre class="out"><code>Amit Roy 8</code></pre>
+<p>A string assignment like <code>name1 = "Amit";</code> does not compile, for round 6's reason: arrays cannot be assigned. strcpy is the assignment.</p>
+<h4 class="part">The rule</h4>
+<p><code>strcpy(dst, src)</code> needs <code>strlen(src) + 1</code> bytes in dst; <code>strcat(dst, src)</code> needs room for both strings plus one. Use strcpy where you would want <code>=</code>: arrays cannot be assigned.</p>
+
+<h3>6. strcmp, and why == does not compare strings</h3>
+<!--plate:r10.cmp-->
+<h4 class="part">The machine</h4>
+<p>An array's name stands for the stop of its first chest. So <code>==</code> on two rows compares two stop numbers, and two separate rows always stand at different stops. <code>strcmp</code> walks both rows together, a pair of letters at a time, and stops at the first pair that differs or at the blocks.</p>
+<h4 class="part">The C</h4>
+<p><code>strcmp(a, b)</code> compares character by character, by ASCII code, and stops at the first difference. The result is <b>0</b> if the strings are equal, <b>negative</b> if a comes first, <b>positive</b> if b comes first. "First" means dictionary order on the codes — so every uppercase letter sorts before every lowercase one, because <code>'Z'</code> is 90 and <code>'a'</code> is 97.</p>
+<pre class="code"><code>printf("%d %d %d %d\n", strcmp("cat", "cat") == 0, strcmp("cat", "cow") &lt; 0,
+       strcmp("cat", "ca") &gt; 0, strcmp("Zoo", "apple") &lt; 0);</code></pre><pre class="out"><code>1 1 1 1</code></pre>
+<div class="warn"><b>The deck says strcmp("beautiful…", "how…") prints −1.</b> The standard promises only the sign. glibc's strcmp is allowed to return −1, −6 (the difference between 'b' and 'h') or any other negative number, and the compiler may compute it at build time and pick yet another. Test the result with <code>&lt; 0</code>, <code>== 0</code>, <code>&gt; 0</code>; never compare it with −1 or 1.</div>
+<p><code>==</code> on two arrays compares their <b>addresses</b>. Two separate arrays always have different addresses, so the deck's exercise 5 prints "Unequal" even though both hold "Hello" — and gcc warns about the comparison itself.</p>
+<pre class="code"><code>// warns: -Warray-compare, -Wtautological-compare
+char str1[] = "Hello", str2[] = "Hello";
+printf("%s %s\n", str1 == str2 ? "Equal" : "Unequal",
+       strcmp(str1, str2) == 0 ? "Equal" : "Unequal");</code></pre><pre class="out"><code>Unequal Equal</code></pre>
+<h4 class="part">The rule</h4>
+<p>Compare strings with <code>strcmp(a, b)</code>: 0 means equal, negative means a comes first, positive means b does. Test only the sign. Never compare two strings with <code>==</code>.</p>
+
+<h3>7. String literals and char pointers</h3>
+<!--plate:r10.literal-->
+<h4 class="part">The machine</h4>
+<p>A string literal is a sign bolted to the wall: the program reads it but must not change it. <code>char s[] = "abc"</code> builds chests of its own and copies the letters from the sign into them. <code>char *p = "abc"</code> builds no chests, only a card naming the sign.</p>
+<h4 class="part">The C</h4>
+<p>A string literal like <code>"abc"</code> is stored once, somewhere read-only, and in an expression it becomes the address of its first character. So it can initialise a <code>char *</code>:</p>
+<pre class="code"><code>char *p = "abc";
+printf("%s %s %c\n", p, p + 1, *(p + 2));</code></pre><pre class="out"><code>abc bc c</code></pre>
+<table><tr><th></th><th><code>char s[] = "abc";</code></th><th><code>char *p = "abc";</code></th></tr>
+<tr><td>What it is</td><td>a 4-byte array, a copy of the text</td><td>an 8-byte pointer to the literal</td></tr>
+<tr><td><code>s[0] = 'x'</code> / <code>p[0] = 'x'</code></td><td>fine</td><td><b>undefined behaviour</b>: literals may not be changed; on Linux it crashes</td></tr>
+<tr><td><code>sizeof</code></td><td>4</td><td>8</td></tr>
+<tr><td>Can be pointed elsewhere</td><td>no</td><td>yes: <code>p = "xyz";</code></td></tr></table>
+<p>Use <code>char s[] = "…"</code> when you will change the text, and <code>const char *p = "…"</code> when you will not — the <code>const</code> makes the compiler stop an accidental write.</p>
+<h4 class="part">The rule</h4>
+<p>Never write through a pointer to a string literal: it is undefined, and on Linux it crashes. Use <code>char s[]</code> for text you will change, and <code>const char *</code> for text you will only read.</p>
+
+<h3>8. Writing strlen and strcpy yourself</h3>
+<!--plate:r10.mine-->
+<h4 class="part">The machine</h4>
+<p>Your own strcpy and strlen are two pointers moving along rows, like trains on rails. In my_strcpy, src moves along the literal and dst along buf, one byte a pass, and the loop ends just after it has copied the block. In my_strlen, s moves along buf and n counts the passes until s meets the block.</p>
+<h4 class="part">The C</h4>
+<p>The deck shows the library's versions; they are round 8's pointer idioms. Exam papers ask you to write them.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int my_strlen(const char *s)
+{
+    int n = 0;
+    while (*s++ != '\0')
+        n++;
+    return n;
+}
+
+void my_strcpy(char *dst, const char *src)
+{
+    while ((*dst++ = *src++) != '\0')
+        ;                        /* copies the '\0' too, then stops */
+}
+
+int main(void)
+{
+    char buf[16];
+    my_strcpy(buf, "pointer");
+    printf("%s %d\n", buf, my_strlen(buf));
+    return 0;
+}</code></pre><pre class="out"><code>pointer 7</code></pre>
+<p>In <code>my_strcpy</code>, the assignment copies a character and its value is that character; the loop stops after copying the <code>'\0'</code>. The deck's exercise 4 does the length with an index: <code>while (str[i++] != '\0'); return --i;</code> — the <code>--i</code> undoes the one extra step the post-increment took past the terminator.</p>
+<h4 class="part">The rule</h4>
+<p>A copy loop must copy the <code>'\0'</code> too. <code>while ((*dst++ = *src++) != '\0');</code> does, because it tests each character after copying it. A length loop counts the characters before the <code>'\0'</code>.</p>
+
+<h3>9. Character tests: ctype.h</h3>
+<!--plate:r10.ctype-->
+<h4 class="part">The machine</h4>
+<p>The ctype functions are filters held up to one character at a time. A test such as <code>isdigit</code> answers yes or no and changes nothing. <code>toupper</code> hands back a new character, the capital of a small letter, and leaves every other character as it was.</p>
+<h4 class="part">The C</h4>
+<p><code>&lt;ctype.h&gt;</code> has tests and conversions that do not depend on ASCII arithmetic:</p>
+<table><tr><th>Call</th><th>True for</th></tr>
+<tr><td><code>isalpha(c)</code></td><td>a letter</td></tr>
+<tr><td><code>isdigit(c)</code></td><td><code>'0'</code> to <code>'9'</code></td></tr>
+<tr><td><code>isspace(c)</code></td><td>space, tab, new line …</td></tr>
+<tr><td><code>isupper(c)</code>, <code>islower(c)</code></td><td>the case</td></tr>
+<tr><td><code>toupper(c)</code>, <code>tolower(c)</code></td><td>return the converted character; others unchanged</td></tr></table>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+#include &lt;ctype.h&gt;
+
+int main(void)
+{
+    const char *s = "R2-D2 says hi";
+    int letters = 0, digits = 0;
+    for (int i = 0; s[i]; i++) {
+        if (isalpha((unsigned char)s[i])) letters++;
+        if (isdigit((unsigned char)s[i])) digits++;
+    }
+    printf("%d %d %c\n", letters, digits, toupper('q'));
+    return 0;
+}</code></pre><pre class="out"><code>8 2 Q</code></pre>
+<p>The <code>(unsigned char)</code> cast matters for non-ASCII text: a negative char passed to these functions is undefined behaviour.</p>
+<h4 class="part">The rule</h4>
+<p>Include <code>&lt;ctype.h&gt;</code>. The tests return non-zero for true, not always 1. Pass each <code>char</code> as <code>(unsigned char)</code>.</p>
+
+<h3>10. The deck's exercises, run</h3>
+<p>Exercise 1, with <code>%zu</code> in place of the deck's <code>%d</code>:</p>
+<pre class="code"><code>char s1[] = "beautiful big sky country", s2[] = "how now brown cow";
+printf("%zu\n", strlen(s1));
+printf("%zu\n", strlen(s2 + 8));
+printf("%d\n", strcmp(s1, s2) &lt; 0);
+printf("%s\n", s1 + 10);
+strcpy(s1 + 10, s2 + 8);
+strcat(s1, "s!");
+printf("%s\n", s1);</code></pre><pre class="out"><code>25
+9
+1
+big sky country
+beautiful brown cows!</code></pre>
+<p>The deck's answer list leaves out the second line: <code>s2 + 8</code> is "brown cow", 9 characters. Exercises 2 and 3:</p>
+<pre class="code"><code>char try[] = "1234567890\n";
+char check[100] = "12345678\090";
+printf("%zu %zu %zu\n", sizeof try, strlen(try), strlen(check));</code></pre><pre class="out"><code>12 11 8</code></pre>
+<p>In exercise 3, <code>\0</code> is followed by <code>9</code>, which is not an octal digit, so the escape is just <code>\0</code>: the string ends after <code>12345678</code>, and the <code>90</code> sits unseen beyond it.</p>

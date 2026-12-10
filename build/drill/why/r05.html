@@ -1,0 +1,89 @@
+<section data-id="r05.iterations">
+<p><b>The idea.</b> List the values the counter takes while the condition holds.</p>
+<ol><li>10 &gt; 0 ✓ (pass 1), then i = 7.</li><li>7 &gt; 0 ✓ (pass 2), then i = 4.</li><li>4 &gt; 0 ✓ (pass 3), then i = 1.</li><li>1 &gt; 0 ✓ (pass 4), then i = −2.</li><li>−2 &gt; 0 ✗, stop.</li></ol>
+<p><b>4</b> passes. Dividing 10 by 3 gives 3.33, which tempts "3": the pass at i = 1 is the one that gets forgotten.</p>
+</section>
+<section data-id="r05.do-once">
+<p><b>The idea.</b> do-while tests its condition <b>after</b> the body, so the body always runs at least once.</p>
+<ol><li>The body runs: pass 1.</li><li><code>i &lt; 5</code> is 10 &lt; 5, false: stop.</li></ol>
+<p><b>Once</b>. A <code>while (i &lt; 5)</code> loop would run it zero times.</p>
+</section>
+<section data-id="r05.float-loop">
+<p><b>The idea.</b> 0.2 has an endless binary expansion, so each <code>+= 0.2</code> adds a tiny error. After ten additions x is 1.99999999999999978, not 2.0.</p>
+<p><code>x != 2.0</code> is still true, so the loop goes on to 2.2, 2.4, … and never meets 2.0 exactly. Count with an int (<code>for (int k = 0; k &lt; 10; k++)</code>) and compute the double from k.</p>
+</section>
+<section data-id="r05.even-slide">
+<p><b>The idea.</b> The loop runs while <code>i &lt; 20</code>, so when i reaches 20 the test fails before 20 prints.</p>
+<p>Output: <code>0 2 4 6 8 10 12 14 16 18</code>. This is the deck's own "display all even numbers from 0 to 20", which misses the 20. The fix is <code>i &lt;= 20</code>.</p>
+</section>
+<section data-id="r05.break">
+<p><b>The idea.</b> <code>break</code> leaves the loop at once; nothing after it in the body runs.</p>
+<ol><li>i = 1, 2, 3: not divisible by 4, printed.</li><li>i = 4: <code>4 % 4 == 0</code>, break — before the printf.</li></ol>
+<p>Output: <code>1 2 3</code>.</p>
+</section>
+<section data-id="r05.continue">
+<p><b>The idea.</b> <code>continue</code> skips the rest of this pass. In a for loop the update still runs, so the loop moves on normally.</p>
+<p>3 and 6 are skipped; everything else from 1 to 7 prints: <code>1 2 4 5 7</code>.</p>
+</section>
+<section data-id="r05.while-one">
+<p><b>The idea.</b> <code>while (1)</code> only ends at a break. Trace i through each pass.</p>
+<ol><li>i = 1, 2: <code>i &lt; 3</code>, continue — back to the top, nothing printed.</li><li>i = 3: prints 3; not 5.</li><li>i = 4: prints 4.</li><li>i = 5: prints 5, then break.</li></ol>
+<p>Output: <code>3 4 5</code>. Here continue is safe in a while loop because <code>i++</code> comes before it.</p>
+</section>
+<section data-id="r05.nested">
+<p><b>The idea.</b> For each row i, the inner loop counts j from 1 to i, then a new line.</p>
+<ol><li>i = 1: <code>1</code>.</li><li>i = 2: <code>12</code>.</li><li>i = 3: <code>123</code>.</li></ol>
+<p>The digits are j, not i — <code>printf("%d", i)</code> would print 1, 22, 333.</p>
+</section>
+<section data-id="r05.nested-break">
+<p><b>The idea.</b> <code>break</code> leaves only the innermost loop. The outer loop carries on.</p>
+<ol><li>For each i, the inner loop counts j = 0 and j = 1, then breaks at j = 2: 2 counts.</li><li>The outer loop runs 3 times: 3 × 2 = <b>6</b>.</li></ol>
+<p><b>Common wrong answer.</b> 2, which treats the break as leaving both loops.</p>
+</section>
+<section data-id="r05.reverse">
+<p><b>The idea.</b> <code>n % 10</code> peels off the last digit; <code>rev * 10 + d</code> appends it.</p>
+<table><tr><th>n</th><th>digit</th><th>rev</th></tr><tr><td>1230</td><td>0</td><td>0</td></tr><tr><td>123</td><td>3</td><td>3</td></tr><tr><td>12</td><td>2</td><td>32</td></tr><tr><td>1</td><td>1</td><td>321</td></tr></table>
+<p>Output: <code>321</code>. The trailing zero of 1230 becomes a leading zero, and an int has no leading zeros.</p>
+</section>
+<section data-id="r05.do-false">
+<p><b>The idea.</b> The body runs once before the test.</p>
+<ol><li>Prints <code>10 </code>, then i = 11.</li><li><code>11 &lt; 5</code> is false: stop.</li><li>Prints <code>11</code>.</li></ol>
+<p>Output: <code>10 11</code>.</p>
+</section>
+<section data-id="r05.prime-flaw">
+<p><b>The idea.</b> This is the deck's prime test. The final printf is outside the loop, so it runs no matter what the loop found.</p>
+<ol><li>n = 15, i = 3: <code>15 % 3 == 0</code> → prints "15 is not a prime" and breaks.</li><li>After the loop: prints "15 is a prime" anyway.</li></ol>
+<p>The fix is a flag: set <code>prime = 0</code> instead of printing, and decide once, after the loop. The same program also calls 4 and 1 prime.</p>
+</section>
+<section data-id="r05.comma">
+<p><b>The idea.</b> The comma lets the start do two things: <code>sum = 0</code>, then <code>i = 1</code>.</p>
+<ol><li>sum = 1 + 4 + 9 + 16 = 30.</li><li>The loop ends when i becomes 5 and <code>5 &lt;= 4</code> fails.</li></ol>
+<p>Output: <code>30 5</code>. i is declared outside the loop, so it is still readable after it.</p>
+</section>
+<section data-id="r05.gcd">
+<p><b>The idea.</b> Euclid: gcd(a, b) = gcd(b, a % b), until b is 0.</p>
+<table><tr><th>a</th><th>b</th><th>a % b</th></tr><tr><td>84</td><td>36</td><td>12</td></tr><tr><td>36</td><td>12</td><td>0</td></tr><tr><td>12</td><td>0</td><td>stop</td></tr></table>
+<p>Output: <code>12</code>.</p>
+</section>
+<section data-id="r05.sum-squares">
+<p><b>The idea.</b> An accumulator starting at 0, plus one term per pass.</p>
+<ol><li><code>sum = 0</code>, declared with the other variables.</li><li><code>for (i = 1; i &lt;= n; i++)</code> — from 1 to n, so <code>&lt;=</code>.</li><li><code>sum += i * i</code>.</li></ol>
+<p>For 4: 1 + 4 + 9 + 16 = 30. Check against the formula n(n + 1)(2n + 1) / 6 = 4 × 5 × 9 / 6 = 30.</p>
+</section>
+<section data-id="r05.factorial">
+<p><b>The idea.</b> A product accumulator starts at 1, not 0.</p>
+<ol><li><code>long long</code>: 13! already overflows an int; 20! is the largest that fits in 64 bits.</li><li>Start the loop at 2: multiplying by 1 changes nothing.</li><li>For n = 0 or 1 the loop runs zero times, and fact stays 1 — which is right.</li></ol>
+</section>
+<section data-id="r05.count-digits">
+<p><b>The idea.</b> Divide by 10 until nothing is left, counting each division. do-while matters here.</p>
+<p>With a plain <code>while (n != 0)</code>, n = 0 never enters the loop and d stays 0. do-while counts one pass first, so 0 has 1 digit. 12345 takes five divisions: 1234, 123, 12, 1, 0.</p>
+</section>
+<section data-id="r05.is-prime">
+<p><b>The idea.</b> Assume prime, then look for a divisor. If n has one, it has one no bigger than √n.</p>
+<ol><li><code>prime = n &gt; 1</code> sets 0 for 0 and 1 straight away.</li><li><code>i * i &lt;= n</code> stops at √n without <code>sqrt</code>. For 25 it still tries 5, because 5 × 5 = 25.</li><li>The first divisor found settles it: set 0 and break.</li></ol>
+<p>For 2 and 3 the loop runs zero times and prime stays 1.</p>
+</section>
+<section data-id="r05.triangle">
+<p><b>The idea.</b> The outer loop is the rows; the inner loop prints row i's i stars; the new line belongs to the outer loop, after the inner one.</p>
+<p><b>Common slips.</b> Putting <code>putchar('\n')</code> inside the inner loop prints one star per line. Using <code>j &lt;= n</code> prints a square.</p>
+</section>

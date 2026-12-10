@@ -1,0 +1,60 @@
+<section data-id="r13.sizeof-idiom">
+<p><b>The idea.</b> malloc counts bytes. n doubles need n × (size of one double) bytes, and <code>sizeof *d</code> is the size of whatever d points to.</p>
+<ol><li><code>malloc(n)</code>: n bytes — an eighth of what is needed.</li><li><code>sizeof d</code>: the size of the pointer, 8, whatever n is.</li><li><code>sizeof(int)</code>: right only while d points to ints. Change the type and it silently under-allocates.</li></ol>
+</section>
+<section data-id="r13.realloc-fail">
+<p><b>The idea.</b> The C standard: when realloc cannot allocate, it returns NULL and "the old object is not deallocated and its value is unchanged".</p>
+<p>The proof runs under AddressSanitizer: realloc fails, then <code>p[0]</code> is read and p is freed. Had realloc freed the block, both would be reported. The deck's statement that realloc "frees the original block" is wrong, and believing it is how <code>p = realloc(p, n)</code> leaks.</p>
+</section>
+<section data-id="r13.after-free">
+<p><b>The idea.</b> free returns the block to the allocator and changes nothing else. p is a copy of the address and keeps it.</p>
+<p>Using <code>*p</code> afterwards is a use after free — undefined behaviour. It may show the old value, garbage, or another allocation's data, or crash. Write <code>p = NULL;</code> right after <code>free(p);</code>.</p>
+</section>
+<section data-id="r13.strdup-size">
+<p><b>The idea.</b> strlen counts the characters but not the '\0', and the copy needs the '\0' too.</p>
+<p><code>malloc(strlen(s))</code> is one byte short, so strcpy writes the terminator past the end of the block. <code>sizeof s</code> on a <code>char *</code> parameter is 8, whatever the string's length.</p>
+</section>
+<section data-id="r13.free-null">
+<p><b>The idea.</b> The standard defines <code>free(NULL)</code> to do nothing. That is what makes "free, then set to NULL" safe to repeat, and lets cleanup code free pointers that may never have been allocated.</p>
+</section>
+<section data-id="r13.basic">
+<p><b>The idea.</b> A malloc'd block is used exactly like an array.</p>
+<p>a = 10, 20, 30, 40; then <code>a[3] += a[0]</code> → 50. Output: <code>20 50</code>.</p>
+</section>
+<section data-id="r13.calloc">
+<p><b>The idea.</b> calloc zeroes every byte, so all five ints start at 0.</p>
+<p>Only c[2] is set to 9: the sum is 9, and c[4] is still 0. With malloc instead, both numbers would be garbage — and reading uninitialised memory is itself a bug.</p>
+</section>
+<section data-id="r13.realloc-keeps">
+<p><b>The idea.</b> realloc keeps the old contents when it grows a block, even if it moves it. The new elements are uninitialised.</p>
+<p>p[0] = 3 and p[1] = 4 survive; p[4] = 7 is written into the new space. The result goes into q first, and only replaces p once it is known to be non-NULL.</p>
+</section>
+<section data-id="r13.sizeof-heap">
+<p><b>The idea.</b> sizeof on an array is the whole array; sizeof on a pointer is the pointer, however much memory it points at.</p>
+<p>10 ints in an array: 40. The heap block is just as big, but <code>heap</code> is a pointer: 8. C cannot tell you a malloc'd block's size; keep it in a variable.</p>
+</section>
+<section data-id="r13.strdup">
+<p><b>The idea.</b> The copy is separate memory, so changing it leaves the original alone.</p>
+<p>orig stays "heap"; copy becomes "keap". The caller frees what dup returned.</p>
+</section>
+<section data-id="r13.grow">
+<p><b>The idea.</b> The capacity doubles whenever it is full: 1 → 2 → 4 → 8.</p>
+<ol><li>5 fits in capacity 1.</li><li>1: full → 2 (grow 1).</li><li>9: full → 4 (grow 2). 2 fits.</li><li>8: full → 8 (grow 3).</li></ol>
+<p>Output: <code>5 8 3</code>.</p>
+</section>
+<section data-id="r13.make-array">
+<p><b>The idea.</b> Allocate, check, fill, return. The memory outlives the function because it is on the heap, not the stack.</p>
+<p>Returning NULL on failure lets the caller decide what to do. The comment "the caller frees it" is part of the function's contract.</p>
+</section>
+<section data-id="r13.my-strdup">
+<p><b>The idea.</b> strlen + 1 bytes, then strcpy, which copies the '\0' too.</p>
+<p>The empty string needs 1 byte, for its terminator. strdup itself is in POSIX and C23 but not C11, which is why the drill writes its own.</p>
+</section>
+<section data-id="r13.safe-grow">
+<p><b>The idea.</b> Never assign realloc's result straight back to your only pointer. Keep it in a second pointer, and switch over only on success.</p>
+<p>On failure, a still points at the old, intact block, which the caller can go on using or free. Update cap only when the grow worked.</p>
+</section>
+<section data-id="r13.matrix">
+<p><b>The idea.</b> One block of rows × cols ints, indexed in round 6's row-major order: row r, column c is element <code>r * cols + c</code>.</p>
+<p>One allocation means one free and one NULL check. g[1 × 4 + 2] = 12 and g[2 × 4 + 3] = 23.</p>
+</section>

@@ -1,0 +1,110 @@
+<section data-id="r13.run-vs-start">
+<p><b>The idea.</b> <code>start()</code> makes a new thread that calls run; calling <code>run()</code> yourself is an ordinary call on the current thread.</p>
+<ol><li><code>w.run()</code> runs on main: in main.</li><li><code>w.start()</code> makes the thread named helper, which calls run: in helper.</li><li><code>join</code> waits for it, then main prints done.</li></ol>
+<p><b>Common wrong answer.</b> <code>in helper</code> twice. Naming the thread helper does not make run execute on it; only start does.</p>
+</section>
+<section data-id="r13.runnable-subclass">
+<p><b>The idea.</b> A class can extend another class and implement Runnable; its object is the job a Thread runs.</p>
+<ol><li><code>new Printer(4)</code> runs Device's constructor first (device), then Printer's (printer 4).</li><li>The Thread named spool is made; main prints ready.</li><li>start runs the job on spool: spool prints 4. join waits; then end.</li></ol>
+<p><b>Common wrong answer.</b> <code>ready</code> first. The Printer is built while the Thread's arguments are worked out, before the println.</p>
+</section>
+<section data-id="r13.states">
+<p><b>The idea.</b> A thread is NEW before start and TERMINATED after run ends; isAlive is true only in between.</p>
+<ol><li>Before start: NEW, not alive.</li><li>join waits until run has finished: TERMINATED, not alive.</li><li>After join, main sees the total the thread wrote: 2 + 4 + 6 = 12.</li></ol>
+<p><b>Common wrong answer.</b> <code>DEAD</code> or <code>RUNNABLE</code> at the end. Java's name for a finished thread is TERMINATED.</p>
+</section>
+<section data-id="r13.join-in-loop">
+<p><b>The idea.</b> start then join inside one loop pass finishes each thread before the next begins.</p>
+<ol><li>load's thread starts and is joined: load.</li><li>Then check, then save, the same way.</li><li>main prints after the loop: | main.</li></ol>
+<p><b>Common wrong answer.</b> "Any order". Without the join in the loop it would be; with it, the order is fixed.</p>
+</section>
+<section data-id="r13.priority">
+<p><b>The idea.</b> setPriority changes one thread's priority; a new thread otherwise takes its creator's, and main's is 5.</p>
+<ol><li>a was set to MAX_PRIORITY: a:10.</li><li>b was made by main and left alone: b:5.</li><li>main itself: main:5.</li></ol>
+<p><b>Common wrong answer.</b> <code>b:1</code>, thinking an unset priority is the lowest. The default comes from the creating thread.</p>
+</section>
+<section data-id="r13.interrupt-sleep">
+<p><b>The idea.</b> interrupt ends a sleep at once with InterruptedException, and throwing it clears the interrupted flag.</p>
+<ol><li>The thread prints sleeping and starts a 5-second sleep.</li><li>main waits until it is TIMED_WAITING, then interrupts it.</li><li>sleep throws; woke is skipped; the catch prints interrupted.</li><li>After the catch the flag is clear: isInterrupted is false.</li></ol>
+<p><b>Common wrong answer.</b> <code>main true</code>. The exception carries the interrupt; the flag does not stay set.</p>
+</section>
+<section data-id="r13.daemon">
+<p><b>The idea.</b> setDaemon marks a thread as background before it starts; threads are not daemons by default.</p>
+<ol><li>t was marked, u was not: true false.</li><li>Inside t, currentThread is t: worker daemon=true.</li><li>main is not a daemon: main daemon=false.</li></ol>
+<p><b>Common wrong answer.</b> <code>true true</code>, as if one call marked every thread. It marks only t.</p>
+</section>
+<section data-id="r13.sync-counter">
+<p><b>The idea.</b> With increment synchronized, only one thread at a time runs <code>value++</code>, so no update is lost.</p>
+<ol><li>Both threads share one Counter, so they share its lock.</li><li>Each of the 200,000 increments runs whole, read to write, before the next.</li><li>After both joins: 200000, every run.</li></ol>
+<p><b>Common wrong answer.</b> "Any total up to 200000". That is the unsynchronized version.</p>
+</section>
+<section data-id="r13.withdraw-sync">
+<p><b>The idea.</b> A synchronized check-then-act cannot be split by another thread.</p>
+<ol><li>Three customers each try to take 40 from 100.</li><li>Each withdraw checks and subtracts while holding the lock: 100 to 60 to 20.</li><li>The third finds 20 &lt; 40 and takes nothing. Whatever the order, the balance is 20.</li></ol>
+<p><b>Common wrong answer.</b> −20. Without synchronized, two threads could both pass the check before either subtracts.</p>
+</section>
+<section data-id="r13.handshake">
+<p><b>The idea.</b> A flag with wait and notifyAll makes a producer and a consumer take strict turns.</p>
+<ol><li>The consumer waits while the box is empty.</li><li>put(10) fills it: P10, and wakes the consumer, which takes it: C10.</li><li>The next put waits while the box is full, so the turns repeat: P20 C20 P30 C30.</li></ol>
+<p><b>Common wrong answer.</b> <code>P10 P20 P30 C10 C20 C30</code>. put waits while full, so the producer cannot get ahead.</p>
+</section>
+<section data-id="r13.uncaught-in-thread">
+<p><b>The idea.</b> An uncaught exception ends only the thread it happens in.</p>
+<ol><li>The worker prints worker starts, then <code>a[5]</code> throws ArrayIndexOutOfBoundsException.</li><li>worker ends is skipped; the stack trace goes to the error stream.</li><li>main's join returns, and main prints main ends false.</li></ol>
+<p><b>Common wrong answer.</b> The whole program stops. main is a different thread and carries on.</p>
+</section>
+<section data-id="r13.start-twice">
+<p><b>The idea.</b> A Thread object runs once; a second start throws.</p>
+<ol><li>The first start runs: run.</li><li>After join the thread is TERMINATED.</li><li>start again throws IllegalThreadStateException. To run the work again, make a new Hello.</li></ol>
+<p><b>Common wrong answer.</b> run printed twice. A finished thread cannot be restarted.</p>
+</section>
+<section data-id="r13.runnable-not-thread">
+<p><b>The idea.</b> Runnable is the job, Thread the worker; a Runnable is not a Thread.</p>
+<ol><li>r's type is Runnable.</li><li><code>Thread t = r;</code> needs a Runnable converted to a Thread, which javac refuses.</li><li>Fix: <code>Thread t = new Thread(r);</code>.</li></ol>
+<p><b>Common wrong answer.</b> It compiles because Thread implements Runnable. That makes every Thread a Runnable, not the other way round.</p>
+</section>
+<section data-id="r13.sleep-checked">
+<p><b>The idea.</b> sleep throws the checked InterruptedException, and run cannot declare it.</p>
+<ol><li>Thread.sleep declares <code>throws InterruptedException</code>.</li><li>run overrides Runnable's run, which throws nothing checked, so run may not pass it on.</li><li>Wrap the sleep in try/catch inside run.</li></ol>
+<p><b>Common wrong answer.</b> It compiles. sleep can be interrupted, so javac insists the exception is handled.</p>
+</section>
+<section data-id="r13.wait-without-lock">
+<p><b>The idea.</b> wait, notify and notifyAll need the object's lock.</p>
+<ol><li>main calls lock.wait() without a synchronized block on lock.</li><li>It does not own lock's monitor, so wait throws IllegalMonitorStateException at once.</li><li>Inside <code>synchronized (lock) { … }</code> it would wait, here for ever, since nobody notifies.</li></ol>
+<p><b>Common wrong answer.</b> It waits for ever. That is what the corrected version does.</p>
+</section>
+<section data-id="r13.race">
+<p><b>The idea.</b> <code>value++</code> is read, add, write; two threads can interleave them and lose updates.</p>
+<ol><li>Both threads read the same value, both add 1, both write: one increment is lost.</li><li>How many are lost depends on scheduling, so the total changes from run to run.</li><li>20 runs on this machine gave 17 different totals, from 124,388 to 200,000.</li></ol>
+<p><b>Common wrong answer.</b> Always 200000 because of the joins. join waits for the threads to end; it does not stop them interfering while they run.</p>
+</section>
+<section data-id="r13.separate-locks">
+<p><b>The idea.</b> A synchronized instance method locks its own object; two objects mean two locks.</p>
+<ol><li>Each Adder makes its own Counter, so each thread locks a different object.</li><li>total is static: one field shared by both.</li><li>Nothing excludes the two threads from total, so updates are lost, and the total varies.</li></ol>
+<p><b>Common wrong answer.</b> Always 200000. synchronized protects only against threads that lock the same object. A static synchronized method, or a shared lock object, would fix it.</p>
+</section>
+<section data-id="r13.while-not-if">
+<p><b>The idea.</b> A thread that wakes from wait must check its condition again.</p>
+<ol><li>notifyAll wakes every waiter, but only one can take the value.</li><li>The others find the box empty again and must go back to waiting.</li><li>Java also allows a wait to return with no notify at all. A while loop handles both cases; an if handles neither.</li></ol>
+<p><b>Common wrong answer.</b> No difference. With if, a woken thread may read a value that is not there.</p>
+</section>
+<section data-id="r13.concurrent-parallel">
+<p><b>The idea.</b> Concurrency is overlapping progress; parallelism is running at the same instant.</p>
+<ol><li>One core switching between two threads: concurrency.</li><li>Two cores, one thread each, at the same moment: parallelism.</li><li>Parallel threads are also concurrent; concurrent threads need not be parallel.</li></ol>
+<p><b>Common wrong answer.</b> The reverse. Parallel means truly simultaneous.</p>
+</section>
+<section data-id="r13.sum-part">
+<p><b>The idea.</b> A Runnable carries its inputs in fields and leaves its result in a field that main reads after join.</p>
+<ol><li>The constructor stores the array and the range.</li><li>run adds <code>a[from]</code> up to <code>a[to - 1]</code> into total.</li><li>Left is 1 + 2 + 3 = 6, right is 4 + 5 + 6 + 7 = 22, together 28.</li></ol>
+<p><b>Common wrong answer.</b> <code>i &lt;= to</code>, which adds one element too many and overlaps the next part.</p>
+</section>
+<section data-id="r13.run-all">
+<p><b>The idea.</b> Start every thread first, then join every thread.</p>
+<ol><li>One loop makes and starts a Thread per task, keeping them in an array.</li><li>A second loop joins each one.</li><li>All four run at once; the method returns after the last finishes. Tally is synchronized, so the count is 4 × 1000 = 4000.</li></ol>
+<p><b>Common wrong answer.</b> start and join in the same loop. It prints 4000 too, but the tasks run one after another, not at once.</p>
+</section>
+<section data-id="r13.gate">
+<p><b>The idea.</b> Wait in a loop on the condition; change the condition and notifyAll under the same lock.</p>
+<ol><li>await is synchronized and waits while the gate is closed.</li><li>open is synchronized, sets isOpen and calls notifyAll.</li><li>The walker wakes, finds the gate open, leaves the loop and prints through.</li></ol>
+<p><b>Common wrong answer.</b> notify without setting isOpen. The walker wakes, finds the gate still closed, and waits again for ever.</p>
+</section>

@@ -3,6 +3,7 @@
 # redistributed. The build scripts hold what was taken from them; the sources
 # stay local.
 CSD 101\ /
+CSD213/
 
 # Local Python stack and caches
 .venv/

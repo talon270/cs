@@ -51,7 +51,54 @@ CARDS = [
               "it ever asks, and never shows the answer first again.",
          tags=["173 items", "spaced repetition", "recognition, not recall",
                "reads the other four, writes none of them"]),
+    # The slug has no hyphen because verify_pages.py reads totals with \w+.
+    dict(slug="cdrill", href="c-drill.html", key="studyTools.cdrill.v1", name="C drill",
+         sub="learn, then review", accent="#3B6BEB",
+         line="C from zero in fourteen rounds &mdash; CSD101&rsquo;s twelve lectures, then "
+              "<code>malloc</code> and files &mdash; each a lesson and a quiz, and every "
+              "question afterwards kept alive by spaced review. Predict the output, write the "
+              "code, pick the rule. Every output answer was printed by gcc and clang, never typed.",
+         tags=["14 rounds", "SM-2 spacing", "recall, not just recognition",
+               "writes only its own key"]),
 ]
+
+
+# The field-manual row. Commit 9ea3441 added it by editing index.html by hand,
+# so rebuilding from this script deleted it; it lives here now, verbatim.
+QUICKREF = """
+<div class="rule"></div>
+
+<h2>Quick reference</h2>
+<p class="lede">Three printable lookup sheets &mdash; not study tools. No challenges, no progress
+bar: dense mode fits each on one screen, print mode drops the chrome, and search jumps straight
+to a term.</p>
+<div class="cards">
+    <a class="card" href="c-reference.html" style="--ac:#8B7CF6">
+      <div class="card-top">
+        <span class="card-name">C</span>
+        <span class="card-sub">field manual</span>
+      </div>
+      <p>Compile &amp; run through the preprocessor, bit fields and undefined behaviour &mdash; 19 sections plus one combined sheet for scanning top to bottom.</p>
+      <div class="tags"><span class="tag">19 sections</span><span class="tag">print + search</span><span class="tag">no progress tracked</span></div>
+    </a>
+    <a class="card" href="python-reference.html" style="--ac:#8B7CF6">
+      <div class="card-top">
+        <span class="card-name">Python</span>
+        <span class="card-sub">field manual</span>
+      </div>
+      <p>The core language, not pandas &mdash; variables through async and every built-in function, 19 sections plus one combined sheet.</p>
+      <div class="tags"><span class="tag">19 sections</span><span class="tag">print + search</span><span class="tag">no progress tracked</span></div>
+    </a>
+    <a class="card" href="pandas-reference.html" style="--ac:#8B7CF6">
+      <div class="card-top">
+        <span class="card-name">Pandas</span>
+        <span class="card-sub">field manual</span>
+      </div>
+      <p>DataFrame indexing, groupby, reshaping, joining and a method index, 20 sections plus one sheet. Sits beside the <b>Pandas</b> card above rather than replacing it &mdash; that one tracks progress through DOM207, this one is for a lookup mid-analysis.</p>
+      <div class="tags"><span class="tag">20 sections</span><span class="tag">print + search</span><span class="tag">no progress tracked</span></div>
+    </a>
+</div>
+"""
 
 
 PRIMER = """
@@ -264,7 +311,9 @@ JS = """
       var s = read(k);
       if (!s) return;
       seen = true;
-      if (f.slug === "bridge") {
+      if (f.slug === "cdrill") {
+        done += Object.keys(s.cards || {}).length;
+      } else if (f.slug === "bridge") {
         for (var b in (s.bridge || {})) if (s.bridge[b]) done++;
       } else {
         done += Object.keys(s.done || {}).length + Object.keys(s.solved || {}).length;
@@ -278,7 +327,9 @@ JS = """
       if (txt) txt.textContent = "— not started, or progress not visible from here";
     } else {
       if (bar) bar.style.width = pct + "%";
-      if (txt) txt.textContent = pct + "% covered · " + done + " of " + f.total + " items";
+      if (txt) txt.textContent = f.slug === "cdrill"
+        ? pct + "% scheduled · " + done + " of " + f.total + " cards"
+        : pct + "% covered · " + done + " of " + f.total + " items";
     }
   });
 
@@ -390,6 +441,14 @@ def main() -> None:
         if c["slug"] == "bridge":
             totals["bridge"] = sum(BR.values())
             continue
+        if c["slug"] == "cdrill":
+            # One card per question, so the denominator is the question count.
+            import importlib.util
+            spec = importlib.util.spec_from_file_location("drill_content", shell.CS / "build" / "drill" / "content.py")
+            dc = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(dc)
+            totals["cdrill"] = sum(len(r["items"]) for r in dc.ROUNDS)
+            continue
         if c["slug"] == "cuolingo":
             # cuolingo's denominator is its own item count, not a topic census:
             # its unit of work is an item answered, not a section read.
@@ -407,7 +466,7 @@ def main() -> None:
     cards_html = []
     for c in CARDS:
         tags = "".join(f'<span class="tag">{t}</span>' for t in c["tags"])
-        cards_html.append(f"""    <a class="card" href="{c['slug']}.html" style="--ac:{c['accent']}">
+        cards_html.append(f"""    <a class="card" href="{c.get('href', c['slug'] + '.html')}" style="--ac:{c['accent']}">
       <div class="card-top">
         <span class="card-name">{c['name']}</span>
         <span class="card-sub">{c['sub']}</span>
@@ -474,7 +533,7 @@ you have covered. Everything is offline: no network call, no account, no build s
 {chr(10).join(cards_html)}
 </div>
 
-{PRIMER}
+{QUICKREF}{PRIMER}
 
 <div class="note" id="storenote" hidden>
   <b>No progress found for any file.</b> Either you have not started, or this browser keeps

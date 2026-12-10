@@ -1,0 +1,199 @@
+<div class="lesson-map"><b>What you need first:</b> round 1, and how to read a fragment cell (round 1, section 5). This round is the arithmetic every later program does, and the traps in it: whole-number division, doubles that are slightly off, and casts.
+<ol><li>Variables</li><li>Names and constants</li><li>The number types</li><li>Literals</li><li>Arithmetic, and whole-number division</li><li>Order of operations, and powers</li><li>Strings and <code>+</code></li><li>Doubles are approximate</li><li>Shorthand: <code>+=</code> and <code>++</code></li><li>Conversions and casts</li><li>Reading input with Scanner</li><li>Worked example: milliseconds to a clock</li></ol></div>
+
+<h3>1. Variables</h3>
+<p>A <b>variable</b> is a named place that holds one value of one <b>type</b>. You <b>declare</b> it once, giving the type and the name, and then <b>assign</b> to it with <code>=</code> as often as you like. You can do both at once.</p>
+<pre class="code"><code>double radius;              // declare
+radius = 20;                // assign
+double area = radius * radius * 3.14159;   // declare and assign
+System.out.println("The area for radius " + radius + " is " + area);</code></pre>
+<pre class="out"><code>The area for radius 20.0 is 1256.636</code></pre>
+<p><code>=</code> means "store the right side in the left side", not "is equal to". <code>x = x + 1</code> is not nonsense: it works out <code>x + 1</code> and stores the result back in <code>x</code>.</p>
+<p>Java refuses to read a variable that might not have a value yet:</p>
+<pre class="code"><code>public class Uninit {
+    public static void main(String[] args) {
+        int x;
+        System.out.println(x + 1);
+    }
+}</code></pre>
+<pre class="out"><code>Uninit.java:4: error: variable x might not have been initialized</code></pre>
+<p class="tip"><b>Coming from C.</b> C compiles this and prints whatever happened to be in memory (c-drill round 2). Java proves every local variable is assigned before it is read, or refuses to compile.</p>
+<p>A name can be declared only once in the same block: a second <code>int k</code> in <code>main</code> is an error, <code>variable k is already defined</code>. And names are case sensitive: declare <code>interestRate</code> and then use <code>interestrate</code>, and javac says <code>cannot find symbol</code>.</p>
+<details class="check"><summary><code>int count = 5; count = count * 2 + count;</code> What is count now?</summary><p>15. The right side uses the old value: 5 × 2 + 5 = 15, and only then is it stored.</p></details>
+
+<h3>2. Names and constants</h3>
+<p>A name (an <b>identifier</b>) is made of letters, digits, <code>_</code> and <code>$</code>. It must not start with a digit, must not be a reserved word, and must not be <code>true</code>, <code>false</code> or <code>null</code>. So <code>_count</code>, <code>$total</code> and <code>place2nd</code> are legal; <code>2ndPlace</code> and <code>class</code> are not.</p>
+<p>A <b>constant</b> is a variable marked <code>final</code>: it is assigned once and never again. Its name is in capitals by convention.</p>
+<pre class="code"><code>final double PI = 3.14159;
+final int SIZE = 3;
+System.out.println(SIZE * SIZE + " cells; PI is " + PI);</code></pre>
+<pre class="out"><code>9 cells; PI is 3.14159</code></pre>
+<p>A second assignment to <code>PI</code> is a compile error: <code>cannot assign a value to final variable PI</code>. Constants say what a number means and keep it in one place: change <code>SIZE</code> once and every use follows.</p>
+<details class="check"><summary>Why write <code>final double PI = 3.14159;</code> instead of typing 3.14159 in each formula?</summary><p>The name says what the number is, a typo in one copy cannot happen, and changing the precision is one edit. javac also stops anyone assigning to it by mistake.</p></details>
+
+<h3>3. The number types</h3>
+<table><tr><th>Type</th><th>Size</th><th>Holds</th></tr>
+<tr><td><code>byte</code></td><td>8 bits</td><td>−128 to 127</td></tr>
+<tr><td><code>short</code></td><td>16 bits</td><td>−32,768 to 32,767</td></tr>
+<tr><td><code>int</code></td><td>32 bits</td><td>about ±2.1 billion (−2,147,483,648 to 2,147,483,647)</td></tr>
+<tr><td><code>long</code></td><td>64 bits</td><td>about ±9.2 × 10<sup>18</sup></td></tr>
+<tr><td><code>float</code></td><td>32 bits</td><td>decimals, about 7 significant digits</td></tr>
+<tr><td><code>double</code></td><td>64 bits</td><td>decimals, about 16 significant digits</td></tr></table>
+<p>Use <code>int</code> for whole numbers and <code>double</code> for decimals unless you have a reason not to. Java has two more simple types: <code>boolean</code> (true or false, round 3) and <code>char</code> (one character, round 5). These eight are the <b>primitive types</b>. <code>String</code> is not one of them: it is a class (round 5).</p>
+<p class="tip"><b>Coming from C.</b> These sizes are fixed by the language, on every machine. In C an <code>int</code> is whatever size the compiler chooses (c-drill round 1). Java also has no <code>unsigned</code> types.</p>
+<pre class="code"><code>System.out.println(1.0 / 3.0);
+System.out.println(1.0F / 3.0F);</code></pre>
+<pre class="out"><code>0.3333333333333333
+0.33333334</code></pre>
+<details class="check"><summary>A count of people in India (about 1.4 billion) and a count of all the people who have ever lived (about 117 billion). Which type for each?</summary><p><code>int</code> reaches 2.1 billion, so it holds the first. The second needs a <code>long</code>.</p></details>
+
+<h3>4. Literals</h3>
+<p>A <b>literal</b> is a value written straight into the code: <code>34</code>, <code>5.0</code>, <code>'A'</code>, <code>"hi"</code>.</p>
+<ul><li>A whole number is an <code>int</code>. Add <code>L</code> to make it a <code>long</code>: <code>3000000000L</code>. Without the <code>L</code>, javac stops with <code>integer number too large</code>, even when the variable is a <code>long</code>, because the literal itself is read as an int first.</li><li>A number with a point is a <code>double</code>. Add <code>F</code> for a <code>float</code>: <code>float f = 1.5;</code> is an error (<code>possible lossy conversion from double to float</code>); <code>float f = 1.5F;</code> is fine.</li><li>An int literal may go into a smaller type if it fits: <code>byte b = 100;</code> is fine, <code>byte b = 1000;</code> is an error.</li><li><code>e</code> means "times ten to the": <code>1.23456e2</code> is 123.456.</li><li>Underscores between digits are ignored and make long numbers readable: <code>1_000_000</code>.</li></ul>
+<pre class="code"><code>System.out.println(1.23456e2 + " " + 1.23456e-2);
+System.out.println(1_000_000 * 3);</code></pre>
+<pre class="out"><code>123.456 0.0123456
+3000000</code></pre>
+<details class="check"><summary>Use a lower-case <code>l</code> or a capital <code>L</code> for a long literal?</summary><p>Capital <code>L</code>. Both work, but <code>10l</code> looks like 101.</p></details>
+
+<h3>5. Arithmetic, and whole-number division</h3>
+<table><tr><th>Operator</th><th>Meaning</th><th>Example</th><th>Result</th></tr>
+<tr><td><code>+</code></td><td>add</td><td><code>34 + 1</code></td><td>35</td></tr>
+<tr><td><code>-</code></td><td>subtract</td><td><code>34.0 - 0.1</code></td><td>33.9</td></tr>
+<tr><td><code>*</code></td><td>multiply</td><td><code>300 * 30</code></td><td>9000</td></tr>
+<tr><td><code>/</code></td><td>divide</td><td><code>5 / 2</code> and <code>5.0 / 2</code></td><td>2 and 2.5</td></tr>
+<tr><td><code>%</code></td><td>remainder</td><td><code>20 % 3</code></td><td>2</td></tr></table>
+<p>The rule that catches everyone: <b>an int divided by an int is an int</b>. The fraction is cut off, not rounded. If either side is a double, the result is a double.</p>
+<pre class="code"><code>System.out.println(7 / 2 + " " + 7 % 2);
+System.out.println(7.0 / 2);</code></pre>
+<pre class="out"><code>3 1
+3.5</code></pre>
+<p><code>%</code> gives what is left over. Every even number <code>% 2</code> is 0 and every odd one is 1. With a negative number on the left, the remainder is negative too; the sign of the right side does not matter:</p>
+<pre class="code"><code>System.out.println(-7 % 3 + " " + 7 % -3);</code></pre>
+<pre class="out"><code>-1 1</code></pre>
+<p><code>%</code> also makes things wrap round. Number the days Sunday = 0 to Saturday = 6. Today is Saturday; which day is 10 days from now?</p>
+<pre class="code"><code>int today = 6;
+System.out.println((today + 10) % 7);</code></pre>
+<pre class="out"><code>2</code></pre>
+<p>Day 2 is Tuesday.</p>
+<div class="warn"><b>An average of ints is an int unless you say otherwise.</b> <code>double avg = (a + b) / 2;</code> divides two ints first and only then stores the whole-number result in a double. With <code>a = 1, b = 2</code> it prints <code>1.0</code>. Write <code>/ 2.0</code>.</div>
+<details class="check"><summary>What are <code>17 / 5</code> and <code>17 % 5</code>?</summary><p>3 and 2: 5 goes into 17 three times, with 2 left over. Check: 3 × 5 + 2 = 17.</p></details>
+
+<h3>6. Order of operations, and powers</h3>
+<p>Brackets first; then <code>*</code>, <code>/</code> and <code>%</code>, left to right; then <code>+</code> and <code>-</code>, left to right. Worked through:</p>
+<pre class="code"><code>System.out.println(3 + 4 * 4 + 5 * (4 + 3) - 1);</code></pre>
+<pre class="out"><code>53</code></pre>
+<p>(4 + 3) = 7; 4 × 4 = 16; 5 × 7 = 35; 3 + 16 + 35 − 1 = 53. When a formula has a fraction, put brackets round the whole top and the whole bottom: (3 + 4x) / 5 is <code>(3 + 4 * x) / 5</code>.</p>
+<p>Java has no power operator: <code>^</code> means something else (round 3 of the C drill met it as exclusive or). Use <code>Math.pow(a, b)</code>, which always returns a double:</p>
+<pre class="code"><code>System.out.println(Math.pow(2, 3) + " " + Math.pow(4, 0.5));
+System.out.println(Math.pow(2.5, -2));</code></pre>
+<pre class="out"><code>8.0 2.0
+0.16</code></pre>
+<details class="check"><summary>What does <code>10 - 4 - 3</code> give, and why not 9?</summary><p>3. Operators of the same level go left to right: (10 − 4) − 3. 9 would need <code>10 - (4 - 3)</code>.</p></details>
+
+<h3>7. Strings and +</h3>
+<p>If either side of <code>+</code> is a <code>String</code>, <code>+</code> joins text instead of adding: the other side is turned into text first. Java still works left to right, so where the first string appears decides everything:</p>
+<pre class="code"><code>System.out.println("Sum: " + 1 + 2);
+System.out.println(1 + 2 + " is the sum");
+System.out.println("Sum: " + (1 + 2));</code></pre>
+<pre class="out"><code>Sum: 12
+3 is the sum
+Sum: 3</code></pre>
+<ul><li>Line 1: <code>"Sum: " + 1</code> is the string <code>"Sum: 1"</code>, and then <code>+ 2</code> joins a <code>2</code>.</li><li>Line 2: <code>1 + 2</code> is 3, both ints, before any string appears.</li><li>Line 3: the brackets force the sum first.</li></ul>
+<details class="check"><summary>What does <code>System.out.println("" + 4 + 5);</code> print?</summary><p><code>45</code>. The empty string on the left turns everything after it into joining.</p></details>
+
+<h3>8. Doubles are approximate</h3>
+<p>A double stores the nearest binary fraction it can, and 0.1 has no exact binary form (c-drill round 1 shows why). Small errors pile up:</p>
+<pre class="code"><code>System.out.println(1.0 - 0.1 - 0.1 - 0.1 - 0.1 - 0.1);
+System.out.println(1.0 - 0.9);</code></pre>
+<pre class="out"><code>0.5000000000000001
+0.09999999999999998</code></pre>
+<p>Ints are exact. So count money in whole paise, not in rupees as a double, and never test two doubles with <code>==</code> (round 3 shows what to do instead).</p>
+<details class="check"><summary>Will <code>0.1 + 0.2 == 0.3</code> be true?</summary><p>No. Each side is the nearest double to its value, and the nearest doubles differ in the last bit. <code>0.1 + 0.2</code> prints <code>0.30000000000000004</code>.</p></details>
+
+<h3>9. Shorthand: += and ++</h3>
+<table><tr><th>Write</th><th>Means</th></tr>
+<tr><td><code>x += 5</code></td><td><code>x = x + 5</code></td></tr>
+<tr><td><code>x -= 5</code>, <code>x *= 5</code>, <code>x /= 5</code>, <code>x %= 5</code></td><td>the same pattern</td></tr>
+<tr><td><code>x++</code> or <code>++x</code></td><td>add 1 to x</td></tr>
+<tr><td><code>x--</code> or <code>--x</code></td><td>take 1 from x</td></tr></table>
+<p>On a line of its own, <code>i++</code> and <code>++i</code> do the same thing. Inside a bigger expression they differ: <code>i++</code> gives the <b>old</b> value and then adds 1; <code>++i</code> adds 1 first and gives the <b>new</b> value.</p>
+<pre class="code"><code>int i = 10;
+int a = 10 * i++;   // uses 10, then i becomes 11
+int b = 10 * ++i;   // i becomes 12, then uses 12
+System.out.println(a + " " + b + " " + i);</code></pre>
+<pre class="out"><code>100 120 12</code></pre>
+<p>Keep <code>++</code> out of expressions that use the same variable twice, such as <code>++i + i</code>. Java defines the answer, but nobody reading it will get it right first time.</p>
+<p>One more thing about <code>+=</code>: it casts back to the type on the left by itself. <code>sum += 4.5</code> on an int means <code>sum = (int) (sum + 4.5)</code>, so the fraction disappears every time:</p>
+<pre class="code"><code>int sum = 0;
+sum += 4.5;
+sum += 4.5;
+System.out.println(sum);</code></pre>
+<pre class="out"><code>8</code></pre>
+<details class="check"><summary><code>int n = 5; int m = n-- * 2;</code> What are m and n?</summary><p>m is 10 (the old n, 5, times 2) and n is 4.</p></details>
+
+<h3>10. Conversions and casts</h3>
+<p>When an operator meets two different number types, Java converts the smaller one first. The rules, in order:</p>
+<ol><li>If either side is a <code>double</code>, the other becomes a double.</li><li>Otherwise, if either is a <code>float</code>, the other becomes a float.</li><li>Otherwise, if either is a <code>long</code>, the other becomes a long.</li><li>Otherwise both become <code>int</code>, even two bytes.</li></ol>
+<p>Going up the chain <code>byte → short → int → long → float → double</code> is <b>widening</b> and happens by itself: <code>double d = 3;</code> stores 3.0. Going down is <b>narrowing</b> and can lose information, so Java demands an explicit <b>cast</b>, a type in brackets:</p>
+<pre class="code"><code>System.out.println((int) 3.9 + " " + (int) -3.9);
+System.out.println((double) 5 / 2 + " " + (double) (5 / 2));</code></pre>
+<pre class="out"><code>3 -3
+2.5 2.0</code></pre>
+<ul><li>A cast to int cuts the fraction off towards zero: 3.9 becomes 3, −3.9 becomes −3. It never rounds.</li><li>A cast applies to the one value right after it. <code>(double) 5 / 2</code> makes 5 a double and then divides: 2.5. <code>(double) (5 / 2)</code> divides as ints first, getting 2, and then makes 2.0.</li></ul>
+<p>Without the cast, narrowing is a compile error. <code>int x = 5 / 2.0;</code> stops with <code>incompatible types: possible lossy conversion from double to int</code>.</p>
+<h4>Overflow</h4>
+<p>An int that goes past its largest value wraps round to its smallest, with no error and no warning:</p>
+<pre class="code"><code>int big = 2147483647;
+big = big + 1;
+System.out.println(big);</code></pre>
+<pre class="out"><code>-2147483648</code></pre>
+<p class="tip"><b>Coming from C.</b> Signed overflow in C is undefined behaviour (c-drill round 3). Java defines it: an int always wraps round like this. Defined is not the same as right; it is still a bug. Use a <code>long</code> when the numbers can get that large.</p>
+<details class="check"><summary>Does <code>long total = 1_000_000 * 3_000;</code> hold three billion?</summary><p>No. Both literals are ints, so the multiplication is done in int and overflows before the result is widened to long. Write <code>1_000_000L * 3_000</code>.</p></details>
+
+<h3>11. Reading input with Scanner</h3>
+<p>A <code>Scanner</code> reads values that the user types. Make one, then ask it for the next value of the type you want:</p>
+<pre class="code"><code>// input: 3 4.5
+import java.util.Scanner;
+
+public class Add {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        System.out.print("Two numbers: ");
+        int a = in.nextInt();
+        double b = in.nextDouble();
+        System.out.println(a + b);
+    }
+}</code></pre>
+<pre class="out"><code>Two numbers: 7.5</code></pre>
+<p>The comment on the first line says what the user typed, with ⏎ where they pressed Enter before the last line; cells that read input carry one. The numbers can be on one line or several: Scanner skips spaces and line breaks between them. In a fragment cell the <code>import</code> is already there (round 1, section 5), so a cell can start at <code>new Scanner</code>.</p>
+<table><tr><th>Method</th><th>Reads</th></tr>
+<tr><td><code>nextInt()</code>, <code>nextLong()</code>, <code>nextByte()</code>, <code>nextShort()</code></td><td>a whole number of that type</td></tr>
+<tr><td><code>nextDouble()</code>, <code>nextFloat()</code></td><td>a decimal number</td></tr>
+<tr><td><code>next()</code></td><td>one word: up to the next space or line break</td></tr>
+<tr><td><code>nextLine()</code></td><td>everything up to the end of the current line, and the line break itself</td></tr></table>
+<p>Ask for an int and get <code>4.5</code>, and the program stops with <code>java.util.InputMismatchException</code>.</p>
+<div class="warn"><b><code>nextLine()</code> straight after <code>nextInt()</code> reads an empty line.</b> <code>nextInt()</code> stops right after the digits and leaves the Enter behind. The next <code>nextLine()</code> finds that Enter at once and returns the empty text before it:</div>
+<pre class="code"><code>// input: 42 ⏎ hello
+Scanner in = new Scanner(System.in);
+int n = in.nextInt();
+String s = in.nextLine();
+System.out.println("[" + s + "] " + n);</code></pre>
+<pre class="out"><code>[] 42</code></pre>
+<p>The fix is one extra <code>in.nextLine();</code> after <code>nextInt()</code> to use up the rest of that line, then the real <code>nextLine()</code>.</p>
+<p>Make <b>one</b> Scanner on <code>System.in</code> and use it for every read. A second Scanner on the same input is a common mistake the deck warns about: the first one may already have read ahead, so values go missing.</p>
+<p class="tip"><b>Coming from C.</b> No <code>&amp;</code> and no format string: <code>scanf("%d", &amp;n)</code> becomes <code>n = in.nextInt()</code> (c-drill round 2). The method's name says the type.</p>
+<details class="check"><summary>The user types <code>Ada Lovelace</code> and Enter. What do <code>in.next()</code> and <code>in.nextLine()</code> each return, if called first?</summary><p><code>next()</code> returns <code>Ada</code>, one word. <code>nextLine()</code> returns <code>Ada Lovelace</code>, the whole line.</p></details>
+
+<h3>12. Worked example: milliseconds to a clock</h3>
+<p><code>System.currentTimeMillis()</code> returns the milliseconds since midnight, 1 January 1970 (GMT), as a long. Turning a count of milliseconds into hours, minutes and seconds is nothing but <code>/</code> and <code>%</code>. Here with a fixed count, so the output is the same every run:</p>
+<pre class="code"><code>long ms = 7_384_000L;
+long totalSeconds = ms / 1000;        // 7384
+long s = totalSeconds % 60;           // 4
+long totalMinutes = totalSeconds / 60; // 123
+long m = totalMinutes % 60;           // 3
+long h = totalMinutes / 60 % 24;      // 2
+System.out.println(h + ":" + m + ":" + s);</code></pre>
+<pre class="out"><code>2:3:4</code></pre>
+<p>The pattern: <code>/</code> by a unit to count the whole units, <code>%</code> by it to keep what is left over. With <code>long ms = System.currentTimeMillis();</code> in the first line, it prints the current GMT time.</p>
+<details class="check"><summary>How do you get the minutes and seconds out of 500 seconds?</summary><p><code>500 / 60</code> = 8 minutes, <code>500 % 60</code> = 20 seconds. Check: 8 × 60 + 20 = 500.</p></details>

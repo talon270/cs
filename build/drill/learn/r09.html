@@ -1,0 +1,224 @@
+<div class="lesson-map"><b>What you need first:</b> rounds 5–7 (loops, arrays, functions). Searching and sorting are the first <b>algorithms</b> in the course: fixed recipes you should be able to write from memory and trace by hand. Exams ask for both — the code, and the state of the array after pass 2.
+<ol><li>Linear search</li><li>Binary search</li><li>Tracing binary search, with the deck's example</li><li>Selection sort</li><li>Bubble sort, and stopping early</li><li>Insertion sort</li><li>Comparing them</li><li>Two bugs in the deck's bubble sort</li></ol></div>
+
+<h3>1. Linear search</h3>
+<!--plate:r09.linear-->
+<h4 class="part">The machine</h4>
+<p>Linear search is one inserter walking the row. At each chest it reads the value and compares it with the key. A match stops the walk at once and hands back the chest's index. If the inserter runs off the end without a match, the search hands back −1, a number no chest has.</p>
+<h4 class="part">The C</h4>
+<p>Look at every element in turn until one matches. It works on any array, sorted or not. Return the <b>index</b> of the match, and a value that cannot be an index — −1 — when there is none.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int find(int a[], int n, int key)
+{
+    for (int i = 0; i &lt; n; i++)
+        if (a[i] == key)
+            return i;         /* first match wins */
+    return -1;                /* only reached when nothing matched */
+}
+
+int main(void)
+{
+    int a[] = {4, 8, 15, 16, 23, 42};
+    printf("%d %d\n", find(a, 6, 16), find(a, 6, 5));
+    return 0;
+}</code></pre><pre class="out"><code>3 -1</code></pre>
+<p>The <code>return -1</code> must be <b>after</b> the loop. Putting it in an <code>else</code> inside the loop returns −1 as soon as the first element fails to match.</p>
+<p>Cost: up to n comparisons. Searching 1,000 elements takes up to 1,000 looks.</p>
+<h4 class="part">The rule</h4>
+<p>Linear search compares the key with each element in turn and returns the first matching index. Put <code>return -1</code> after the loop: only a loop that ran to the end has proved the key is missing.</p>
+
+<h3>2. Binary search</h3>
+<!--plate:r09.binary-->
+<h4 class="part">The machine</h4>
+<p>Binary search keeps two markers, low and high, around the part of the row that can still hold the key. The inserter reads the chest at mid, halfway between them. If that chest is not the key, the sorted order says which half cannot hold it, and one marker jumps past mid. The row in range halves on every pass, until the key turns up or the markers cross.</p>
+<h4 class="part">The C</h4>
+<p>If the array is <b>sorted</b>, you can do far better. Look at the middle element. If it is the key, done. If the key is smaller, it can only be in the left half; if larger, only in the right half. Each look throws away half of what is left.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int bin_search(int a[], int n, int key)
+{
+    int low = 0, high = n - 1;
+    while (low &lt;= high) {
+        int mid = low + (high - low) / 2;
+        if (a[mid] == key)
+            return mid;
+        else if (key &lt; a[mid])
+            high = mid - 1;      /* left half */
+        else
+            low = mid + 1;       /* right half */
+    }
+    return -1;
+}
+
+int main(void)
+{
+    int a[] = {9, 11, 14, 17, 19, 20, 23, 27};
+    printf("%d %d %d\n", bin_search(a, 8, 14), bin_search(a, 8, 27), bin_search(a, 8, 21));
+    return 0;
+}</code></pre><pre class="out"><code>2 7 -1</code></pre>
+<p>Halving 1,000 reaches 1 in 10 steps, so binary search needs at most <b>10</b> looks where linear search needs 1,000. For a million elements, 20. That is what <b>log₂ n</b> means.</p>
+<table><tr><th>Detail</th><th>Why</th></tr>
+<tr><td><code>while (low &lt;= high)</code></td><td>with <code>&lt;</code>, a one-element range is never examined</td></tr>
+<tr><td><code>high = mid - 1</code>, <code>low = mid + 1</code></td><td>mid was already checked; leaving it in can loop forever when low and high are neighbours</td></tr>
+<tr><td><code>low + (high - low) / 2</code></td><td>the same as <code>(low + high) / 2</code>, but cannot overflow for huge arrays — the deck's form, and the better one</td></tr>
+<tr><td>sorted input</td><td>on an unsorted array the halving throws away the half that holds the key</td></tr></table>
+<h4 class="part">The rule</h4>
+<p>Binary search works only on sorted input. Loop while <code>low &lt;= high</code>, move high to <code>mid - 1</code> or low to <code>mid + 1</code>, and return −1 once the range is empty.</p>
+
+<h3>3. Tracing binary search, with the deck's example</h3>
+<!--plate:r09.trace-->
+<h4 class="part">The machine</h4>
+<p>Every pass of the search writes one row: low, high, mid and the value at mid. Each search ends with one more row that says whether the key was found. The machine here prints its own rows, so you can check a table you filled in by hand line for line.</p>
+<h4 class="part">The C</h4>
+<p>The deck searches 9 11 14 17 19 20 23 27 for 14, and then for 21. Track low, high and mid on every pass:</p>
+<pre class="code"><code>int A[] = {9, 11, 14, 17, 19, 20, 23, 27}, n = 8;
+int keys[] = {14, 21};
+for (int t = 0; t &lt; 2; t++) {
+    int k = keys[t], low = 0, high = n - 1, found = 0;
+    while (low &lt;= high) {
+        int mid = low + (high - low) / 2;
+        printf("low=%d high=%d mid=%d A[mid]=%d\n", low, high, mid, A[mid]);
+        if (A[mid] == k) { found = 1; break; }
+        if (k &lt; A[mid]) high = mid - 1;
+        else low = mid + 1;
+    }
+    printf("%d %s\n", k, found ? "is found" : "is not found");
+}</code></pre><pre class="out"><code>low=0 high=7 mid=3 A[mid]=17
+low=0 high=2 mid=1 A[mid]=11
+low=2 high=2 mid=2 A[mid]=14
+14 is found
+low=0 high=7 mid=3 A[mid]=17
+low=4 high=7 mid=5 A[mid]=20
+low=6 high=7 mid=6 A[mid]=23
+21 is not found</code></pre>
+<p>For 21: after 23, high becomes 5, below low = 6, so the range is empty and the loop ends. Those lines match the deck's own output.</p>
+<h4 class="part">The rule</h4>
+<p>Trace binary search with one row per pass: low, high, mid, A[mid], then the decision. The search ends when A[mid] is the key, or when high falls below low.</p>
+
+<h3>4. Selection sort</h3>
+<!--plate:r09.select-->
+<h4 class="part">The machine</h4>
+<p>Selection sort walks a second inserter, j, along the unsorted part, while a marker stays on the smallest value it has seen so far. Only when j reaches the end does anything move: one swap through t puts that smallest value at the front of the unsorted part, at i. Then i moves one chest on.</p>
+<h4 class="part">The C</h4>
+<p>Find the smallest element and swap it into position 0. Find the smallest of the rest and swap it into position 1. Repeat. After pass i, positions 0 to i hold the i + 1 smallest values, in order.</p>
+<table><tr><th>After pass</th><th>Array</th><th>What moved</th></tr>
+<tr><td>start</td><td>64 25 12 22 11</td><td></td></tr>
+<tr><td>1</td><td><b>11</b> 25 12 22 64</td><td>11 swapped with 64</td></tr>
+<tr><td>2</td><td>11 <b>12</b> 25 22 64</td><td>12 swapped with 25</td></tr>
+<tr><td>3</td><td>11 12 <b>22</b> 25 64</td><td>22 swapped with 25</td></tr>
+<tr><td>4</td><td>11 12 22 <b>25</b> 64</td><td>already in place</td></tr></table>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+void selection_sort(int a[], int n)
+{
+    for (int i = 0; i &lt; n - 1; i++) {
+        int pos = i;                         /* where the minimum of a[i..n-1] is */
+        for (int j = i + 1; j &lt; n; j++)
+            if (a[j] &lt; a[pos])
+                pos = j;
+        int t = a[i];                        /* one swap per pass, after the search */
+        a[i] = a[pos];
+        a[pos] = t;
+    }
+}
+
+int main(void)
+{
+    int a[] = {64, 25, 12, 22, 11};
+    selection_sort(a, 5);
+    for (int i = 0; i &lt; 5; i++)
+        printf("%d ", a[i]);
+    printf("\n");
+    return 0;
+}</code></pre><pre class="out"><code>11 12 22 25 64</code></pre>
+<p>n − 1 passes are enough: once the first n − 1 places are right, the last element has nowhere else to be. The swap belongs <b>after</b> the inner loop. Swapping inside it, every time a smaller value turns up, still sorts, but does far more swaps than needed.</p>
+<h4 class="part">The rule</h4>
+<p>Selection sort finds the minimum of <code>a[i..n-1]</code>, then makes one swap to put it in <code>a[i]</code>. It runs n − 1 passes, and each pass reads every remaining element, even on a sorted row.</p>
+
+<h3>5. Bubble sort, and stopping early</h3>
+<!--plate:r09.bubble-->
+<h4 class="part">The machine</h4>
+<p>Bubble sort walks a pair of inserters along the row, over two neighbours at a time. When the left one holds the larger value, they swap through t. One pass carries the largest value left all the way to the end. A flag chest, swapped, records whether the pass moved anything; a pass that moved nothing ends the sort.</p>
+<h4 class="part">The C</h4>
+<p>Walk along the array comparing <b>neighbours</b>, swapping any pair in the wrong order. Each pass carries the largest remaining value to the end, like a bubble rising, so each pass can stop one place earlier than the last.</p>
+<table><tr><th>Pass 1 on 5 1 4 2 8</th><th>Compare</th><th>Result</th></tr>
+<tr><td>(<b>5 1</b> 4 2 8)</td><td>5 &gt; 1, swap</td><td>1 5 4 2 8</td></tr>
+<tr><td>(1 <b>5 4</b> 2 8)</td><td>5 &gt; 4, swap</td><td>1 4 5 2 8</td></tr>
+<tr><td>(1 4 <b>5 2</b> 8)</td><td>5 &gt; 2, swap</td><td>1 4 2 5 8</td></tr>
+<tr><td>(1 4 2 <b>5 8</b>)</td><td>in order</td><td>1 4 2 5 8</td></tr></table>
+<p>Pass 2 fixes the 4 and the 2. Pass 3 makes no swaps at all — and a pass with no swaps proves the array is sorted. A flag lets the loop stop there instead of running every remaining pass:</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int bubble_sort(int a[], int n)          /* returns the passes it took */
+{
+    int passes = 0;
+    for (int i = 0; i &lt; n - 1; i++) {
+        int swapped = 0;
+        passes++;
+        for (int j = 0; j &lt; n - 1 - i; j++)
+            if (a[j] &gt; a[j + 1]) {
+                int t = a[j];
+                a[j] = a[j + 1];
+                a[j + 1] = t;
+                swapped = 1;
+            }
+        if (!swapped)
+            break;
+    }
+    return passes;
+}
+
+int main(void)
+{
+    int a[] = {5, 1, 4, 2, 8};
+    int p = bubble_sort(a, 5);
+    for (int i = 0; i &lt; 5; i++)
+        printf("%d ", a[i]);
+    printf("| %d passes\n", p);
+    return 0;
+}</code></pre><pre class="out"><code>1 2 4 5 8 | 3 passes</code></pre>
+<p>The inner bound <code>n - 1 - i</code> does two jobs: <code>j + 1</code> never runs off the end, and the i values already bubbled into place are not compared again.</p>
+<h4 class="part">The rule</h4>
+<p>Bubble sort swaps neighbours that are out of order. After pass i, the last i elements are in place, so the inner loop stops at <code>n - 1 - i</code>. A pass with no swap proves the row sorted, and <code>break</code> ends the sort there.</p>
+
+<h3>6. Insertion sort</h3>
+<!--plate:r09.insert-->
+<h4 class="part">The machine</h4>
+<p>Insertion sort takes the next value into its hand, key. An inserter walks left from it through the sorted part, moving each larger value one chest right. When the inserter meets a value that is not larger, or runs past the start of the row, key goes into the gap it left.</p>
+<h4 class="part">The C</h4>
+<p>The deck lists it for later; it is short enough to learn now. Keep the left part sorted. Take the next element, and shift every larger element in the sorted part one place right until there is a gap where it fits. It is how most people sort a hand of cards.</p>
+<pre class="code"><code>int a[] = {5, 2, 4, 6, 1, 3}, n = 6;
+for (int i = 1; i &lt; n; i++) {
+    int key = a[i], j = i - 1;
+    while (j &gt;= 0 &amp;&amp; a[j] &gt; key) {
+        a[j + 1] = a[j];       /* shift right: the round 6 direction rule */
+        j--;
+    }
+    a[j + 1] = key;
+}
+for (int i = 0; i &lt; n; i++)
+    printf("%d ", a[i]);
+printf("\n");</code></pre><pre class="out"><code>1 2 3 4 5 6</code></pre>
+<p>The <code>j &gt;= 0</code> test must come first in the condition. Short-circuit evaluation (round 3) then stops <code>a[j]</code> from being read when j has reached −1.</p>
+<h4 class="part">The rule</h4>
+<p>Insertion sort keeps <code>a[0..i-1]</code> sorted. It saves <code>a[i]</code> in key, shifts each larger element one place right, and puts key in the gap. Write <code>j &gt;= 0</code> first, so short-circuit evaluation never reads <code>a[-1]</code>.</p>
+
+<h3>7. Comparing them</h3>
+<!--plate:r09.compare-->
+<h4 class="part">The machine</h4>
+<p>The three sorts ran on the same three rows, and every comparison of two elements went through one counter. Selection sort scans the whole unsorted part on every pass, so its count never changes. Bubble sort's flag and insertion sort's early stop make them fast on a sorted row, and both slow on a reversed one.</p>
+<h4 class="part">The C</h4>
+<table><tr><th>Algorithm</th><th>Needs sorted input</th><th>Work, worst case</th><th>Best case</th></tr>
+<tr><td>Linear search</td><td>no</td><td>n comparisons</td><td>1 (first element)</td></tr>
+<tr><td>Binary search</td><td><b>yes</b></td><td>about log₂ n comparisons</td><td>1 (the middle)</td></tr>
+<tr><td>Selection sort</td><td>—</td><td>about n²/2 comparisons, at most n − 1 swaps</td><td>the same: it always scans</td></tr>
+<tr><td>Bubble sort (with flag)</td><td>—</td><td>about n²/2 comparisons and swaps</td><td>one pass if already sorted</td></tr>
+<tr><td>Insertion sort</td><td>—</td><td>about n²/2 shifts</td><td>one comparison per element if sorted</td></tr></table>
+<p>All three sorts slow down with the square of n: twice the data, four times the work. The faster sorts the deck names — mergesort, quicksort — need recursion, which is round 11.</p>
+<p>To sort in descending order, flip the comparison: <code>a[j] &lt; a[j + 1]</code> in bubble sort, <code>a[j] &gt; a[pos]</code> in selection sort.</p>
+<h4 class="part">The rule</h4>
+<p>All three sorts take about n²/2 comparisons in the worst case. Selection sort takes that many on every input; bubble sort with a flag and insertion sort take about n on a row that is already sorted.</p>
+
+<h3>8. Two bugs in the deck's bubble sort</h3>
+<div class="warn"><b>The deck's bubble sort does not compile as printed, and reads one number too few.</b> It declares <code>int i, j, data[100], n;</code> and then swaps through <code>t</code>, which is never declared: <i>'t' undeclared</i>. And its input loop runs <code>for (i = 0; i &lt; n-1; i++) scanf(…)</code>, which reads n − 1 values, so the last element is whatever garbage was in <code>data[n-1]</code>. The sorting loop itself — <code>j &lt; n-i-1</code> — is correct.</div>

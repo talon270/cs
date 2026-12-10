@@ -175,6 +175,18 @@ you have covered. Everything is offline: no network call, no account, no build s
         <div class="covtext" id="covtext-cuolingo">&mdash;</div>
       </div>
     </a>
+    <a class="card" href="c-drill.html" style="--ac:#3B6BEB">
+      <div class="card-top">
+        <span class="card-name">C drill</span>
+        <span class="card-sub">learn, then review</span>
+      </div>
+      <p>C from zero in fourteen rounds &mdash; CSD101&rsquo;s twelve lectures, then <code>malloc</code> and files &mdash; each a lesson and a quiz, and every question afterwards kept alive by spaced review. Predict the output, write the code, pick the rule. Every output answer was printed by gcc and clang, never typed.</p>
+      <div class="tags"><span class="tag">14 rounds</span><span class="tag">SM-2 spacing</span><span class="tag">recall, not just recognition</span><span class="tag">writes only its own key</span></div>
+      <div class="cov">
+        <div class="covbar" id="cov-cdrill"><i></i></div>
+        <div class="covtext" id="covtext-cdrill">&mdash;</div>
+      </div>
+    </a>
 </div>
 
 
@@ -308,7 +320,7 @@ not met. This is the only page here that starts from zero &mdash; each file's ow
 <script>
 (function () {
   "use strict";
-  var FILES = [{slug:"c",key:"studyTools.c.v1",total:253,study:["studyTools.c.v1"]},{slug:"python",key:"studyTools.python.v1",total:281,study:["studyTools.python.v1"]},{slug:"r",key:"studyTools.r.v1",total:280,study:["studyTools.r.v1"]},{slug:"bridge",key:"studyTools.bridge.v1",total:276,study:["studyTools.c.v1", "studyTools.python.v1", "studyTools.r.v1"]},{slug:"cuolingo",key:"studyTools.cuolingo.v1",total:252,study:["studyTools.cuolingo.v1"]}];
+  var FILES = [{slug:"c",key:"studyTools.c.v1",total:253,study:["studyTools.c.v1"]},{slug:"python",key:"studyTools.python.v1",total:281,study:["studyTools.python.v1"]},{slug:"r",key:"studyTools.r.v1",total:280,study:["studyTools.r.v1"]},{slug:"bridge",key:"studyTools.bridge.v1",total:276,study:["studyTools.c.v1", "studyTools.python.v1", "studyTools.r.v1"]},{slug:"cuolingo",key:"studyTools.cuolingo.v1",total:252,study:["studyTools.cuolingo.v1"]},{slug:"cdrill",key:"studyTools.cdrill.v1",total:281,study:["studyTools.cdrill.v1"]}];
 
   var t = null;
   try { t = localStorage.getItem("studyTools.index.theme"); } catch (e) {}
@@ -352,7 +364,9 @@ not met. This is the only page here that starts from zero &mdash; each file's ow
       var s = read(k);
       if (!s) return;
       seen = true;
-      if (f.slug === "bridge") {
+      if (f.slug === "cdrill") {
+        done += Object.keys(s.cards || {}).length;
+      } else if (f.slug === "bridge") {
         for (var b in (s.bridge || {})) if (s.bridge[b]) done++;
       } else {
         done += Object.keys(s.done || {}).length + Object.keys(s.solved || {}).length;
@@ -366,7 +380,9 @@ not met. This is the only page here that starts from zero &mdash; each file's ow
       if (txt) txt.textContent = "— not started, or progress not visible from here";
     } else {
       if (bar) bar.style.width = pct + "%";
-      if (txt) txt.textContent = pct + "% covered · " + done + " of " + f.total + " items";
+      if (txt) txt.textContent = f.slug === "cdrill"
+        ? pct + "% scheduled · " + done + " of " + f.total + " cards"
+        : pct + "% covered · " + done + " of " + f.total + " items";
     }
   });
 

@@ -1,0 +1,79 @@
+<section data-id="r08.decl-trap">
+<p><b>The idea.</b> In a declaration, <code>*</code> attaches to the name after it, not to the type before it.</p>
+<p><code>int* p, q;</code> means <code>int *p; int q;</code>. The proof stores 5 in q, points p at it, and <code>sizeof q</code> is 4 — an int, not an 8-byte pointer. Write <code>int *p, *q;</code> when you want two pointers.</p>
+</section>
+<section data-id="r08.arr-increment">
+<p><b>The idea.</b> An array name stands for a fixed address; it is not a variable you can move. A pointer variable is.</p>
+<ol><li><code>arr++</code> — <i>lvalue required as increment operand</i>.</li><li><code>p++</code> on a pointer copy is fine.</li><li><code>arr[0]++</code> and <code>(*arr)++</code> change the element, not the address. Both fine.</li></ol>
+<p>This is the deck's "would this work?": <code>*arr++</code> on an array fails, and the same on a parameter <code>int p[]</code> works, because p is a pointer.</p>
+</section>
+<section data-id="r08.int-to-ptr">
+<p><b>The idea.</b> An int is not an address. gcc 14 and later reject the assignment: <i>assignment to 'int *' from 'int' makes pointer from integer without a cast</i>.</p>
+<p>Older compilers only warned, which is why the deck calls it "prohibited" rather than "an error". Even with a cast, address 50 is not memory your program owns, so dereferencing it would crash.</p>
+</section>
+<section data-id="r08.return-local">
+<p><b>The idea.</b> A local lives only while its function runs. The returned address points at memory that the next call will reuse.</p>
+<p>Reading through it is undefined behaviour: it may still show 5, show garbage, or crash. Both compilers warn — gcc: <i>function returns address of local variable</i>; clang: <i>address of stack memory associated with local variable 'x' returned</i>. Fix it by returning the value, by having the caller pass an address in, or with <code>malloc</code> (round 13).</p>
+</section>
+<section data-id="r08.ptr-ops">
+<p><b>The idea.</b> Pointer arithmetic means moving along an array. Moving n elements (<code>p + 3</code>), measuring a distance (<code>p2 - p1</code>) and comparing positions (<code>p1 &lt; p2</code>) all mean something.</p>
+<p>Adding two addresses does not: gcc stops with <i>invalid operands to binary + (have 'int *' and 'int *')</i>. Multiplying or dividing a pointer is refused the same way.</p>
+</section>
+<section data-id="r08.deref-write">
+<p><b>The idea.</b> <code>*p</code> is c itself. Reading it reads c; assigning to it changes c.</p>
+<ol><li>a = 4 × (5 + 5) = 40.</li><li>b = 4 × (*p + 5) = 4 × 10 = 40 — the deck's "equivalent" example.</li><li><code>*p = 7</code> sets c to 7.</li></ol>
+<p>Output: <code>40 40 7</code>.</p>
+</section>
+<section data-id="r08.var1-var2">
+<p><b>The idea.</b> Track which variable iptr points at, and change only that one.</p>
+<ol><li>iptr → var1: var1 = 25, then 35.</li><li>var2 = *iptr → 35 (a copy).</li><li>iptr → var2: var2 += 20 → 55.</li></ol>
+<p>Output: <code>35 55</code>. This is the deck's own question; it ends in <code>printff</code>, a typo that would not compile.</p>
+</section>
+<section data-id="r08.copy-vs-alias">
+<p><b>The idea.</b> <code>y = *p</code> copies the value at that moment. <code>*p</code> stays another name for x.</p>
+<ol><li>y = 3, a separate copy.</li><li><code>*p = 8</code> → x = 8.</li><li><code>y++</code> → 4; x is unaffected.</li></ol>
+<p>Output: <code>8 4 8</code>.</p>
+</section>
+<section data-id="r08.sizeof-ptr">
+<p><b>The idea.</b> <code>sizeof</code> an array is the whole array; <code>sizeof</code> a pointer is the pointer; <code>sizeof *p</code> is one element.</p>
+<ol><li>6 doubles × 8 bytes = 48.</li><li>Any pointer here is 8 bytes.</li><li>A double is 8 bytes.</li></ol>
+<p>Output: <code>48 8 8</code>. Two of the three are 8 for different reasons.</p>
+</section>
+<section data-id="r08.ptr-diff">
+<p><b>The idea.</b> Subtracting pointers into the same array counts elements. Converted to <code>char *</code>, the same subtraction counts bytes.</p>
+<ol><li>From a[1] to a[6]: <b>5</b> elements.</li><li>5 ints × 4 bytes = <b>20</b> bytes.</li></ol>
+</section>
+<section data-id="r08.paren-incr">
+<p><b>The idea.</b> Postfix <code>++</code> binds tighter than <code>*</code>. Brackets or a prefix change what is incremented.</p>
+<ol><li><code>v1 = (*p)++</code>: the element's old value 5; a[0] becomes 6.</li><li><code>v2 = *p++</code>: reads a[0], which is 6; then p moves to a[1].</li><li><code>v3 = ++*p</code>: a[1] becomes 11; v3 is 11.</li><li>a[0] + a[1] = 6 + 11 = 17.</li></ol>
+<p>Output: <code>5 6 11 17</code>.</p>
+</section>
+<section data-id="r08.walk">
+<p><b>The idea.</b> A pointer from <code>a</code> to just before <code>a + n</code> visits every element. <code>*p</code> is the current one.</p>
+<p>The largest of 2, 7, 1, 8, 2 is 8. <code>a + n</code> is one past the end, which may be computed and compared but never dereferenced.</p>
+</section>
+<section data-id="r08.out-params">
+<p><b>The idea.</b> One return value is not enough for a quotient and a remainder, so the caller passes two addresses and the function writes through them.</p>
+<p>29 / 4 = 7, 29 % 4 = 1. Output: <code>7 1</code>.</p>
+</section>
+<section data-id="r08.ptr-to-ptr">
+<p><b>The idea.</b> <code>*pp</code> is p itself; <code>**pp</code> is whatever p points at.</p>
+<ol><li><code>*pp = &amp;y</code> changes p: it now points at y.</li><li><code>**pp = 4</code> writes through p into y.</li><li>x was never touched.</li></ol>
+<p>Output: <code>7 4 4</code>.</p>
+</section>
+<section data-id="r08.swap">
+<p><b>The idea.</b> The parameters are addresses; <code>*x</code> and <code>*y</code> are the caller's variables. Swap those through a temporary.</p>
+<p><b>Common slip.</b> <code>int *t = x; x = y; y = t;</code> swaps the local pointer copies and leaves both ints where they were.</p>
+</section>
+<section data-id="r08.min-max">
+<p><b>The idea.</b> Two results means two output parameters. Write through them with <code>*min</code> and <code>*max</code>.</p>
+<ol><li>Start both at <code>a[0]</code>.</li><li>Two separate <code>if</code>s, or <code>if</code> / <code>else if</code>: after the first element, no value can be both a new minimum and a new maximum.</li><li>With n = 1 the loop never runs, and both stay <code>a[0]</code> — the second test call checks that.</li></ol>
+</section>
+<section data-id="r08.reverse-ptr">
+<p><b>The idea.</b> Two pointers, one at each end, swap and move inward until they meet.</p>
+<ol><li><code>lo = a</code>, <code>hi = a + n - 1</code> (the last element, not one past it).</li><li><code>*lo++ = *hi</code>: store, then move lo right.</li><li><code>*hi-- = t</code>: store, then move hi left.</li><li><code>while (lo &lt; hi)</code> stops at the middle.</li></ol>
+</section>
+<section data-id="r08.read-point">
+<p><b>The idea.</b> x and y are already addresses, which is exactly what scanf wants. So no <code>&amp;</code>.</p>
+<p><code>scanf("%d %d", &amp;x, &amp;y)</code> would pass the addresses of the pointer variables themselves, and scanf would write the ints into the pointers. gcc warns about that format mismatch.</p>
+</section>

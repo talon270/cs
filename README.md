@@ -30,10 +30,10 @@ dialect of C. The Python and R roadmaps come from the DOM207 outline; the Python
 one is extended with roadmap.sh's *Python for Data Analysis* path. There is no
 roadmap.sh R roadmap, and the R file says so rather than pretending otherwise.
 
-## The two drills
+## The three drills
 
 `cheet.html`, `c.html`, `python.html`, `r.html` and `bridge.html` are references —
-you go to them with a question. The two drills go the other way: they ask you.
+you go to them with a question. The three drills go the other way: they ask you.
 
 **`cuolingo.html` drills recognition.** 173 items derived from the 115 phrasebook
 entries, 57 "this language has no equivalent" items and 22 error-message items,
@@ -77,6 +77,44 @@ xdg-open cuolingo.html            # recognition, browser
 python3 duolingcc.py              # production, terminal, needs $EDITOR
 python3 duolingcc.py --selftest   # 10 checks including a real compile
 python3 duolingcc.py --stats
+```
+
+**`c-drill.html` teaches C from zero and then keeps it.** Fourteen rounds — CSD101's
+twelve lecture units in the course's order, then `malloc`/`free` and files with
+`argv` — each a lesson followed by a quiz. Every question becomes a card on an SM-2
+schedule, so what you learned in round 2 is still being asked in round 12. 281
+cards: 151 *write the output*, 56 *write the code*, 74 *choose one*. Open it and
+it runs; it works on a phone, where the day's review comes before the round list.
+
+**Each lesson starts at a machine, then shows the C.** 125 of the 131 lesson ideas
+carry a *plate*: an inline SVG machine built from parts you already think in —
+redstone for signals and decisions, Factorio for data and work. A lever is a bit, a
+chest is a variable, an inserter is `=`, a schedule card holding a stop number is a
+pointer, and one part never stands for two ideas. 97 plates have controls of three
+kinds only: flip levers and see the result live, pick one input and see its
+recorded run, or step a recorded run forward and back. The other 28 are static. The
+six ideas a machine would explain worse keep their code cells alone. The machine
+language, the plate map and every departure from it are in
+`PLAN-c-drill-machines.md`.
+
+**Every output answer was printed by two compilers, never typed.** The 151 output
+cards and 170 lesson cells are compiled and run under gcc 16.2.1 and clang 23.1.5,
+and again under gcc with AddressSanitizer and UndefinedBehaviorSanitizer, and both
+compilers must print exactly the page's answer. Writing them by hand would have
+shipped wrong: three of my own expected outputs failed this check before release —
+`20067.68` for a value that prints `20067.63`, a CGPA of `8.85` that is `8.77`, and
+a palindrome test that expected `abc` to read the same backwards.
+
+**Undefined behaviour is never an output card.** CSD101 trace T2 prints `2 0.00`
+under both compilers, and T3 prints `6 7` under gcc and `5 7` under clang. Neither
+has an answer to learn, so both are rule questions instead, and their proofs assert
+that both compilers warn rather than what they print.
+
+```sh
+xdg-open c-drill.html                          # learn, quiz, review
+TZ=Asia/Kolkata node build/drill/sched.test.js # the scheduler, as shipped
+python3 build/build_drill.py                   # -> c-drill.html
+python3 build/verify_drill.py                  # content under gcc + clang + sanitizers, then the browser
 ```
 
 Building and verifying them:
@@ -127,6 +165,64 @@ language chooser always said you could leave them alone; now a checkbox in Your
 data actually does. Switching it off defers those items and keeps every card
 already earned on them.
 
+**A card's identity is an authored name, never its position.** The DOM207 drill
+this one is modelled on keys its missed pile by index: `r1:3` is "round 1, question
+4". Delete a question and every later key points at a different one; in Playwright,
+a key past the end throws `Cannot read properties of undefined (reading 't')` and
+blanks the pile. Months of SM-2 intervals cannot sit on that, so every card here is
+`rNN.slug`, the build refuses anything else, and a card whose question is deleted
+stays in storage untouched and is simply never asked.
+
+**Spaces inside an output count.** The DOM207 drill collapses runs of spaces and
+swaps `"` for `'` before comparing, which suits a Python repr. In C, `printf("%5d",
+42)` printing three spaces and `42` *is* the answer, so `c-drill` ignores only
+trailing spaces and trailing blank lines — and keeps the "mine was right, spacing
+only" override for when it is still too strict.
+
+**A re-taken quiz writes nothing.** A card's first answer schedules it; after that
+only Review moves it. Rehearsing round 8 the night before something cannot reset
+an interval, and `verify_drill.py` re-takes a round and asserts the saved state is
+byte-identical.
+
+**The course deck is wrong in places, and the lesson says so beside the claim,
+with the run.** Three of them: the deck says realloc "frees the original block"
+when it fails — it does not, and a cell proves it under AddressSanitizer by reading
+and freeing the old block afterwards. Its recursive GCD divides by zero whenever one
+number divides the other: gcd(6, 3) reaches `3 % 0`. And its `{2, 'Jenny', 80.42}`
+initialiser stores `name = "yP"` and `marks = 0.00` under both compilers, because a
+single-quoted multi-character constant is an int and the brace list fills the array
+byte by byte.
+
+**Every number on a machine comes from a run.** Each of the 125 plates has a proof:
+a C program the build compiles under gcc 16.2.1 and clang 23.1.5, and both must
+print the same thing. Step-by-step states come from a gdb 18.1 recording of the gcc
+build; the page only replays them. The one exception is the seven lever plates,
+which compute in the page, and `verify_drill.py` checks that function against C for
+every input: 256 settings for r03.bitwise's two 4-bit numbers. A stale recording,
+a missing compiler or a failed proof refuses the build and leaves the old page in
+place. The check is not vacuous: r08.address once drew `b` at stop 1000, because
+its output pattern missed `a`. The plate was self-consistent, so no layout check
+caught it; it now refuses to build unless it reads every declared variable.
+
+**Every machine says where it stops matching C.** An analogy that runs one step
+too far teaches a false rule. An inserter moves an item, but `=` copies it and the
+source keeps its value; a redstone signal has strength 0 to 15, but C's truth is
+zero or not zero. So each plate prints its break line under the caption, and the
+machine language gives each part its own. Where this build's behaviour is a
+compiler's choice and not C's rule, the plate says so: in r08.dangle, gcc hands
+back `NULL` from `return &x;`, and the plate names that as gcc's choice.
+
+**A step never shows junk as a value.** gdb reads memory, not meaning. Before
+`int s = 0;` runs, `s` reads `32767`; after `int n;`, `n` reads `-137732559`; a loop
+body's `int t` comes back on the next pass holding last pass's value. On a plate,
+each would look like a value the program set. Three rules in the recorder stop it.
+A variable appears only after its declaration line has run, in the current entry of
+its scope. Cells are compiled with `-ftrivial-auto-var-init=pattern`, so a declared
+but unset variable holds `0xFE` bytes — `-16843010` for an `int` — and shows as `?`.
+Parameters, `static` locals and globals show from the first step. The first rule
+needed one fix: while a callee ran, `int a = next_ticket();` showed `a` as `32767`
+until the tracer counted a declaration as run only once its own frame moved on.
+
 **`cuolingo` reads the study files and never writes them.** All `file://` pages
 in one Chromium profile share a single `localStorage` partition, so a stray
 `setItem` would corrupt months of ticks in `c.html`. The browser does not prevent
@@ -170,6 +266,7 @@ python3 build/verify_bridge.py  # phrasebook, drill checker, prerequisite graph
 python3 build/verify_authored.py # compiles or runs every authored phrasebook line
 python3 build/verify_approach.py # the matcher, against real course questions
 python3 build/verify_pages.py   # drives all five pages in a browser
+python3 build/verify_drill.py   # the C drill: every answer compiled, then the page
 ```
 
 The first three need only `.venv`, which they find themselves.
@@ -189,6 +286,7 @@ and 429/429**.
 | `python.html` | 10 stages, 138 topics, DOM207 modules 1–13 | 12 sections + decoder + glossary + Rosetta + test chooser | 39, all executed | 17 recall questions, project scaffolding |
 | `r.html` | 10 stages, 138 topics, the same modules | 10 sections + the same four | the same 39, in R | 17 recall questions, project scaffolding |
 | `bridge.html` | — | 115 English intents × 3 languages | drill, one language per session | 28 problem-to-approach patterns, 69 written reasons a language has no equivalent, and Approach — a problem in English, steps out |
+| `c-drill.html` | 14 rounds, CSD101 order then heap and files | 14 from-zero lessons, 170 run cells, 125 machine plates (97 with controls), each from a compiled run | 281 cards under SM-2 | 43 reused proven items: 30 traces, 13 error transcripts |
 | `index.html` | launcher with per-file coverage | — | — | a from-zero primer, a whole-tool re-entry screen, honest degradation when storage is unreadable |
 
 Every file has three modes in one rail — Roadmap, Reference, Challenges — with
@@ -545,7 +643,10 @@ a migration that runs on every load rather than only on a version bump. **v2**
 added three fields and removed none: `bridge` for phrasebook entries, `ticked`
 for the date of every tick, and `seen` for one-time notices. `bridge.html` keeps
 only its own preferences and its restore snapshot, under
-`studyTools.bridge.v1`. A profile
+`studyTools.bridge.v1`. `c-drill.html` keeps its cards, review log and streak under
+`studyTools.cdrill.v1`, and writes no other key except its own `.before-reset`,
+`.before-restore` and `.unreadable-…` copies — `verify_drill.py` seeds `c.html`'s and
+`cuolingo`'s keys with sentinels and asserts both survive a full session. A profile
 saved in the old shape keeps its ticks; corrupt JSON resets silently rather than
 breaking the page. Both are asserted in `build/verify_pages.py`, which seeds a
 profile holding nothing but ticks — no version field, no `solved`, no `recall` —
@@ -569,6 +670,7 @@ c.html              C: roadmap + reference + challenges + steppers
 python.html         Python, DOM207 modules 1-13
 r.html              R, the same modules and problems
 bridge.html         English -> C, Python and R: phrasebook, drill, patterns, approach
+c-drill.html        C from zero: 14 rounds of lesson + quiz, then SM-2 review
 cheet.html          the original C reference — c.html supersedes it
 PLAN-study-tools.md   the original plan, with the findings that shaped it
 PLAN-beginner-layer.md the beginner layer, and what shipped differently
@@ -576,6 +678,7 @@ PLAN-c-depth.md       the depth pass on c.html: transcripts, gdb, diagrams
 PLAN-csd101.md        what was taken from the course folder, and what was not
 PLAN-bridge.md        the bridge, the stepper, the invariants and the graph
 PLAN-approach.md      the English-in, steps-out mode: findings, build, out of scope
+PLAN-c-drill.md       the C drill: findings in the DOM207 drill, the build, what shipped differently
 build/              authoring tooling; not needed to use the files
 ```
 

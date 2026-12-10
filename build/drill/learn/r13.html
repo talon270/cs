@@ -1,0 +1,197 @@
+<div class="lesson-map"><b>Past CSD101 from here.</b> The deck covers this material on its last slides and marks it "Excluded from Exam"; this round and the next come from K&amp;R chapters 5–7 instead. <b>What you need first:</b> round 8 (pointers). Every array so far had its size fixed when the program was written, and every local died when its function returned. <b>Dynamic allocation</b> removes both limits: you ask for memory while the program runs, as much as you need, and it stays until you give it back.
+<ol><li>Where memory comes from</li><li>malloc</li><li>free, and what free does not do</li><li>calloc: memory that starts at zero</li><li>realloc, and what the deck gets wrong</li><li>Leaks</li><li>Functions that return memory</li><li>A growing array</li><li>The rules, in one table</li></ol></div>
+
+<h3>1. Where memory comes from</h3>
+<!--plate:r13.where-->
+<h4 class="part">The machine</h4>
+<p>A running program has three areas. The main bus holds the globals and the code, built before main starts and kept for the whole run. Each machine on the stack holds its own chests, torn down when its function returns. Beside them lies the open field, the heap: empty ground where bots build chests when the program asks, and leave them standing until it asks for them to be taken down.</p>
+<h4 class="part">The C</h4>
+<p>The deck's diagram splits a running program's memory into regions:</p>
+<table><tr><th>Region</th><th>Holds</th><th>Lives</th></tr>
+<tr><td>Static area</td><td>the code, global and <code>static</code> variables</td><td>the whole run</td></tr>
+<tr><td><b>Stack</b></td><td>locals and parameters, one frame per call</td><td>until the function returns</td></tr>
+<tr><td><b>Heap</b></td><td>memory you ask for with malloc</td><td>until you call free</td></tr></table>
+<p>The stack is automatic and small — 8 MB here, which is what round 11's runaway recursion used up. The heap is large, and entirely manual: C never frees heap memory for you.</p>
+<h4 class="part">The rule</h4>
+<p>Globals live for the whole run, locals until their function returns, and heap blocks until you free them. Only the heap lets you choose the size and the lifetime while the program runs.</p>
+
+<h3>2. malloc</h3>
+<!--plate:r13.malloc-->
+<h4 class="part">The machine</h4>
+<p>malloc sends the bots out to the open field. They build as many chests as you asked room for, side by side, and hand you back one card naming the first chest's stop. The card is all you get: lose it and the chests are lost too. If there is no room, the bots build nothing and the card reads NULL.</p>
+<h4 class="part">The C</h4>
+<p><code>malloc(bytes)</code>, from <code>&lt;stdlib.h&gt;</code>, reserves that many bytes on the heap and returns the address of the first. The idiom asks for n elements of whatever the pointer points to:</p>
+<pre class="code"><code>// input: 5
+int n;
+scanf("%d", &amp;n);
+int *a = malloc(n * sizeof *a);      /* room for n ints, n known only now */
+if (a == NULL) {
+    printf("out of memory\n");
+    return 1;
+}
+for (int i = 0; i &lt; n; i++)
+    a[i] = i * i;                    /* use it exactly like an array */
+for (int i = 0; i &lt; n; i++)
+    printf("%d ", a[i]);
+printf("\n");
+free(a);</code></pre><pre class="out"><code>0 1 4 9 16</code></pre>
+<ul><li><b><code>sizeof *a</code></b> is the size of one element, whatever type a points to. Change <code>int</code> to <code>double</code> later and the line stays right; <code>sizeof(int)</code> would quietly become wrong.</li>
+<li><b>malloc returns <code>void *</code></b>, a pointer to no particular type, which converts to any object pointer. In C no cast is needed; <code>(int *)malloc(…)</code> is a C++ habit.</li>
+<li><b>malloc can fail</b> and return NULL. Check every time. The deck says the same.</li>
+<li><b>The memory is not initialised.</b> It holds garbage until you write it.</li></ul>
+<h4 class="part">The rule</h4>
+<p><code>T *p = malloc(n * sizeof *p);</code>, then check p against NULL. The block holds junk until you write it, and you use it like an array.</p>
+
+<h3>3. free, and what free does not do</h3>
+<!--plate:r13.free-->
+<h4 class="part">The machine</h4>
+<p>free is the deconstruction planner: you point it at a block, and the bots take every chest of it down. Your card is not part of the block, so it still names the same stop afterwards, where nothing of yours stands any more.</p>
+<h4 class="part">The C</h4>
+<p><code>free(p)</code> hands the block back. After it, the block may be reused for anything, and <b>p is now dangling</b>: it still holds the old address, but nothing there is yours. Reading or writing through it is a <b>use after free</b>, undefined behaviour, and one of the most common serious bugs in C. The error cards in this round show what AddressSanitizer says.</p>
+<pre class="code"><code>double *d = malloc(3 * sizeof *d);
+if (d == NULL) return 1;
+d[0] = 1.5;
+printf("%.1f\n", d[0]);
+free(d);
+d = NULL;              /* a dangling pointer, made harmless */
+free(d);               /* free(NULL) is defined to do nothing */
+printf("%s\n", d == NULL ? "freed" : "?");</code></pre><pre class="out"><code>1.5
+freed</code></pre>
+<p>free does not clear p, does not clear the memory, and cannot tell you whether p was already freed. Setting the pointer to NULL straight after free is the habit that makes a second free harmless and a later use crash loudly instead of silently.</p>
+<h4 class="part">The rule</h4>
+<p><code>free(p)</code> gives the block back and leaves p dangling. Set <code>p = NULL</code> straight after, and never read or write through a freed pointer.</p>
+
+<h3>4. calloc: memory that starts at zero</h3>
+<!--plate:r13.calloc-->
+<h4 class="part">The machine</h4>
+<p>calloc is malloc with one more job for the bots: every chest they build is emptied to 0 before you get the card. malloc's chests arrive holding whatever was on that ground before.</p>
+<h4 class="part">The C</h4>
+<p><code>calloc(count, size)</code> allocates count elements of size bytes and sets every byte to 0. Use it when you would otherwise loop to zero the array.</p>
+<pre class="code"><code>int *counts = calloc(10, sizeof *counts);   /* ten zeros */
+if (counts == NULL) return 1;
+int digits[] = {3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5};
+for (int i = 0; i &lt; 11; i++)
+    counts[digits[i]]++;
+for (int d = 0; d &lt; 10; d++)
+    printf("%d", counts[d]);
+printf("\n");
+free(counts);</code></pre><pre class="out"><code>0212131001</code></pre>
+<h4 class="part">The rule</h4>
+<p><code>calloc(count, size)</code> gives count zeroed elements. Use it when the work starts from zero, as counting does.</p>
+
+<h3>5. realloc, and what the deck gets wrong</h3>
+<!--plate:r13.realloc-->
+<h4 class="part">The machine</h4>
+<p>realloc asks for a bigger site for a block. If the bots can extend the chests where they stand, they do; if not, they build the bigger block elsewhere, carry every item across and take the old chests down. If no site is big enough, they build nothing, hand back NULL, and leave the old chests exactly as they were.</p>
+<h4 class="part">The C</h4>
+<p><code>realloc(p, new_bytes)</code> changes a block's size. It keeps the old contents (up to the smaller of the two sizes), and it may have to <b>move</b> the block to find room, so it returns the new address, which may differ from p.</p>
+<div class="warn"><b>The deck says that when realloc cannot allocate, "it returns NULL and frees the original block".</b> It does not free it. The C standard says that on failure the old block is left exactly as it was. That makes the obvious line, <code>p = realloc(p, n);</code>, a leak: on failure it overwrites your only pointer to a block that still exists. Keep the result in a second pointer until you know it worked.</div>
+<pre class="code"><code>// warns: -Walloc-size-larger-than
+int *p = malloc(4 * sizeof *p);
+if (p == NULL) return 1;
+p[0] = 7;
+int *q = realloc(p, (size_t)-1);         /* far too big: this realloc fails */
+printf("failed=%d, old block still holds %d\n", q == NULL, p[0]);
+q = realloc(p, 8 * sizeof *p);           /* a size that works */
+if (q != NULL)
+    p = q;                               /* only now replace the old pointer */
+p[7] = 70;
+printf("%d %d\n", p[0], p[7]);
+free(p);</code></pre><pre class="out"><code>failed=1, old block still holds 7
+7 70</code></pre>
+<p>That cell runs under AddressSanitizer in this drill's checks. If the failed realloc had freed the block, reading <code>p[0]</code> afterwards would have been reported as a use after free.</p>
+<h4 class="part">The rule</h4>
+<p>Keep realloc's answer in a second pointer, check it against NULL, and only then replace the old pointer. A failed realloc frees nothing.</p>
+
+<h3>6. Leaks</h3>
+<!--plate:r13.leak-->
+<h4 class="part">The machine</h4>
+<p>A leak is a block that no card names. It still stands in the field, but nothing can reach it and nothing can take it down until the program exits. Overwrite the only card for a block, or return without freeing it, and that is what you leave behind.</p>
+<h4 class="part">The C</h4>
+<p>Memory that is allocated and never freed is a <b>leak</b>. One leak in a short program is harmless — everything is returned when the program exits. A leak inside a loop, in a program that runs for days, eats memory until the machine runs out.</p>
+<p>The rule that prevents them: <b>every malloc, calloc or successful realloc is matched by exactly one free</b>, on every path out of the code — including the early <code>return</code> after an error. Build with <code>-fsanitize=address</code> and LeakSanitizer lists every block still allocated at exit, with the line that allocated it.</p>
+<h4 class="part">The rule</h4>
+<p>Every malloc, calloc or successful realloc needs exactly one free, on every path out. <code>-fsanitize=address</code> lists each block still standing at exit, with the line that built it.</p>
+
+<h3>7. Functions that return memory</h3>
+<!--plate:r13.return-->
+<h4 class="part">The machine</h4>
+<p>A function can send the bots out and hand the card back to its caller. Its own machine is torn down when it returns, but the chests in the field are not: they belong to whoever now holds the card.</p>
+<h4 class="part">The C</h4>
+<p>Round 8 showed that returning the address of a local is a dangling pointer. Heap memory is the fix: it outlives the function that allocated it. The function hands the block to its caller, and the caller becomes responsible for freeing it.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+
+char *my_strdup(const char *s)      /* the caller must free the result */
+{
+    char *copy = malloc(strlen(s) + 1);     /* +1 for the '\0' */
+    if (copy != NULL)
+        strcpy(copy, s);
+    return copy;
+}
+
+int *range(int n)                   /* 0, 1, …, n-1, on the heap */
+{
+    int *a = malloc(n * sizeof *a);
+    if (a != NULL)
+        for (int i = 0; i &lt; n; i++)
+            a[i] = i;
+    return a;
+}
+
+int main(void)
+{
+    char *name = my_strdup("Ada");
+    int *r = range(4);
+    if (name == NULL || r == NULL) {
+        free(name);
+        free(r);
+        return 1;
+    }
+    name[0] = 'E';
+    printf("%s %d %d\n", name, r[3], (int)strlen(name));
+    free(name);
+    free(r);
+    return 0;
+}</code></pre><pre class="out"><code>Eda 3 3</code></pre>
+<p>Write the ownership rule in a comment next to any function that returns allocated memory. It is the only place a reader can learn it.</p>
+<h4 class="part">The rule</h4>
+<p>Heap memory outlives the function that allocated it. The caller that receives the pointer must free it, and a comment beside the function should say so.</p>
+
+<h3>8. A growing array</h3>
+<!--plate:r13.grow-->
+<h4 class="part">The machine</h4>
+<p>A growing array keeps a count of chests in use and a capacity. When every chest is full, it asks realloc for twice as many, so each new site lasts twice as long as the last before the next move.</p>
+<h4 class="part">The C</h4>
+<p>When you do not know how many items are coming — reading until the input ends — start small and <b>double</b> the capacity whenever it fills. Doubling means n items cost about 2n copies in total, where growing by one each time would cost about n²/2.</p>
+<pre class="code"><code>// input: 4 8 15 16 23 42 7
+int cap = 2, n = 0, x;
+int *a = malloc(cap * sizeof *a);
+if (a == NULL) return 1;
+while (scanf("%d", &amp;x) == 1) {
+    if (n == cap) {
+        int *bigger = realloc(a, 2 * cap * sizeof *a);
+        if (bigger == NULL) { free(a); return 1; }
+        a = bigger;
+        cap *= 2;
+        printf("[grew to %d] ", cap);
+    }
+    a[n++] = x;
+}
+printf("\n%d items, capacity %d, last %d\n", n, cap, a[n - 1]);
+free(a);</code></pre><pre class="out"><code>[grew to 4] [grew to 8]
+7 items, capacity 8, last 7</code></pre>
+<p><code>scanf(…) == 1</code> as the loop condition reads until the input runs out or stops being a number — round 2's return value, put to work.</p>
+<h4 class="part">The rule</h4>
+<p>When n reaches the capacity, double it with realloc through a second pointer. Doubling keeps the total copying in proportion to the number of items.</p>
+
+<h3>9. The rules, in one table</h3>
+<table><tr><th>Mistake</th><th>Example</th><th>What happens</th></tr>
+<tr><td>Not checking for NULL</td><td><code>int *p = malloc(…); p[0] = 1;</code></td><td>a crash when memory runs out</td></tr>
+<tr><td>Forgetting the '\0'</td><td><code>malloc(strlen(s))</code></td><td>strcpy writes one byte past the end</td></tr>
+<tr><td>Use after free</td><td><code>free(p); p[0] = 1;</code></td><td>undefined behaviour; ASan: heap-use-after-free</td></tr>
+<tr><td>Double free</td><td><code>free(p); free(p);</code></td><td>undefined behaviour; glibc usually aborts</td></tr>
+<tr><td>Freeing what malloc did not give</td><td><code>int x; free(&amp;x);</code></td><td>undefined behaviour</td></tr>
+<tr><td>Losing the pointer</td><td><code>p = malloc(…); p = malloc(…);</code></td><td>the first block leaks</td></tr>
+<tr><td>Overwriting on realloc</td><td><code>p = realloc(p, n);</code></td><td>a leak when realloc fails</td></tr></table>

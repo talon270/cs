@@ -1,0 +1,70 @@
+<section data-id="r08.lengths">
+<p><b>The idea.</b> <code>array.length</code> counts rows; <code>array[0].length</code> counts row 0's columns.</p>
+<ol><li>Four inner braces: 4 rows.</li><li>Row 0 holds three values: 3.</li><li><code>array[1][2]</code>: row 1 is {4, 5, 6}, index 2 is 6.</li><li><code>array[3][0]</code>: row 3 starts with 10.</li></ol>
+<p><b>Common wrong answer.</b> <code>12 3 …</code>, counting every element for length. A 2D array's length is its number of rows.</p>
+</section>
+<section data-id="r08.ragged">
+<p><b>The idea.</b> Each row is a separate array with its own length.</p>
+<ol><li>The for-each variable row is each row in turn.</li><li>The rows hold 5, 4, 3, 2 and 1 values.</li></ol>
+<p><b>Common wrong answer.</b> <code>5 5 5 5 5</code>, expecting every row padded to the longest. Java stores exactly the values given.</p>
+</section>
+<section data-id="r08.col-sums">
+<p><b>The idea.</b> Outer loop over columns, inner over rows, and the total restarts per column.</p>
+<ol><li>Column 0: 1 + 4 = 5.</li><li>Column 1: 2 + 5 = 7.</li><li>Column 2: 3 + 6 = 9.</li></ol>
+<p><b>Common wrong answer.</b> <code>6 15</code>: the row sums. Here the outer loop is on c, the column.</p>
+</section>
+<section data-id="r08.best-row">
+<p><b>The idea.</b> Total each row and keep the first row with the largest total.</p>
+<ol><li>Row sums: 4, 10, 10.</li><li>Row 1 beats 4; row 2 ties at 10 but <code>&gt;</code> does not replace on a tie.</li><li>Prints row 1 and its sum, 10.</li></ol>
+<p><b>Common wrong answer.</b> <code>2 10</code>, from <code>&gt;=</code> reasoning. A tie keeps the earlier row.</p>
+</section>
+<section data-id="r08.row-swap">
+<p><b>The idea.</b> A row taken from a table is a reference to that row, and swapping rows swaps references.</p>
+<ol><li><code>row</code> refers to m[0], so <code>row[0] = 9</code> makes m[0] {9, 2}.</li><li>The three-line swap exchanges m[0] and m[1].</li><li>m is now {{3, 4}, {9, 2}}.</li></ol>
+<p><b>Common wrong answer.</b> <code>[[3, 4], [1, 2]]</code>, treating row as a copy. It is the same array as m[0].</p>
+</section>
+<section data-id="r08.shared-row">
+<p><b>The idea.</b> Both rows of m hold the same reference, so they are one array.</p>
+<ol><li><code>{a, a}</code> stores a's reference twice.</li><li><code>m[0][0] = 7</code> writes a[0].</li><li><code>m[1][0]</code> is also a[0]: 7.</li></ol>
+<p><b>Common wrong answer.</b> 1, assuming each row was copied in. An initializer stores references, not copies.</p>
+</section>
+<section data-id="r08.char-grid">
+<p><b>The idea.</b> Two chars added are two numbers (round 5).</p>
+<ol><li><code>g[1][0]</code> is 'c', code 99.</li><li><code>g[0][1]</code> is 'b', code 98.</li><li>99 + 98 = 197, an int.</li></ol>
+<p><b>Common wrong answer.</b> <code>cb</code>. With no String in the sum, the chars add as numbers.</p>
+</section>
+<section data-id="r08.three-d">
+<p><b>The idea.</b> Each extra pair of brackets goes one level deeper; each level has its own length.</p>
+<ol><li>scores has 3 students.</li><li>scores[0] has 2 exams; scores[0][0] has 2 parts.</li><li><code>scores[2][1][0]</code>: student 2, exam 1 {9.4, 10.5}, part 0: 9.4.</li></ol>
+<p><b>Common wrong answer.</b> <code>12 …</code> for the first number, counting every value. length counts only the top level.</p>
+</section>
+<section data-id="r08.null-row">
+<p><b>The idea.</b> <code>new int[3][]</code> creates the array of rows, not the rows.</p>
+<ol><li>m has three elements, each null.</li><li><code>m[0].length</code> asks a null for its length.</li><li>Java throws <code>NullPointerException</code>.</li></ol>
+<p><b>Common wrong answer.</b> "It prints 0", as if empty rows were made. Create each row first: <code>m[0] = new int[4];</code>.</p>
+</section>
+<section data-id="r08.first-size">
+<p><b>The idea.</b> The number of rows must be given; the row length may be left for later.</p>
+<ol><li><code>new int[3][]</code>: three rows, each to be created later. Legal.</li><li><code>new int[][3]</code>: no number of rows. javac stops: <code>']' expected</code>.</li><li><code>new int[][]</code> without sizes needs an initializer after it.</li></ol>
+<p><b>Common wrong answer.</b> "All three". Only the first size can be left out on its own.</p>
+</section>
+<section data-id="r08.print">
+<p><b>The idea.</b> toString prints one level; deepToString prints every level.</p>
+<ol><li><code>Arrays.toString(m)</code> prints the two rows as references: <code>[[I@…, [I@…]</code>.</li><li><code>println(m)</code> prints m's own reference: <code>[[I@…</code>.</li><li><code>Arrays.deepToString(m)</code> prints the values.</li></ol>
+<p><b>Common wrong answer.</b> Arrays.toString, which works for one dimension only.</p>
+</section>
+<section data-id="r08.diag-sum">
+<p><b>The idea.</b> The diagonal elements have equal row and column: one loop, <code>m[i][i]</code>.</p>
+<ol><li>d starts at 0.</li><li>For i from 0 to <code>m.length - 1</code>, add m[i][i].</li></ol>
+<p><b>Common wrong answer.</b> Two nested loops with <code>if (i == j)</code>. Correct, but it visits n² elements to use n.</p>
+</section>
+<section data-id="r08.transpose">
+<p><b>The idea.</b> Element [r][c] goes to [c][r], so the new table has m's column count as its row count.</p>
+<ol><li>Create t as <code>new int[m[0].length][m.length]</code>.</li><li>Copy <code>t[c][r] = m[r][c]</code> for every r and c.</li><li>Return t; m is unchanged.</li></ol>
+<p><b>Common wrong answer.</b> <code>new int[m.length][m[0].length]</code>, the original shape: a 2 × 3 table gives an index out of bounds.</p>
+</section>
+<section data-id="r08.row-max">
+<p><b>The idea.</b> One result per row; each row's search starts from its own first element and uses its own length.</p>
+<ol><li>out has m.length elements.</li><li>For each row, start from m[r][0] and keep anything larger.</li><li>A for-each over m[r] handles rows of any length.</li></ol>
+<p><b>Common wrong answer.</b> Starting each maximum at 0, which gives 0 for the row {-5, -1}.</p>
+</section>

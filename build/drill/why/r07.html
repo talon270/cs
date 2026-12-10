@@ -1,0 +1,75 @@
+<section data-id="r07.prototype-why">
+<p><b>The idea.</b> The compiler reads top to bottom. At a call, it must already know the function's return type and parameters — from the definition above, or from a prototype.</p>
+<p>A call before both is an error in gcc 14 and later: <i>implicit declaration of function 'sum'</i>. If every function is defined above its first call, no prototypes are needed at all.</p>
+</section>
+<section data-id="r07.gets">
+<p><b>The idea.</b> <code>gets(name)</code> receives only the address of the array, never its size, so it keeps writing for as long as the line goes on. A long line overwrites whatever follows the array.</p>
+<p>That made it unfixable, and C11 removed it. With <code>-std=c11</code> the header does not declare it, so gcc reports <i>implicit declaration of function 'gets'</i>. The replacement is <code>fgets(name, sizeof name, stdin)</code>.</p>
+</section>
+<section data-id="r07.return-one">
+<p><b>The idea.</b> A function returns one value of its return type. To get more out, pass addresses and write through them (round 8), or return a struct (round 12).</p>
+<p><code>return a, b;</code> compiles, but the comma operator evaluates a, throws it away, and returns b. It is still one value.</p>
+</section>
+<section data-id="r07.array-param">
+<p><b>The idea.</b> An array argument becomes the address of its first element. The parameter <code>int a[]</code> is really <code>int *a</code>, pointing into the caller's array.</p>
+<ol><li><code>a[0] = 9</code> writes into <code>v[0]</code> itself — the proof prints 9.</li><li>No copy of the array is made.</li><li><code>sizeof a</code> inside f is the size of a pointer, 8, so it cannot give the length.</li></ol>
+</section>
+<section data-id="r07.deck-init">
+<p><b>The idea.</b> <code>{10, 20, 30}</code> is an <b>initialiser</b>, allowed only as part of a declaration. Afterwards an array can only be changed element by element.</p>
+<p>gcc rejects the second line: <i>expected expression before ']' token</i>. The working form is one line: <code>int x[] = {10, 20, 30, 40, 50};</code>.</p>
+</section>
+<section data-id="r07.change-return">
+<p><b>The idea.</b> The parameter x is a copy. Only the return value comes back.</p>
+<ol><li><code>change(x)</code> copies 4 into the function's own x.</li><li>The copy becomes 12; the function returns 13.</li><li>main's x is untouched: 4. b holds 13.</li></ol>
+<p>Output: <code>4 13</code>.</p>
+</section>
+<section data-id="r07.function1">
+<p><b>The idea.</b> Same name, different variables: function1's x is a copy that it then overwrites.</p>
+<ol><li>The copy is set to 3 → <code>Out1 = 3</code>.</li><li>It returns 3 + 1 = 4, stored in y.</li><li>main's x is still 7 → <code>Out2 = 7</code>.</li><li><code>Out3 = 4</code>.</li></ol>
+</section>
+<section data-id="r07.interchange">
+<p><b>The idea.</b> The function swaps its own copies. The caller's variables are separate and do not move.</p>
+<p>Inside: <code>F: 8 3</code>. Back in main: <code>M: 3 8</code>. A working swap needs <code>swap(&amp;x, &amp;y)</code> and pointer parameters — round 8.</p>
+</section>
+<section data-id="r07.block-scope">
+<p><b>The idea.</b> A variable declared inside the loop body is created, and initialised, again on every pass.</p>
+<ol><li>i = 0: x = 5, plus 0 → 5.</li><li>i = 1: a new x = 5, plus 1 → 6.</li><li>i = 2: a new x = 5, plus 2 → 7.</li></ol>
+<p>Output: <code>567</code>. Nothing carries over from one pass to the next.</p>
+</section>
+<section data-id="r07.shadow-block">
+<p><b>The idea.</b> The inner block declares its own x, which hides the outer one until the block ends.</p>
+<ol><li>Inner x = 2, then 3 → prints <code>3 </code>.</li><li>The block ends; the inner x is gone.</li><li>The outer x was never touched → <code>1</code>.</li></ol>
+</section>
+<section data-id="r07.array-modify">
+<p><b>The idea.</b> The function gets the array's address, so its writes land in the caller's array.</p>
+<p>i = 0, 2, 4 are set to 0: <code>0 2 0 4 0</code>. Compare an int parameter, where the same assignment would change only a copy.</p>
+</section>
+<section data-id="r07.nested-calls">
+<p><b>The idea.</b> Evaluate from the inside out: an argument must be computed before its function can be called.</p>
+<ol><li><code>add(1, 2)</code> → 3.</li><li><code>sq(3)</code> → 9; <code>sq(2)</code> → 4.</li><li><code>add(4, 9)</code> → <b>13</b>.</li></ol>
+</section>
+<section data-id="r07.global-modify">
+<p><b>The idea.</b> The global <code>count</code> is shared: every call changes the same variable. The parameter n is a copy.</p>
+<ol><li>count starts at 0, because it is global.</li><li>Each call adds 5 → 10.</li><li><code>n = 0</code> zeroes only the copy; main's n stays 5.</li></ol>
+<p>Output: <code>10 5</code>.</p>
+</section>
+<section data-id="r07.half">
+<p><b>The idea.</b> <code>(a + b) / 2</code> is computed in ints inside the function. Converting the result to double at the return cannot bring back the lost half.</p>
+<p>(3 + 4) / 2 = 7 / 2 = 3 → 3.0. The fix is inside the function: <code>(a + b) / 2.0</code>.</p>
+</section>
+<section data-id="r07.find-min">
+<p><b>The idea.</b> The array and its length come in as parameters; the function returns the answer rather than printing it.</p>
+<ol><li>Start from <code>a[0]</code>, not 0: the test has all-negative arrays.</li><li>Compare from index 1.</li><li><code>return min;</code> at the end, outside the loop.</li></ol>
+</section>
+<section data-id="r07.is-prime-fn">
+<p><b>The idea.</b> A function can <code>return</code> from inside a loop: the first divisor found settles the answer, and nothing after the return runs.</p>
+<ol><li><code>n &lt; 2</code> → 0 handles 0 and 1 first.</li><li>Any divisor up to √n → return 0 immediately.</li><li>Surviving the loop means prime → return 1.</li></ol>
+</section>
+<section data-id="r07.power">
+<p><b>The idea.</b> A product that starts at 1 and multiplies by base exp times.</p>
+<p>For exp = 0 the loop runs zero times and 1 comes back, which is right. <code>long long</code> holds 10<sup>15</sup>; an int would overflow past about 2.1 × 10<sup>9</sup>.</p>
+</section>
+<section data-id="r07.gcd4">
+<p><b>The idea.</b> A call is an expression whose value is the return value, so calls can be arguments. gcd of four is the gcd of two gcds.</p>
+<p>gcd(12, 18) = 6, gcd(30, 45) = 15, gcd(6, 15) = <b>3</b>.</p>
+</section>

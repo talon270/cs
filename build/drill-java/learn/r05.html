@@ -1,0 +1,209 @@
+<div class="lesson-map"><b>What you need first:</b> rounds 2 to 4. This round is the library you will call in every later program: <code>Math</code> for numbers, <code>char</code> and <code>Character</code> for single characters, <code>String</code> for text, and <code>printf</code> for laying output out.
+<ol><li>The Math class</li><li>Four ways to round</li><li>char: a character is a number</li><li>Escape sequences</li><li>Testing characters</li><li>String: an object, not a primitive</li><li>Strings never change</li><li>Joining strings, and char + char</li><li>Reading words, lines and characters</li><li>Comparing strings: equals, not ==</li><li>Substrings and searching</li><li>Strings and numbers</li><li>printf</li></ol></div>
+
+<h3>1. The Math class</h3>
+<p><code>Math</code> holds ready-made functions. You call them through the class name: <code>Math.sqrt(16)</code>. Two constants come with it, <code>Math.PI</code> and <code>Math.E</code>.</p>
+<table><tr><th>Group</th><th>Methods</th></tr>
+<tr><td>Trigonometry (angles in radians)</td><td><code>sin</code>, <code>cos</code>, <code>tan</code>, <code>asin</code>, <code>acos</code>, <code>atan</code>, <code>toRadians</code>, <code>toDegrees</code></td></tr>
+<tr><td>Powers and logs</td><td><code>pow(a, b)</code>, <code>sqrt</code>, <code>exp</code> (e<sup>x</sup>), <code>log</code> (natural), <code>log10</code></td></tr>
+<tr><td>Rounding</td><td><code>ceil</code>, <code>floor</code>, <code>rint</code>, <code>round</code> (section 2)</td></tr>
+<tr><td>Others</td><td><code>max</code>, <code>min</code>, <code>abs</code>, <code>random</code></td></tr></table>
+<p><code>max</code>, <code>min</code> and <code>abs</code> keep the type of their arguments, converting both to the wider one; <code>sqrt</code> and <code>pow</code> always give a double:</p>
+<pre class="code"><code>System.out.println(Math.max(2.5, 3) + " " + Math.abs(-7) + " " + Math.sqrt(16));
+System.out.println(Math.exp(1) + " " + Math.pow(3.5, 2.5));</code></pre>
+<pre class="out"><code>3.0 7 4.0
+2.718281828459045 22.91765149399039</code></pre>
+<div class="warn"><b>The deck rounds its results; Java does not.</b> The deck says <code>Math.sin(Math.PI / 6)</code> returns 0.5 and <code>Math.cos(Math.PI / 2)</code> returns 0. Run them and you get the nearest doubles, because <code>Math.PI</code> itself is only the nearest double to π:</div>
+<pre class="code"><code>System.out.println(Math.sin(Math.PI / 6));
+System.out.println(Math.cos(Math.PI / 2));</code></pre>
+<pre class="out"><code>0.49999999999999994
+6.123233995736766E-17</code></pre>
+<p><code>6.123233995736766E-17</code> is 0.0000000000000000612…: zero in practice, but not <code>0.0</code>. Java prints very small and very large doubles in this <code>E</code> form.</p>
+<details class="check"><summary>What type does <code>Math.max(3, 7)</code> return, and what does <code>Math.max(3, 7.0)</code> print?</summary><p>An int, 7. With a double argument both become doubles, so it prints <code>7.0</code>.</p></details>
+
+<h3>2. Four ways to round</h3>
+<table><tr><th>Method</th><th>Does</th><th>Returns</th></tr>
+<tr><td><code>Math.ceil(x)</code></td><td>up, to the next whole number</td><td>double</td></tr>
+<tr><td><code>Math.floor(x)</code></td><td>down</td><td>double</td></tr>
+<tr><td><code>Math.rint(x)</code></td><td>to the nearest; a tie (x.5) goes to the <b>even</b> neighbour</td><td>double</td></tr>
+<tr><td><code>Math.round(x)</code></td><td>to the nearest; a tie goes <b>up</b>: it is <code>floor(x + 0.5)</code></td><td>long (int for a float)</td></tr></table>
+<pre class="code"><code>System.out.println(Math.ceil(-2.1) + " " + Math.floor(-2.1) + " " + Math.rint(2.5) + " " + Math.round(-2.5));
+System.out.println(Math.round(2.5) + " " + Math.round(3.5) + " " + Math.rint(3.5));</code></pre>
+<pre class="out"><code>-2.0 -3.0 2.0 -2
+3 4 4.0</code></pre>
+<p>"Up" means towards plus infinity, so <code>ceil(-2.1)</code> is −2.0 and <code>floor(-2.1)</code> is −3.0. "Tie goes up" means <code>round(-2.5)</code> is −2, not −3. And only <code>round</code> returns a whole-number type, so it prints without <code>.0</code>.</p>
+<details class="check"><summary>A price of 49.995 is to be shown to two decimal places. What does <code>Math.round(x * 100) / 100.0</code> do, and why the <code>.0</code>?</summary><p>It scales to paise, rounds to a whole number, and scales back. Dividing by <code>100.0</code> keeps the fraction; dividing the long by <code>100</code> would cut it off.</p></details>
+
+<h3>3. char: a character is a number</h3>
+<p>A <code>char</code> holds one character, written in <b>single</b> quotes: <code>'A'</code>, <code>'4'</code>. Double quotes make a String, so <code>char c = "A";</code> is a compile error (<code>String cannot be converted to char</code>).</p>
+<p>Inside, a char is a 16-bit number: its <b>Unicode</b> code. The first 128 codes are ASCII. Three ranges to know:</p>
+<table><tr><th>Characters</th><th>Codes</th><th>Unicode</th></tr>
+<tr><td><code>'0'</code> to <code>'9'</code></td><td>48 to 57</td><td><code>\u0030</code> to <code>\u0039</code></td></tr>
+<tr><td><code>'A'</code> to <code>'Z'</code></td><td>65 to 90</td><td><code>\u0041</code> to <code>\u005A</code></td></tr>
+<tr><td><code>'a'</code> to <code>'z'</code></td><td>97 to 122</td><td><code>\u0061</code> to <code>\u007A</code></td></tr></table>
+<p>Any character can be written by its code: <code>'\u0041'</code> is <code>'A'</code>, and <code>"\u03b1\u03b2\u03b3"</code> is three Greek letters. Because a char is a number, you can do arithmetic on it and cast between the two:</p>
+<pre class="code"><code>char c = 'A';
+System.out.println((char) (c + 2) + " " + (int) 'a' + " " + ('9' - '0'));
+char ch = 'a';
+ch++;
+System.out.println(ch);
+System.out.println(ch + 1);</code></pre>
+<pre class="out"><code>C 97 9
+b
+99</code></pre>
+<ul><li><code>c + 2</code> is an int (67); the cast turns it back into <code>'C'</code>.</li><li><code>'9' - '0'</code> is 57 − 48 = 9: the way to turn a digit character into its value.</li><li><code>ch++</code> keeps the char type, so it prints <code>b</code>. <code>ch + 1</code> is an int, so it prints 99.</li></ul>
+<p class="tip"><b>Coming from C.</b> A C <code>char</code> is one byte and holds ASCII (c-drill round 1). A Java char is two bytes and holds Unicode, so <code>'α'</code> is a single char. The arithmetic is the same.</p>
+<details class="check"><summary>How do you turn a lower-case letter <code>ch</code> into upper case with arithmetic alone?</summary><p><code>(char) (ch - 'a' + 'A')</code>, that is, subtract 32. <code>Character.toUpperCase(ch)</code> does it for you, and for every alphabet.</p></details>
+
+<h3>4. Escape sequences</h3>
+<p>Some characters cannot be typed straight into a string. A backslash starts an <b>escape sequence</b>:</p>
+<table><tr><th>Write</th><th>Means</th></tr>
+<tr><td><code>\n</code></td><td>new line</td></tr>
+<tr><td><code>\t</code></td><td>tab</td></tr>
+<tr><td><code>\"</code></td><td>a double quote inside a string</td></tr>
+<tr><td><code>\'</code></td><td>a single quote inside a char: <code>'\''</code></td></tr>
+<tr><td><code>\\</code></td><td>one backslash</td></tr>
+<tr><td><code>\uXXXX</code></td><td>the character with that Unicode code</td></tr></table>
+<pre class="code"><code>System.out.println("He said \"Java\"\\n");
+System.out.println("one\ntwo");</code></pre>
+<pre class="out"><code>He said "Java"\n
+one
+two</code></pre>
+<p>In the first line, <code>\\</code> is one backslash and the <code>n</code> after it is just a letter, so no new line happens.</p>
+<details class="check"><summary>Write the string that prints <code>C:\temp</code>.</summary><p><code>"C:\\temp"</code>. With a single backslash, <code>\t</code> would print a tab.</p></details>
+
+<h3>5. Testing characters</h3>
+<p>Because the letters and digits sit in runs of codes, you can test a char with comparisons:</p>
+<pre class="code"><code>char ch = 'q';
+if (ch >= 'A' && ch <= 'Z')
+    System.out.println(ch + " is an uppercase letter");
+else if (ch >= 'a' && ch <= 'z')
+    System.out.println(ch + " is a lowercase letter");
+else if (ch >= '0' && ch <= '9')
+    System.out.println(ch + " is a digit");</code></pre>
+<pre class="out"><code>q is a lowercase letter</code></pre>
+<p>The <code>Character</code> class has these tests ready-made, and they work for every alphabet: <code>isDigit</code>, <code>isLetter</code>, <code>isLetterOrDigit</code>, <code>isLowerCase</code>, <code>isUpperCase</code>, <code>toLowerCase</code>, <code>toUpperCase</code>.</p>
+<pre class="code"><code>System.out.println(Character.isDigit('7') + " " + Character.isLetterOrDigit('_') + " " + Character.toUpperCase('q'));</code></pre>
+<pre class="out"><code>true false Q</code></pre>
+<details class="check"><summary>Is <code>'7'</code> equal to <code>7</code>?</summary><p>No. <code>'7'</code> is the character whose code is 55. <code>'7' == 7</code> is false; <code>'7' - '0' == 7</code> is true.</p></details>
+
+<h3>6. String: an object, not a primitive</h3>
+<p><code>String</code> is a <b>class</b> from the library, like <code>Scanner</code>. A String variable holds a <b>reference</b> to a String object, not the characters themselves (round 9 explains references). You use a String by calling its methods with a dot:</p>
+<table><tr><th>Method</th><th>Returns</th></tr>
+<tr><td><code>s.length()</code></td><td>the number of characters</td></tr>
+<tr><td><code>s.charAt(i)</code></td><td>the character at index i; the first is index 0</td></tr>
+<tr><td><code>s.toUpperCase()</code>, <code>s.toLowerCase()</code></td><td>a new string with the letters changed</td></tr>
+<tr><td><code>s.trim()</code></td><td>a new string without spaces at either end</td></tr>
+<tr><td><code>s.concat(t)</code></td><td>a new string: s then t (the same as <code>s + t</code>)</td></tr></table>
+<pre class="code"><code>String s = "Welcome";
+System.out.println(s.length() + " " + s.charAt(0) + s.charAt(s.length() - 1));
+System.out.println("[" + "  Hi There ".trim().toLowerCase() + "]");</code></pre>
+<pre class="out"><code>7 We
+[hi there]</code></pre>
+<p>The last index is <code>length() - 1</code>. One past it throws:</p>
+<pre class="code"><code>System.out.println("abc".charAt(3));</code></pre>
+<pre class="out"><code>Exception in thread "main" java.lang.StringIndexOutOfBoundsException: String index out of range: 3</code></pre>
+<p>Methods called on one object, like <code>s.length()</code>, are <b>instance methods</b>. Methods called on the class, like <code>Math.sqrt(4)</code>, are <b>static methods</b>: they belong to no particular object. Round 9 builds both kinds.</p>
+<p class="tip"><b>Coming from C.</b> A C string is a char array ending in <code>'\0'</code>, and running off its end corrupts memory quietly (c-drill round 10). A Java String is an object that knows its length, and a bad index always throws.</p>
+<details class="check"><summary>What is <code>"Java".charAt("Java".length())</code>?</summary><p>An exception: length() is 4 and the indexes run 0 to 3.</p></details>
+
+<h3>7. Strings never change</h3>
+<p>A String object is <b>immutable</b>: no method changes it. <code>toUpperCase()</code> and the rest return a <b>new</b> string and leave the old one alone. Calling one and ignoring the result does nothing:</p>
+<pre class="code"><code>String s = "java";
+s.toUpperCase();
+System.out.println(s);
+s = s.toUpperCase();
+System.out.println(s);</code></pre>
+<pre class="out"><code>java
+JAVA</code></pre>
+<p>The second time, the variable <code>s</code> is pointed at the new string. The variable changed; the old string <code>"java"</code> did not.</p>
+<details class="check"><summary><code>String t = s.trim();</code> leaves s with its spaces. Why is that not a bug?</summary><p>Because trim never changes s: it returns a trimmed copy, now in t. To change what s refers to, write <code>s = s.trim();</code>.</p></details>
+
+<h3>8. Joining strings, and char + char</h3>
+<p><code>+</code> joins when either side is a String (round 2, section 7), and a char joins as its character. Without a String, though, two chars are two numbers:</p>
+<pre class="code"><code>System.out.println('a' + 'b' + "c");
+System.out.println("c" + 'a' + 'b');
+System.out.println("Chapter " + 2 + 'B');</code></pre>
+<pre class="out"><code>195c
+cab
+Chapter 2B</code></pre>
+<p><code>'a' + 'b'</code> is 97 + 98 = 195, an int, before any String is reached.</p>
+<details class="check"><summary>How do you print the two chars <code>x</code> and <code>y</code> side by side?</summary><p>Start with a string: <code>"" + x + y</code>. Or print them one at a time.</p></details>
+
+<h3>9. Reading words, lines and characters</h3>
+<p>Scanner's <code>next()</code> reads one word, and <code>nextLine()</code> the rest of the line (round 2, section 11). There is no <code>nextChar()</code>: read a string and take its first character.</p>
+<pre class="code"><code>// input: Ada Lovelace
+Scanner in = new Scanner(System.in);
+String line = in.nextLine();
+char first = line.charAt(0);
+System.out.println(first + " / " + line);</code></pre>
+<pre class="out"><code>A / Ada Lovelace</code></pre>
+<details class="check"><summary>The input is <code>red green blue</code>. What do three calls to <code>next()</code> return?</summary><p><code>red</code>, <code>green</code>, <code>blue</code>: one word each.</p></details>
+
+<h3>10. Comparing strings: equals, not ==</h3>
+<p><code>==</code> on two Strings asks whether they are the <b>same object</b>. To ask whether they hold the same characters, use <code>equals</code>:</p>
+<pre class="code"><code>String a = "hi";
+String b = new String("hi");
+System.out.println((a == b) + " " + a.equals(b));</code></pre>
+<pre class="out"><code>false true</code></pre>
+<p><code>new String("hi")</code> makes a second object with the same text. Two identical literals, <code>"hi"</code> and <code>"hi"</code>, usually share one object, so <code>==</code> happens to say true for them. A string read with Scanner or built with <code>+</code> at run time is a new object. Always use <code>equals</code>.</p>
+<p class="tip"><b>Coming from C.</b> <code>==</code> on two <code>char *</code> compares addresses, so C needs <code>strcmp</code> (c-drill round 10). Java's <code>==</code> on objects compares references the same way, and <code>equals</code> plays the part of <code>strcmp(...) == 0</code>.</p>
+<table><tr><th>Method</th><th>Returns</th></tr>
+<tr><td><code>s.equals(t)</code></td><td>true if the characters are identical</td></tr>
+<tr><td><code>s.equalsIgnoreCase(t)</code></td><td>the same, ignoring case</td></tr>
+<tr><td><code>s.compareTo(t)</code></td><td>0 if equal; negative if s comes first in dictionary order; positive if after</td></tr>
+<tr><td><code>s.startsWith(p)</code>, <code>s.endsWith(p)</code></td><td>true if s begins or ends with p</td></tr></table>
+<p><code>compareTo</code> walks both strings to the first position where they differ and returns the difference of those two character codes. If one string runs out first, it returns the difference in length:</p>
+<pre class="code"><code>System.out.println("apple".compareTo("banana") + " " + "b".compareTo("a") + " " + "abc".compareTo("ab") + " " + "Java".compareTo("java"));</code></pre>
+<pre class="out"><code>-1 1 1 -32</code></pre>
+<p>Upper case sorts before lower case: <code>'J'</code> is 74 and <code>'j'</code> is 106. Only the sign of compareTo is promised in general; test <code>&lt; 0</code>, not <code>== -1</code>.</p>
+<details class="check"><summary>Why can <code>if (answer == "yes")</code> fail when the user types yes?</summary><p>The typed string is a new object, so <code>==</code> is false even though the text matches. <code>answer.equals("yes")</code> compares the text.</p></details>
+
+<h3>11. Substrings and searching</h3>
+<ul><li><code>s.substring(b)</code>: from index b to the end.</li><li><code>s.substring(b, e)</code>: from index b up to, <b>not including</b>, index e. Its length is e − b.</li><li><code>s.indexOf(x)</code>: the first index of a char or string x, or −1 if absent. <code>s.indexOf(x, from)</code> starts looking at index <code>from</code>.</li><li><code>s.lastIndexOf(x)</code>: the last index, or −1.</li></ul>
+<pre class="code"><code>String s = "Welcome to Java";
+System.out.println(s.substring(0, 7) + "|" + s.substring(11));
+System.out.println(s.indexOf('o') + " " + s.indexOf("o", 5) + " " + s.lastIndexOf('a') + " " + s.indexOf("java"));</code></pre>
+<pre class="out"><code>Welcome|Java
+4 9 14 -1</code></pre>
+<p>The search is case sensitive, so <code>"java"</code> is not found. Together, indexOf and substring split text at a separator:</p>
+<pre class="code"><code>String name = "Ada Lovelace";
+int k = name.indexOf(' ');
+System.out.println(name.substring(0, k) + "|" + name.substring(k + 1));</code></pre>
+<pre class="out"><code>Ada|Lovelace</code></pre>
+<details class="check"><summary>What is <code>"programming".substring(3, 7)</code>?</summary><p><code>gram</code>: indexes 3, 4, 5 and 6. Four characters, 7 − 3.</p></details>
+
+<h3>12. Strings and numbers</h3>
+<p>A string of digits is text, not a number. Convert it with <code>Integer.parseInt</code> or <code>Double.parseDouble</code>; convert a number to text by joining it to <code>""</code>:</p>
+<pre class="code"><code>String s = "12";
+int n = Integer.parseInt(s);
+System.out.println(s + 3 + " " + (n + 3));
+double d = Double.parseDouble("2.5");
+String t = 42 + "";
+System.out.println(d * 2 + " " + t.length());</code></pre>
+<pre class="out"><code>123 15
+5.0 2</code></pre>
+<p>A string that is not a whole number makes <code>parseInt</code> throw: <code>Integer.parseInt("12.5")</code> stops the program with <code>NumberFormatException</code>.</p>
+<details class="check"><summary>What is <code>"7" + 1</code>, and what is <code>Integer.parseInt("7") + 1</code>?</summary><p><code>"71"</code>, a string; and 8, an int.</p></details>
+
+<h3>13. printf</h3>
+<p><code>System.out.printf(format, values…)</code> prints the format string with each <b>specifier</b> replaced by the next value:</p>
+<table><tr><th>Specifier</th><th>For</th><th>Example output</th></tr>
+<tr><td><code>%d</code></td><td>a whole number</td><td><code>200</code></td></tr>
+<tr><td><code>%f</code></td><td>a double, 6 decimals by default</td><td><code>45.560000</code></td></tr>
+<tr><td><code>%e</code></td><td>a double in scientific notation</td><td><code>4.556000e+01</code></td></tr>
+<tr><td><code>%c</code></td><td>a char</td><td><code>a</code></td></tr>
+<tr><td><code>%s</code></td><td>a string (or anything)</td><td><code>Java is cool</code></td></tr>
+<tr><td><code>%b</code></td><td>a boolean</td><td><code>true</code></td></tr>
+<tr><td><code>%n</code></td><td>a new line</td><td></td></tr>
+<tr><td><code>%%</code></td><td>a percent sign</td><td><code>%</code></td></tr></table>
+<p>Between the <code>%</code> and the letter go a <b>width</b> (pad on the left to that many characters), a <code>-</code> (pad on the right instead), and for doubles a <b>precision</b> (<code>.2</code>: two decimals, rounded):</p>
+<pre class="code"><code>System.out.printf("%5d|%-5s|%.2f|%8.3f|%c%n", 42, "ab", 3.14159, 2.5, 'Z');
+System.out.printf("%f %e%n", 45.56, 45.56);
+System.out.printf("%b %s %d%%%n", true, "x", 7);</code></pre>
+<pre class="out"><code>   42|ab   |3.14|   2.500|Z
+45.560000 4.556000e+01
+true x 7%</code></pre>
+<p>The types must match. javac does not check a format string, so a mismatch fails only when the line runs: <code>printf("%d%n", 3.5)</code> throws <code>IllegalFormatConversionException</code>. And printf, unlike println, does not end the line unless you put <code>%n</code> in.</p>
+<p class="tip"><b>Coming from C.</b> The same specifiers as C's printf (c-drill round 2), with two differences: <code>%n</code> instead of <code>\n</code> (either works), and a wrong type throws instead of printing garbage.</p>
+<details class="check"><summary>Write a printf that shows the double <code>avg</code> with one decimal, then the word marks: <code>72.5 marks</code>.</summary><p><code>System.out.printf("%.1f marks%n", avg);</code></p></details>

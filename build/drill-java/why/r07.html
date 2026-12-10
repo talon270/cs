@@ -1,0 +1,120 @@
+<section data-id="r07.trace">
+<p><b>The idea.</b> Each pass adds i to the element before it; the last line overwrites element 0.</p>
+<ol><li>The array starts as five 0s.</li><li>i = 1: 1 + 0 = 1. i = 2: 2 + 1 = 3. i = 3: 3 + 3 = 6. i = 4: 4 + 6 = 10.</li><li><code>values[0] = values[1] + values[4]</code> = 1 + 10 = 11.</li></ol>
+<p><b>Common wrong answer.</b> <code>[0, 1, 3, 6, 10]</code>, forgetting the line after the loop. Element 0 is written last.</p>
+</section>
+<section data-id="r07.defaults">
+<p><b>The idea.</b> New arrays are filled with defaults: 0, 0.0, false, null.</p>
+<ol><li><code>a[0]</code>: an int, 0.</li><li><code>d[1]</code>: a double, 0.0.</li><li><code>b[0]</code>: false.</li><li><code>s[1]</code>: no String yet, null, which prints as <code>null</code>.</li></ol>
+<p><b>Common wrong answer.</b> An empty string for s[1]. A String array starts with no objects at all, not with empty strings.</p>
+</section>
+<section data-id="r07.alias">
+<p><b>The idea.</b> Assigning an array variable copies the reference; both names refer to one array.</p>
+<ol><li><code>list2 = list1</code>: list2 now refers to list1's array.</li><li><code>list2[0] = 99</code> changes that one array.</li><li><code>list1[0]</code> is 99, and <code>list1 == list2</code> is true.</li></ol>
+<p><b>Common wrong answer.</b> <code>1 false</code>, expecting a copy. Copy with a loop, System.arraycopy or Arrays.copyOf.</p>
+</section>
+<section data-id="r07.equals">
+<p><b>The idea.</b> == and an array's equals both compare references; Arrays.equals compares elements.</p>
+<ol><li>a and b are two arrays: <code>a == b</code> is false.</li><li>Arrays do not define their own equals, so <code>a.equals(b)</code> is the same test: false.</li><li><code>Arrays.equals</code> compares element by element: true.</li></ol>
+<p><b>Common wrong answer.</b> <code>false true true</code>, by analogy with String. String defines equals; arrays do not.</p>
+</section>
+<section data-id="r07.foreach-copy">
+<p><b>The idea.</b> The for-each variable is a copy of each element.</p>
+<ol><li>x gets 1, becomes 10, and is thrown away.</li><li>The same for 2 and 3.</li><li>The array was never written to.</li></ol>
+<p><b>Common wrong answer.</b> <code>[10, 20, 30]</code>. To change elements, use an index: <code>a[i] *= 10</code>.</p>
+</section>
+<section data-id="r07.pass-array">
+<p><b>The idea.</b> A primitive parameter is a copy of the value; an array parameter is a copy of the reference, to the same array.</p>
+<ol><li>number is a copy of x; setting it to 1001 leaves x at 1.</li><li>numbers refers to y's array; writing <code>numbers[0]</code> writes that array.</li><li>main prints 1 and 5555.</li></ol>
+<p><b>Common wrong answer.</b> <code>1 0</code>, treating the array like the int. The reference is copied; the array is not.</p>
+</section>
+<section data-id="r07.reassign-param">
+<p><b>The idea.</b> Pointing the parameter at a new array changes only the method's copy of the reference.</p>
+<ol><li>reset's a starts as a copy of main's reference.</li><li><code>a = new int[]{0, 0}</code> points that copy elsewhere.</li><li>main's a still refers to <code>{7, 8}</code>: 7.</li></ol>
+<p><b>Common wrong answer.</b> 0. Changing elements through the reference reaches the caller; replacing the reference does not.</p>
+</section>
+<section data-id="r07.arraycopy">
+<p><b>The idea.</b> <code>arraycopy(src, srcPos, dest, destPos, length)</code> copies length elements.</p>
+<ol><li>From src index 1: 3, 1, 5.</li><li>Into t from index 2: t[2] = 3, t[3] = 1, t[4] = 5.</li><li>The rest of t keeps its default 0.</li></ol>
+<p><b>Common wrong answer.</b> <code>[0, 0, 2, 3, 1, 0, 0]</code>, starting from src[0]. The second argument is the source start.</p>
+</section>
+<section data-id="r07.shift-left">
+<p><b>The idea.</b> Save the first element, move each one down a place going upwards, then put the saved one at the end.</p>
+<ol><li>first = 1.</li><li>a[0] = 2, a[1] = 3, a[2] = 4, a[3] = 5.</li><li>a[4] = first = 1.</li></ol>
+<p><b>Common wrong answer.</b> <code>[2, 3, 4, 5, 5]</code>, forgetting to save the first element before it is overwritten.</p>
+</section>
+<section data-id="r07.sort-chars">
+<p><b>The idea.</b> Chars sort by their codes: digits, then capitals, then small letters.</p>
+<ol><li>Codes: '4' 52, 'A' 65, 'D' 68, 'F' 70, 'P' 80, 'a' 97.</li><li>Ascending: 4, A, D, F, P, a.</li></ol>
+<p><b>Common wrong answer.</b> <code>[4, a, A, D, F, P]</code>, sorting a with A. Case matters: every capital comes before every small letter.</p>
+</section>
+<section data-id="r07.binsearch">
+<p><b>The idea.</b> binarySearch returns the index when found, and <code>-(insertion point) - 1</code> when not.</p>
+<ol><li>11 is at index 4.</li><li>54 would go between 50 (index 6) and 59 (index 7): insertion point 7, so −8.</li><li>1 would go at index 0: −0 − 1 = −1.</li></ol>
+<p><b>Common wrong answer.</b> −1 for 54, as linear search returns. The negative number also says where the key belongs.</p>
+</section>
+<section data-id="r07.varargs">
+<p><b>The idea.</b> An <code>int...</code> parameter is an array of however many ints were passed, or the array itself.</p>
+<ol><li><code>sum()</code>: an empty array, 0.</li><li><code>sum(4)</code>: 4. <code>sum(1, 2, 3)</code>: 6.</li><li><code>sum(new int[]{5, 5})</code>: the array is passed as is: 10.</li></ol>
+<p><b>Common wrong answer.</b> A compile error for <code>sum()</code>. Zero arguments are allowed and give an empty array.</p>
+</section>
+<section data-id="r07.reverse">
+<p><b>The idea.</b> The method fills a new array from the back and returns it; the original is untouched.</p>
+<ol><li>result[2] = 1, result[1] = 2, result[0] = 3.</li><li>a still refers to <code>[1, 2, 3]</code>; r refers to <code>[3, 2, 1]</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>[3, 2, 1][3, 2, 1]</code>, thinking a was reversed. reverse writes only to result.</p>
+</section>
+<section data-id="r07.length-parens">
+<p><b>The idea.</b> An array's length is a field; a String's length is a method.</p>
+<ol><li><code>a.length</code> works.</li><li><code>a.length()</code> asks for a method arrays do not have.</li><li>javac stops: <code>cannot find symbol</code>.</li></ol>
+<p><b>Common wrong answer.</b> "Yes, and it prints 3". The brackets belong to <code>s.length()</code> for Strings only.</p>
+</section>
+<section data-id="r07.oob">
+<p><b>The idea.</b> Indexes run 0 to length − 1, and Java checks every access.</p>
+<ol><li>The length is 3, so the last index is 2.</li><li><code>a[3]</code> throws <code>ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3</code>.</li></ol>
+<p><b>Common wrong answer.</b> "It prints 0", as reading past a C array might. Java never reads past the end.</p>
+</section>
+<section data-id="r07.init-split">
+<p><b>The idea.</b> The <code>{…}</code> shorthand belongs to a declaration only.</p>
+<ol><li>The first line declares myList.</li><li>The second tries to assign <code>{1.9, 2.9}</code>, which is not an expression on its own.</li><li>javac stops: <code>illegal start of expression</code>.</li></ol>
+<p><b>Common wrong answer.</b> "Yes". Write <code>myList = new double[]{1.9, 2.9};</code> to assign later.</p>
+</section>
+<section data-id="r07.print-array">
+<p><b>The idea.</b> println on an array prints its default text form: the type code, @, and a hash, not the elements.</p>
+<ol><li>An int array's type code is <code>[I</code>.</li><li>The hash after the @ can differ from run to run.</li><li><code>Arrays.toString(a)</code> gives <code>[1, 2, 3]</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>[1, 2, 3]</code>. That is what Arrays.toString prints, not println.</p>
+</section>
+<section data-id="r07.null-element">
+<p><b>The idea.</b> A new String array holds null references, and null has no methods.</p>
+<ol><li><code>new String[2]</code> holds two nulls.</li><li><code>s[0].length()</code> calls a method on null.</li><li>Java throws <code>NullPointerException</code>.</li></ol>
+<p><b>Common wrong answer.</b> "It prints 0", treating null as an empty string. Fill the array first: <code>s[0] = "";</code>.</p>
+</section>
+<section data-id="r07.varargs-last">
+<p><b>The idea.</b> A method has at most one varargs parameter, and it comes last.</p>
+<ol><li>With the varargs last, Java knows the first argument is the name and the rest are marks.</li><li>With it first, Java could not tell where the marks end.</li><li>javac stops: <code>varargs parameter must be the last parameter</code>.</li></ol>
+<p><b>Common wrong answer.</b> "All three". Only the first compiles.</p>
+</section>
+<section data-id="r07.max-index">
+<p><b>The idea.</b> Track the index of the best so far, and replace it only on a strictly larger value.</p>
+<ol><li>mi starts at 0.</li><li>For each later i, if <code>a[i] &gt; a[mi]</code>, mi becomes i.</li><li><code>&gt;</code>, not <code>&gt;=</code>, keeps the first of equal largest values.</li></ol>
+<p><b>Common wrong answer.</b> <code>&gt;=</code>, which gives the last index of the largest: 2 for <code>{3, 9, 9, 2}</code>.</p>
+</section>
+<section data-id="r07.average">
+<p><b>The idea.</b> Sum in an int, then divide as doubles.</p>
+<ol><li>Add every element to sum.</li><li>Cast before dividing: <code>(double) sum / a.length</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>(double) (sum / a.length)</code>: the int division cuts 1.5 to 1 before the cast.</p>
+</section>
+<section data-id="r07.linear-search">
+<p><b>The idea.</b> Return at the first match; return −1 only after the whole loop.</p>
+<ol><li>Loop i from 0 to <code>list.length - 1</code>.</li><li>On a match, return i.</li><li>After the loop, return −1.</li></ol>
+<p><b>Common wrong answer.</b> An else branch returning −1 inside the loop, which gives up after one element.</p>
+</section>
+<section data-id="r07.reverse-in-place">
+<p><b>The idea.</b> Swap the ends and move inwards until the indexes meet.</p>
+<ol><li>i from the front, j from the back.</li><li>Swap a[i] and a[j] with a temporary.</li><li>Stop when <code>i &lt; j</code> fails; the middle of an odd length stays.</li></ol>
+<p><b>Common wrong answer.</b> Looping i over the whole array: every pair is swapped twice, and the array ends as it began.</p>
+</section>
+<section data-id="r07.binary-search">
+<p><b>The idea.</b> Halve [low, high] until found or empty; when empty, low is the insertion point.</p>
+<ol><li>low = 0, high = length − 1; loop while low &lt;= high.</li><li>Compare with list[mid]; move high below mid or low above it.</li><li>On exit, return <code>-low - 1</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>while (low &lt; high)</code>, which stops while one element is left unchecked: in the deck's list it misses 79, the last element, and returns −13.</p>
+</section>

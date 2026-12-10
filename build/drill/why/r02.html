@@ -1,0 +1,73 @@
+<section data-id="r02.ident-valid">
+<p><b>The idea.</b> An identifier is letters, digits and underscores, must not start with a digit, and must not be a keyword.</p>
+<ol><li><code>_total2</code>: underscore, letters, a digit at the end. Valid.</li><li><code>2total</code>: starts with a digit.</li><li><code>total-2</code>: the hyphen reads as "total minus 2".</li><li><code>int</code>: a keyword.</li></ol>
+<p>The deck says an identifier must start with a letter. A leading underscore is legal too, and this compiles.</p>
+</section>
+<section data-id="r02.const-assign">
+<p><b>The idea.</b> <code>const</code> makes a variable read-only after it is initialised. Any later assignment is rejected when compiling, not when running.</p>
+<p>gcc says: <i>error: assignment of read-only variable 'n'</i>. No program is produced, so nothing runs.</p>
+<p><b>Common wrong answer.</b> "It compiles and n stays 5." C never silently ignores an assignment; the compiler stops you.</p>
+</section>
+<section data-id="r02.scanf-amp">
+<p><b>The idea.</b> C passes arguments by value: a function receives a copy. A copy of <code>n</code> is no use to scanf, which has to change <code>n</code> itself. So you give it <code>&amp;n</code>, the <b>address</b> of n, and scanf stores the number there.</p>
+<p><code>scanf("%d", n)</code> compiles with a warning and passes n's garbage value as if it were an address. The usual result is a crash. Round 8 (pointers) is the full story.</p>
+</section>
+<section data-id="r02.lf-scanf">
+<p><b>The idea.</b> In scanf, <code>%f</code> means "store a float" and <code>%lf</code> means "store a double". scanf only has the address, so the format is its only way to know how many bytes to write.</p>
+<ol><li><code>%f</code> with <code>&amp;d</code> writes a 4-byte float into an 8-byte double, so <code>d</code> ends up wrong.</li><li><code>%d</code> reads an integer.</li><li><code>scanf("%lf", d)</code> forgets the <code>&amp;</code>.</li></ol>
+<p>printf is different: there, <code>%f</code> and <code>%lf</code> both print a double.</p>
+</section>
+<section data-id="r02.width">
+<p><b>The idea.</b> The number between <code>%</code> and <code>d</code> is a minimum width. A minus sign left-aligns; a leading zero pads with zeros.</p>
+<ol><li><code>%5d</code> of 42: three spaces, then 42 → <code>[   42]</code>.</li><li><code>%-5d</code> of 7: 7, then four spaces → <code>[7    ]</code>.</li><li><code>%05d</code> of 42 → <code>[00042]</code>.</li></ol>
+<p>Count the spaces: width 5 minus the digits.</p>
+</section>
+<section data-id="r02.precision">
+<p><b>The idea.</b> <code>.N</code> sets the decimals and rounds; a number before the point sets the total width, decimal point included.</p>
+<ol><li><code>%.2f</code> of 2.71828 → <code>2.72</code> (the 8 rounds the 1 up).</li><li><code>%8.3f</code> of 3.14159 → <code>3.142</code> is 5 characters, so 3 spaces in front.</li><li><code>%.1f</code> of 0.25 → <code>0.2</code>, not 0.3.</li></ol>
+<p><b>Why 0.2.</b> 0.25 is stored exactly — it is ¼ — so it sits exactly halfway. glibc's printf rounds an exact half to the even digit, like 2.5 → 2. A value just above half, such as 0.26, does round up.</p>
+</section>
+<section data-id="r02.float-e">
+<p><b>The idea.</b> <code>2E-4f</code> is 2 × 10<sup>−4</sup> = 0.0002, as a float. <code>%f</code> prints six decimals; <code>%e</code> prints scientific notation with six decimals.</p>
+<ol><li><code>%f</code> → <code>0.000200</code>.</li><li><code>%e</code> → <code>2.000000e-04</code>: the exponent always has at least two digits and a sign.</li></ol>
+</section>
+<section data-id="r02.char-string-size">
+<p><b>The idea.</b> In C, a character literal is an <code>int</code>, and a string literal is an array of its characters plus a hidden <code>'\0'</code>.</p>
+<ol><li><code>sizeof('A')</code> is <code>sizeof(int)</code> → <code>4</code>. (In C++ it would be 1.)</li><li><code>sizeof("AB")</code>: <code>'A'</code>, <code>'B'</code>, <code>'\0'</code> → <code>3</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>1 2</code>, which forgets both rules at once.</p>
+</section>
+<section data-id="r02.percent-escape">
+<p><b>The idea.</b> Two different escape systems are at work. The compiler handles backslashes in the string; then printf handles percent signs.</p>
+<ol><li><code>%%</code> → printf prints one <code>%</code>.</li><li><code>\\</code> → the compiler turns this into one backslash; the <code>n</code> after it is an ordinary letter.</li><li>The final <code>\n</code> is a real new line.</li></ol>
+<p>Output: <code>50% off\n</code>, with a visible backslash and n.</p>
+</section>
+<section data-id="r02.define-trap">
+<p><b>The idea.</b> <code>#define</code> pastes text before compiling. It does not compute <code>3 + 2</code> first.</p>
+<ol><li><code>N * 2</code> becomes <code>3 + 2 * 2</code>.</li><li><code>*</code> binds tighter than <code>+</code>: 3 + 4 = <code>7</code>.</li></ol>
+<p><b>Common wrong answer.</b> 10. The fix is <code>#define N (3 + 2)</code>, or <code>const int N = 5;</code>, which is a real value with a type.</p>
+</section>
+<section data-id="r02.scanf-count">
+<p><b>The idea.</b> scanf stops at the first input that does not match, and returns how many values it stored.</p>
+<ol><li><code>12</code> matches the first <code>%d</code> → a = 12.</li><li><code>x</code> is not a number, so the second <code>%d</code> fails and b keeps its 0.</li><li>One value stored → <code>got</code> is 1.</li></ol>
+<p>Output: <code>1 12 0</code>. The <code>x</code> is still waiting in the input, and any later <code>%d</code> fails on it too.</p>
+</section>
+<section data-id="r02.leftover-newline">
+<p><b>The idea.</b> <code>%d</code> skips whitespace before a number. <code>%c</code> skips nothing: it takes the next character, even a new line.</p>
+<ol><li>Input is <code>5</code>, Enter, <code>y</code>, Enter.</li><li><code>%d</code> reads 5 and stops at the first Enter, leaving it unread.</li><li><code>%c</code> reads that Enter: <code>'\n'</code>, code 10.</li><li><code>%d</code> in printf prints the code → <code>5 [10]</code>.</li></ol>
+<p>The fix: <code>scanf(" %c", &amp;c)</code>. The space skips whitespace.</p>
+</section>
+<section data-id="r02.hello">
+<p><b>What the marker checks.</b></p>
+<ol><li><code>#include &lt;stdio.h&gt;</code>, or printf is undeclared.</li><li><code>int main(void)</code> — <code>int main()</code> also works.</li><li>The string in double quotes, ending in <code>\n</code>.</li><li>A semicolon after the printf.</li><li><code>return 0;</code> and the closing brace.</li></ol>
+<p>Writing this from nothing, without looking, is the test. Every later program starts from these seven lines.</p>
+</section>
+<section data-id="r02.sum-avg">
+<p><b>The idea.</b> The sum is an int, but the average needs decimals, so one side of the division must be a double.</p>
+<ol><li><code>scanf("%d %d", &amp;a, &amp;b)</code> with both <code>&amp;</code>s.</li><li><code>(a + b) / 2.0</code>: dividing by <code>2.0</code> makes it a double division → 5.5.</li><li><code>%.2f</code> → <code>5.50</code>.</li></ol>
+<p><b>Common slip.</b> <code>(a + b) / 2</code> is integer division: 11 / 2 is 5, and <code>%.2f</code> of an int prints garbage. Round 3 covers this.</p>
+</section>
+<section data-id="r02.circle">
+<p><b>The idea.</b> <code>const</code> for a value that never changes; <code>%lf</code> to read a double; <code>%.3f</code> to print it.</p>
+<ol><li><code>const double PI = 3.14159;</code></li><li><code>scanf("%lf", &amp;r)</code> — <code>%f</code> would store a float into a double.</li><li>Area = πr²: <code>PI * r * r</code>. For r = 2: 12.56636 → <code>12.566</code>.</li></ol>
+<p>C has no <code>^</code> for powers: <code>r ^ 2</code> is bitwise XOR, which is round 3's trap.</p>
+</section>

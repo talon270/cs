@@ -1,0 +1,83 @@
+<section data-id="r01.bin-13">
+<p><b>The idea.</b> Divide by 2 repeatedly, keep the remainders, read them bottom up.</p>
+<ol><li>13 ÷ 2 = 6, remainder 1.</li><li>6 ÷ 2 = 3, remainder 0.</li><li>3 ÷ 2 = 1, remainder 1.</li><li>1 ÷ 2 = 0, remainder 1.</li></ol>
+<p>Bottom up: <code>1101</code>. Check: 8 + 4 + 1 = 13.</p>
+<p><b>Common wrong answer.</b> <code>1011</code>, the remainders read top down. That is 11.</p>
+</section>
+<section data-id="r01.bin-read">
+<p><b>The idea.</b> Each place is worth twice the one to its right. Add the places that hold a 1.</p>
+<table><tr><th>128</th><th>64</th><th>32</th><th>16</th><th>8</th><th>4</th><th>2</th><th>1</th></tr>
+<tr><td>0</td><td>1</td><td>0</td><td>1</td><td>1</td><td>0</td><td>1</td><td>0</td></tr></table>
+<p>64 + 16 + 8 + 2 = <b>90</b>.</p>
+<p><b>Common wrong answer.</b> 45, which is 90 halved: the place values shifted one position. Write the 128 … 1 row above the bits every time.</p>
+</section>
+<section data-id="r01.frac-binary">
+<p><b>The idea.</b> For a fraction, multiply by 2 and take the whole-number part each time. Read the digits in the order you got them.</p>
+<ol><li>0.375 × 2 = 0.75 → digit <b>0</b>.</li><li>0.75 × 2 = 1.5 → digit <b>1</b>, keep 0.5.</li><li>0.5 × 2 = 1.0 → digit <b>1</b>, nothing left.</li></ol>
+<p>0.375 = <code>0.011</code>. Check: ¼ + ⅛ = 0.25 + 0.125.</p>
+<p><b>Common wrong answer.</b> <code>0.110</code>, from reading the digits bottom up the way you do for whole numbers. Fractions are read top down.</p>
+</section>
+<section data-id="r01.hex-group">
+<p><b>The idea.</b> One hex digit is exactly four bits. Split from the right and convert each group.</p>
+<ol><li><code>0110</code> = 4 + 2 = 6.</li><li><code>1110</code> = 8 + 4 + 2 = 14 = E.</li></ol>
+<p>The answer is <b>6E</b>, which C writes as <code>0x6E</code>. In decimal it is 6 × 16 + 14 = 110.</p>
+<p><b>Common wrong answer.</b> 110 is the decimal value, not the hex digits. E6 swaps the groups.</p>
+</section>
+<section data-id="r01.byte-values">
+<p><b>The idea.</b> 8 bits, each 0 or 1: 2<sup>8</sup> = <b>256</b> different patterns.</p>
+<p><b>Common wrong answer.</b> 255 is the <i>largest value</i> an unsigned byte holds, because counting starts at 0. The values 0 to 255 are 256 of them. This off-by-one is the same one that makes array indices stop at length − 1.</p>
+</section>
+<section data-id="r01.neg-one">
+<p><b>The idea.</b> In two's complement, −1 is every bit set.</p>
+<ol><li>Start from 1: <code>00000001</code>.</li><li>Flip every bit: <code>11111110</code>.</li><li>Add 1: <code>11111111</code>.</li></ol>
+<p>Another way to see it: adding 1 to <code>11111111</code> carries all the way out of the byte and leaves <code>00000000</code>, and −1 + 1 is 0.</p>
+<p><b>Common wrong answer.</b> <code>10000001</code>, "a sign bit, then 1". That is sign-and-magnitude, which C compilers do not use for integers.</p>
+</section>
+<section data-id="r01.sizeof-int">
+<p><b>The idea.</b> <code>sizeof</code> gives a type's size in bytes. An <code>int</code> is 4 bytes on this machine and on almost every desktop and phone today.</p>
+<p><code>%zu</code> is the format for a <code>sizeof</code> result, which has type <code>size_t</code>.</p>
+<p><b>Common wrong answer.</b> 32, which is the size in <i>bits</i>. And 2 was right on old 16-bit machines; the standard only promises at least 2.</p>
+</section>
+<section data-id="r01.hex-print">
+<p><b>The idea.</b> <code>%x</code> prints in hex with small letters, <code>%X</code> with capitals, <code>%d</code> in decimal. A literal with <code>0x</code> in front is written in hex.</p>
+<ol><li>255 = 15 × 16 + 15 → <code>ff</code>.</li><li>171 = 10 × 16 + 11 → A and B → <code>AB</code>.</li><li><code>0x10</code> = 1 × 16 + 0 = <code>16</code>.</li></ol>
+<p>Output: <code>ff AB 16</code>. printf adds no <code>0x</code> prefix unless you write <code>%#x</code>.</p>
+</section>
+<section data-id="r01.octal-trap">
+<p><b>The idea.</b> A number that starts with <code>0</code> is octal, base 8.</p>
+<ol><li><code>010</code> = 1 × 8 + 0 = 8.</li><li>8 + 10 = 18.</li></ol>
+<p><b>Common wrong answer.</b> 20, reading <code>010</code> as ten. Only a bare <code>0</code> is safe to write with a leading zero.</p>
+</section>
+<section data-id="r01.char-math">
+<p><b>The idea.</b> A <code>char</code> is a small number. <code>%d</code> prints the number; <code>%c</code> prints the character with that code.</p>
+<ol><li><code>'C'</code> is 67 (A is 65, B 66, C 67).</li><li><code>c + 1</code> is 68, and <code>%c</code> prints 68 as <code>D</code>.</li></ol>
+<p>Output: <code>67 D</code>. <code>c</code> itself is unchanged: <code>c + 1</code> computes a new value and stores it nowhere.</p>
+</section>
+<section data-id="r01.digit-value">
+<p><b>The idea.</b> Digit characters are codes 48 to 57. Subtracting <code>'0'</code> turns one into its value.</p>
+<ol><li><code>a + b</code>: <code>'4'</code> is 52 and <code>'2'</code> is 50, so 102. Adding two characters adds their codes.</li><li><code>a - '0'</code> is 52 − 48 = 4; <code>b - '0'</code> is 2; 4 + 2 = 6.</li></ol>
+<p>Output: <code>102 6</code>.</p>
+<p><b>Common wrong answer.</b> <code>6 6</code> or <code>42 6</code>. Characters do not add as digits or join as text; they add as numbers.</p>
+</section>
+<section data-id="r01.uchar-wrap">
+<p><b>The idea.</b> An <code>unsigned char</code> holds 0 to 255. A larger value stored into it wraps around: the result is the value modulo 256.</p>
+<ol><li><code>u + 10</code> is computed as an <code>int</code>: 260.</li><li>Storing 260 in an <code>unsigned char</code> keeps 260 − 256 = <b>4</b>.</li></ol>
+<p>This wrap is defined by the standard for unsigned types. The same overflow on a signed type is undefined behaviour.</p>
+</section>
+<section data-id="r01.print-bits">
+<p><b>The idea.</b> To read bit <i>i</i>, shift it down to position 0 and keep only that position: <code>(x &gt;&gt; i) &amp; 1</code> is 0 or 1.</p>
+<ol><li>Go from bit 7 (the highest in a byte) down to bit 0, so the highest prints first.</li><li><code>x &gt;&gt; i</code> moves bit <i>i</i> to the far right.</li><li><code>&amp; 1</code> clears every other bit.</li><li>Print <code>'1'</code> or <code>'0'</code>.</li></ol>
+<p>For 13 this prints <code>00001101</code>. A loop counting up from 0 would print the bits backwards.</p>
+<p>Round 3 covers <code>&gt;&gt;</code> and <code>&amp;</code> in full; the <code>? :</code> picks one of two values.</p>
+</section>
+<section data-id="r01.to-binary">
+<p><b>The idea.</b> Repeated division produces the digits last-first, so store them and print the store backwards.</p>
+<ol><li><code>n % 2</code> is the next digit; <code>'0' + n % 2</code> turns 0 or 1 into the character <code>'0'</code> or <code>'1'</code>.</li><li><code>n /= 2</code> drops that digit.</li><li><code>do … while</code> runs the body at least once, which is why 0 prints as <code>0</code> instead of nothing.</li><li>Then <code>bits[--k]</code> walks back from the last digit stored to the first.</li></ol>
+<p>32 slots are enough: a non-negative <code>int</code> has at most 31 binary digits.</p>
+<p><b>Common slip.</b> A plain <code>while (n &gt; 0)</code> loop prints nothing at all for 0.</p>
+</section>
+<section data-id="r01.upper">
+<p><b>The idea.</b> Lowercase and uppercase letters are each in alphabet order, 32 apart. Find how far into the alphabet the letter is, then go that far from <code>'A'</code>.</p>
+<ol><li><code>c - 'a'</code> is the letter's position: 0 for a, 6 for g, 25 for z.</li><li>Adding <code>'A'</code> lands on the capital at that position.</li></ol>
+<p><code>c - 32</code> works too, but <code>- 'a' + 'A'</code> says why, and does not need you to remember 32.</p>
+</section>

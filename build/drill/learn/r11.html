@@ -1,0 +1,254 @@
+<div class="lesson-map"><b>What you need first:</b> round 7 (functions, locals, the copy rule). A <b>recursive</b> function calls itself. It solves a problem by solving a smaller copy of the same problem, until the copy is small enough to answer directly. Two parts, always: the <b>base case</b>, which answers without recursing, and the <b>recursive case</b>, which moves towards it.
+<ol><li>Factorial, the shape of every recursion</li><li>What actually happens: the call stack</li><li>Writing one: four steps, and trusting the call</li><li>Work before the call, work after it</li><li>Fibonacci, and the cost of two calls</li><li>GCD, and a definition in the deck that crashes</li><li>Counting calls</li><li>When recursion never stops</li><li>Recursion or a loop?</li></ol></div>
+
+<h3>1. Factorial, the shape of every recursion</h3>
+<!--plate:r11.fact-->
+<h4 class="part">The machine</h4>
+<p>fact is a machine that, given n, builds a smaller copy of itself on top of itself and hands it n − 1. Each copy does the same, until fact(0), which answers on the spot and builds nothing. Then the answers come back down the pile, and each machine multiplies by its own n before it is torn down.</p>
+<h4 class="part">The C</h4>
+<p>n! = n × (n − 1)!, and 0! = 1. That definition is already recursive, and the code says the same thing:</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+long fact(int n)
+{
+    if (n == 0)                 /* base case: answered directly */
+        return 1;
+    return n * fact(n - 1);     /* recursive case: a smaller copy */
+}
+
+int main(void)
+{
+    printf("%ld %ld %ld\n", fact(0), fact(4), fact(10));
+    return 0;
+}</code></pre><pre class="out"><code>1 24 3628800</code></pre>
+<p>Every call with n &gt; 0 calls itself with n − 1, so n shrinks by one each time and must reach 0. That guarantee — <b>every call moves towards the base case</b> — is what makes a recursion finish.</p>
+<h4 class="part">The rule</h4>
+<p>A recursive function has a <b>base case</b>, which answers without calling, and a <b>recursive case</b>, which calls itself on a smaller input. Every call must move closer to the base case.</p>
+
+<h3>2. What actually happens: the call stack</h3>
+<!--plate:r11.stack-->
+<h4 class="part">The machine</h4>
+<p>Each call is a machine built on top of the one that called it, with chests of its own: four calls of fact mean four chests named n, one per machine. Only the top machine runs. Every machine under it waits on the line that made the call, and carries on only when the machine above it is torn down.</p>
+<h4 class="part">The C</h4>
+<p>Each call gets its <b>own copy</b> of its parameters and locals (round 7's rule). <code>fact(4)</code> cannot finish until <code>fact(3)</code> returns, so four unfinished calls pile up, each waiting with its own n. The pile is the <b>call stack</b>. The deck's slides build it frame by frame:</p>
+<table><tr><th>Winding down</th><th>Waiting to compute</th><th>Unwinding: returns</th></tr>
+<tr><td>fact(4)</td><td>4 × fact(3)</td><td>4 × 6 = <b>24</b></td></tr>
+<tr><td>fact(3)</td><td>3 × fact(2)</td><td>3 × 2 = 6</td></tr>
+<tr><td>fact(2)</td><td>2 × fact(1)</td><td>2 × 1 = 2</td></tr>
+<tr><td>fact(1)</td><td>1 × fact(0)</td><td>1 × 1 = 1</td></tr>
+<tr><td>fact(0)</td><td>base case</td><td>1</td></tr></table>
+<p>The multiplications happen on the way back up. Printing on entry and on exit shows both directions:</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int fact(int n, int depth)
+{
+    printf("%*scall fact(%d)\n", depth * 2, "", n);
+    int r = (n == 0) ? 1 : n * fact(n - 1, depth + 1);
+    printf("%*sfact(%d) returns %d\n", depth * 2, "", n, r);
+    return r;
+}
+
+int main(void)
+{
+    fact(3, 0);
+    return 0;
+}</code></pre><pre class="out"><code>call fact(3)
+  call fact(2)
+    call fact(1)
+      call fact(0)
+      fact(0) returns 1
+    fact(1) returns 1
+  fact(2) returns 2
+fact(3) returns 6</code></pre>
+<p class="tip"><b><code>%*s</code></b> prints a string padded to a width given as an argument. With the empty string <code>""</code>, it prints that many spaces: an easy way to indent by depth.</p>
+<h4 class="part">The rule</h4>
+<p>Each call has its own copy of its parameters and locals. Waiting calls pile up on the call stack and finish in reverse order: the last one called is the first one done.</p>
+
+<h3>3. Writing one: four steps, and trusting the call</h3>
+<!--plate:r11.steps-->
+<h4 class="part">The machine</h4>
+<p>Draw the function as a machine with a sealed copy of itself inside. Your job is only the outside: cut the problem down, pass the smaller part to the sealed copy, and combine what comes back with the part you kept. You never open the sealed copy.</p>
+<h4 class="part">The C</h4>
+<ol><li><b>Find the smaller problem.</b> How would the answer for n follow from the answer for something smaller?</li>
+<li><b>Find the base case:</b> the smallest input whose answer you just know.</li>
+<li><b>Write the recurrence:</b> answer(n) in terms of answer(smaller).</li>
+<li><b>Check that every path reaches the base case.</b></li></ol>
+<p>The deck's best advice: <b>do not trace the recursive call in your head while writing.</b> Assume it returns the right answer for the smaller problem, and only ask how to finish from there. Sum of digits: if <code>digit_sum(n / 10)</code> is right, then the answer is that plus the last digit.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int digit_sum(int n)
+{
+    if (n &lt; 10)
+        return n;
+    return n % 10 + digit_sum(n / 10);
+}
+
+int sum(const int a[], int n)          /* sum of the first n elements */
+{
+    if (n == 0)
+        return 0;
+    return a[n - 1] + sum(a, n - 1);
+}
+
+int main(void)
+{
+    int a[] = {3, 1, 4, 1, 5};
+    printf("%d %d\n", digit_sum(573254), sum(a, 5));
+    return 0;
+}</code></pre><pre class="out"><code>26 14</code></pre>
+<h4 class="part">The rule</h4>
+<p>Write the base case, then the recurrence, and trust the recursive call to be right for the smaller input. Then check that every input reaches the base case: that check is what makes the trust safe.</p>
+
+<h3>4. Work before the call, work after it</h3>
+<!--plate:r11.order-->
+<h4 class="part">The machine</h4>
+<p>The stack is built and torn down the same way whatever the function does. What changes is when each machine does its own work. A printf before the call runs while the stack is being built, so the first call prints first. A printf after the call waits until every machine above it is torn down, so the last call prints first.</p>
+<h4 class="part">The C</h4>
+<p>Where a statement sits relative to the recursive call decides when it runs. Before the call, it runs on the way down, in the order of the calls. After the call, it runs on the way back up, in reverse.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+void down(int n) { if (n == 0) return; printf("%d ", n); down(n - 1); }
+void up(int n)   { if (n == 0) return; up(n - 1); printf("%d ", n); }
+
+int main(void)
+{
+    down(4); printf("| "); up(4); printf("\n");
+    return 0;
+}</code></pre><pre class="out"><code>4 3 2 1 | 1 2 3 4</code></pre>
+<p>That is how recursion can reverse things for free. Printing a number in binary needs its digits last-first (round 1); recursing first and printing after gets them in the right order without an array:</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+void binary(int n)
+{
+    if (n &gt; 1)
+        binary(n / 2);       /* the higher digits first */
+    putchar('0' + n % 2);    /* then this one */
+}
+
+int main(void)
+{
+    binary(37); putchar(' ');
+    binary(0);  putchar('\n');
+    return 0;
+}</code></pre><pre class="out"><code>100101 0</code></pre>
+<h4 class="part">The rule</h4>
+<p>Statements before the recursive call run in the order of the calls; statements after it run in reverse. Put the work after the call when you need something reversed.</p>
+
+<h3>5. Fibonacci, and the cost of two calls</h3>
+<!--plate:r11.fib-->
+<h4 class="part">The machine</h4>
+<p>fib builds two copies of itself, not one, so the calls spread out into a tree. Nothing passes between the branches: the fib(3) on the left and the fib(3) on the right are separate machines doing the same work.</p>
+<h4 class="part">The C</h4>
+<p>fib(0) = 0, fib(1) = 1, fib(n) = fib(n − 1) + fib(n − 2). Two base cases, because the recurrence reaches back two steps.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+long calls = 0;
+
+int fib(int n)
+{
+    calls++;
+    if (n &lt; 2)
+        return n;
+    return fib(n - 1) + fib(n - 2);
+}
+
+int main(void)
+{
+    for (int n = 5; n &lt;= 25; n += 10) {
+        calls = 0;
+        int f = fib(n);
+        printf("fib(%d) = %d in %ld calls\n", n, f, calls);
+    }
+    return 0;
+}</code></pre><pre class="out"><code>fib(5) = 5 in 15 calls
+fib(15) = 610 in 1973 calls
+fib(25) = 75025 in 242785 calls</code></pre>
+<p>The deck's call tree for fib(5) shows why: fib(3) is computed twice, fib(2) three times, and the repeats multiply as n grows — roughly ×1.6 per step. A loop that keeps the last two values does it in n steps:</p>
+<pre class="code"><code>int a = 0, b = 1;            /* fib(0), fib(1) */
+for (int i = 0; i &lt; 25; i++) {
+    int next = a + b;
+    a = b;
+    b = next;
+}
+printf("%d\n", a);</code></pre><pre class="out"><code>75025</code></pre>
+<h4 class="part">The rule</h4>
+<p>Two recursive calls per step can repeat work at a rate that grows exponentially with n. Count the calls before trusting such a recursion with a large n; a loop that keeps the last two values needs only n passes.</p>
+
+<h3>6. GCD, and a definition in the deck that crashes</h3>
+<!--plate:r11.gcd-->
+<h4 class="part">The machine</h4>
+<p>gcd's stack grows while b is not 0, and every machine hands the answer it gets straight back down, unchanged: nothing is left to do after the call. The deck's version checks for m == n but never for 0, so as soon as one number divides the other, the next machine works out a remainder by 0 and the run is killed.</p>
+<h4 class="part">The C</h4>
+<p>Euclid's rule from round 5, written recursively, is one line: gcd(a, 0) = a, and otherwise gcd(a, b) = gcd(b, a % b).</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int gcd(int a, int b)
+{
+    return b == 0 ? a : gcd(b, a % b);
+}
+
+int main(void)
+{
+    printf("%d %d %d\n", gcd(45, 12), gcd(6, 3), gcd(7, 0));
+    return 0;
+}</code></pre><pre class="out"><code>3 3 7</code></pre>
+<div class="warn"><b>The deck's recursive GCD divides by zero.</b> It defines gcd(m, m) = m, gcd(m, n) = gcd(m % n, n) when m &gt; n, and gcd(n, n % m) when m &lt; n. Try gcd(6, 3): 6 &gt; 3, so gcd(0, 3); then 0 &lt; 3, so gcd(3, 3 % 0) — and <code>3 % 0</code> is undefined behaviour. On this machine the program is killed by SIGFPE (exit status 136, which shells report as <i>Floating point exception</i>); the sanitizer reports <i>division by zero</i>. It fails whenever one number divides the other. Base the recursion on <code>b == 0</code>, as above.</div>
+<h4 class="part">The rule</h4>
+<p>Base the recursion on <code>b == 0</code>: gcd(a, 0) = a, otherwise gcd(b, a % b). Check that the base case catches every value that would break the next step, such as a 0 you are about to divide by.</p>
+
+<h3>7. Counting calls</h3>
+<!--plate:r11.count-->
+<h4 class="part">The machine</h4>
+<p>Hang a tally counter on the machine. Each call clicks it once for itself, and each call it makes clicks it as many times as that call would on its own. So the count for n is one click, plus the counts of the calls n makes.</p>
+<h4 class="part">The C</h4>
+<p>Exams ask how many times a function is called. Write the count as its own recurrence: one for this call, plus the calls each recursive call makes. The deck's <code>get</code>:</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int calls = 0;
+
+void get(int n)
+{
+    calls++;
+    if (n &lt; 1)
+        return;
+    get(n - 1);
+    get(n - 3);
+}
+
+int main(void)
+{
+    get(6);
+    printf("%d\n", calls);
+    return 0;
+}</code></pre><pre class="out"><code>25</code></pre>
+<p>By hand: C(n) = 1 for n &lt; 1, else 1 + C(n − 1) + C(n − 3). C(1) = 3, C(2) = 5, C(3) = 7, C(4) = 11, C(5) = 17, C(6) = 1 + 17 + 7 = 25 — the deck's answer.</p>
+<h4 class="part">The rule</h4>
+<p>To count calls, write the count as a recurrence: 1 for a base case, otherwise 1 plus the count of each recursive call. Work it upward from the smallest inputs, as the lesson does for get.</p>
+
+<h3>8. When recursion never stops</h3>
+<!--plate:r11.never-->
+<h4 class="part">The machine</h4>
+<p>A factory cannot build higher than its height limit. A recursion that never reaches its base case keeps stacking machines until the stack is full, and the program is killed. ASan names this failure <i>stack-overflow</i>.</p>
+<h4 class="part">The C</h4>
+<p>Every call takes some stack memory and the stack is small (8 MB here). A recursion that never reaches its base case uses it all and the program dies: a <b>stack overflow</b>, reported as a segmentation fault. Three ways to get one, all from the deck:</p>
+<ul><li><b>No base case</b>: <code>return x * badFactorial(x - 1);</code> recurses forever.</li>
+<li><b>A base case some inputs skip</b>: stepping by 2 towards <code>x == 0</code> misses it for every odd x.</li>
+<li><b>A base case one step too high</b>: the deck's second factorial stops at <code>n == 1</code>. That works for 1 to 12 — and <code>fact(0)</code> goes 0, −1, −2, … and never arrives.</li></ul>
+<p>The fix for all three is the same check: for every possible input, does each call get strictly closer to a base case? <code>if (n &lt;= 1) return 1;</code> covers 0, 1 and anything negative in one test.</p>
+<h4 class="part">The rule</h4>
+<p>For every possible input, each call must get strictly closer to a base case. Test the smallest inputs, 0 and negatives included, before you trust a base case.</p>
+
+<h3>9. Recursion or a loop?</h3>
+<!--plate:r11.loop-->
+<h4 class="part">The machine</h4>
+<p>A recursion is a tower: one machine per waiting call, each one built and then torn down. A loop is one clock going round, using the same few chests on every pass. Both can make the same answer; the tower pays for a frame on every call.</p>
+<h4 class="part">The C</h4>
+<p>Every recursive function can be written as a loop, and the deck says it plainly: recursion is for <b>clarity</b>, not speed. Each call costs time and stack space that a loop does not.</p>
+<table><tr><th></th><th>Loop</th><th>Recursion</th></tr>
+<tr><td>Repeats by</td><td>going round</td><td>calling itself</td></tr>
+<tr><td>Stops when</td><td>the condition fails</td><td>a base case is reached</td></tr>
+<tr><td>Runs forever when</td><td>the condition never fails</td><td>no base case is reached — and crashes</td></tr>
+<tr><td>Natural for</td><td>counting, walking an array</td><td>problems that split into smaller copies: trees, divide and conquer</td></tr></table>
+<p>Factorial and sum are clearer as loops in C. Binary search, printing in reverse, and the mergesort the deck mentions in round 9 are clearer recursive.</p>
+<h4 class="part">The rule</h4>
+<p>Use a loop when the job is counting or walking along something. Use recursion when the problem splits into smaller copies of itself and the recursive version is clearer. Never choose it for speed.</p>

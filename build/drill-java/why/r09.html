@@ -1,0 +1,130 @@
+<section data-id="r09.alias">
+<p><b>The idea.</b> <code>b = a</code> copies the reference: a and b are one Bulb. c is a second Bulb.</p>
+<ol><li><code>b.watts += 20</code>: the shared Bulb goes from 40 to 60.</li><li><code>c.watts = a.watts / 2</code>: a.watts is 60, so c gets 30.</li><li>a and b both show 60.</li></ol>
+<p><b>Common wrong answer.</b> <code>40 60 20</code>, treating b as a copy. Assigning an object variable never copies the object.</p>
+</section>
+<section data-id="r09.string-field">
+<p><b>The idea.</b> q.colour got a reference to the String "red"; pointing p.colour at "blue" later does not move q's.</p>
+<ol><li>p.colour → "red".</li><li>q.colour → the same "red".</li><li>p.colour → "blue". q.colour still refers to "red".</li></ol>
+<p><b>Common wrong answer.</b> <code>blue blue</code>. The two Pens are separate objects, and only p's field was reassigned.</p>
+</section>
+<section data-id="r09.static-count">
+<p><b>The idea.</b> made is one shared counter; id is per object; c is another name for a.</p>
+<ol><li>a: made = 1, a.id = 100.</li><li>b: made = 2, b.id = 200.</li><li><code>c.id += 1</code> changes a's id to 101. No new Token was made.</li></ol>
+<p><b>Common wrong answer.</b> <code>101 200 3</code>, counting c as a third Token. Only <code>new</code> makes objects.</p>
+</section>
+<section data-id="r09.static-shared">
+<p><b>The idea.</b> level is per tank; flow is one value shared by both, and it doubles on every fill.</p>
+<ol><li>p.fill(): p.level = 3 + 1 = 4; flow = 2.</li><li>q.fill(): q.level = 3 + 2 = 5; flow = 4.</li><li>p.fill(): p.level = 4 + 4 = 8; flow = 8.</li></ol>
+<p><b>Common wrong answer.</b> <code>5 4 4</code>, giving each tank its own flow. static means one copy for the class.</p>
+</section>
+<section data-id="r09.pass-object">
+<p><b>The idea.</b> The method gets a copy of the reference: changing the object reaches the caller; reassigning the parameter does not.</p>
+<ol><li><code>b.n *= 2</code>: x's Box becomes 14.</li><li><code>b = new Box(1)</code>: b now refers to a new Box; x is untouched.</li><li><code>b.n += 100</code> changes only the new Box.</li></ol>
+<p><b>Common wrong answer.</b> 101, as if b and x were one variable. After the reassignment they refer to different objects.</p>
+</section>
+<section data-id="r09.init-order">
+<p><b>The idea.</b> Field initializers run first, then the constructor body.</p>
+<ol><li><code>new Crate()</code>: w = 5, then <code>w *= 2</code>: 10.</li><li><code>new Crate(4)</code>: w = 5, then <code>this.w += w</code>, field plus parameter: 9.</li></ol>
+<p><b>Common wrong answer.</b> <code>10 4</code>, as if the parameterized constructor replaced the field. It adds to the 5 already there.</p>
+</section>
+<section data-id="r09.this-chain">
+<p><b>The idea.</b> <code>this(...)</code> runs the other constructor to the end before the next line.</p>
+<ol><li><code>new Lock()</code>: this(0) prints <code>C0 </code>, then <code>N </code>.</li><li><code>new Lock(7)</code>: prints <code>C7 </code> only.</li></ol>
+<p><b>Common wrong answer.</b> <code>N C0 C7</code>. The chained call is the first statement, so its output comes first.</p>
+</section>
+<section data-id="r09.shadow">
+<p><b>The idea.</b> Inside the constructor, the parameter r hides the field r.</p>
+<ol><li><code>r = r * 2</code> reads and writes the parameter: it becomes 8.</li><li>The field keeps its initializer, 1.5.</li></ol>
+<p><b>Common wrong answer.</b> 8.0. Write <code>this.r = r * 2</code> to reach the field.</p>
+</section>
+<section data-id="r09.copy-ctor">
+<p><b>The idea.</b> A copy constructor makes a separate object with the same field values.</p>
+<ol><li>a is 3 × 4.</li><li>b copies 3 and 4, then <code>h--</code> makes its h 3.</li><li><code>a.w = 10</code> changes only a.</li></ol>
+<p><b>Common wrong answer.</b> <code>10 4 10 3</code>, thinking b shares a. b was built with <code>new</code>, so it is its own object.</p>
+</section>
+<section data-id="r09.snapshot">
+<p><b>The idea.</b> show returns a new String built from text at the time of the call; Strings never change afterwards.</p>
+<ol><li>After add("y"), text is "xy"; r = "&lt;xy&gt;".</li><li>add("z") makes text "xyz". r still refers to "&lt;xy&gt;".</li><li>show() now returns "&lt;xyz&gt;".</li></ol>
+<p><b>Common wrong answer.</b> <code>&lt;xyz&gt;</code> twice, as if r tracked the object. r holds the String that was returned.</p>
+</section>
+<section data-id="r09.object-array">
+<p><b>The idea.</b> An array of objects holds references; elements start null, and two elements can share an object.</p>
+<ol><li>cs has 3 elements, all null.</li><li>cs[0] gets a Circle; cs[2] gets the same reference.</li><li><code>cs[2].radius = 5</code> changes that shared Circle, so cs[0].radius is 5.0. cs[1] is still null.</li></ol>
+<p><b>Common wrong answer.</b> <code>3 2.0 null</code>, treating cs[2] as a copy.</p>
+</section>
+<section data-id="r09.returns-new">
+<p><b>The idea.</b> plus builds and returns a new Score; a is not touched.</p>
+<ol><li>a.v is 6.</li><li><code>a.plus(10)</code> returns a new Score with v = 16.</li></ol>
+<p><b>Common wrong answer.</b> <code>16 16</code>. Nothing assigns to a's v, and it is final anyway.</p>
+</section>
+<section data-id="r09.leak">
+<p><b>The idea.</b> A getter that returns a reference to a mutable field lets the caller change the object's inside.</p>
+<ol><li>born is private and final, but getBorn hands out the Date itself.</li><li><code>p.getBorn().year = 2010</code> changes that Date.</li><li>The next getBorn returns the same Date: 2010.</li></ol>
+<p><b>Common wrong answer.</b> 1990, trusting private and final. final fixes which Date born refers to, not what the Date holds.</p>
+</section>
+<section data-id="r09.class-dot-field">
+<p><b>The idea.</b> An instance field belongs to each object, so it is read through a reference to one.</p>
+<ol><li>title has no static.</li><li><code>Book.title</code> names no particular Book.</li><li>javac stops: <code>non-static variable title cannot be referenced from a static context</code>.</li></ol>
+<p><b>Common wrong answer.</b> "It prints Orbit". Write <code>b.title</code>.</p>
+</section>
+<section data-id="r09.static-reads-field">
+<p><b>The idea.</b> A static method runs with no object, so it has no instance fields to use.</p>
+<ol><li>n is an instance field: every Tally has one.</li><li>bump is static: there is no "this Tally" inside it.</li><li>javac stops: <code>non-static variable n cannot be referenced from a static context</code>.</li></ol>
+<p><b>Common wrong answer.</b> "It adds 1 to the n of every Tally". Make n static for one shared count, or bump an instance method.</p>
+</section>
+<section data-id="r09.null-ref">
+<p><b>The idea.</b> null refers to no object, so it has no fields.</p>
+<ol><li>r is null.</li><li><code>r.score = 75</code> tries to write a field of nothing.</li><li>Java throws <code>NullPointerException</code>.</li></ol>
+<p><b>Common wrong answer.</b> "It prints 75". Create the object first: <code>Result r = new Result();</code>.</p>
+</section>
+<section data-id="r09.no-default">
+<p><b>The idea.</b> Java adds a default no-arg constructor only to a class that declares none.</p>
+<ol><li>Point declares <code>Point(int, int)</code>.</li><li>So no <code>Point()</code> exists.</li><li>javac stops: <code>constructor Point in class Point cannot be applied to given types</code>.</li></ol>
+<p><b>Common wrong answer.</b> "Yes: p is (0, 0)". Add <code>Point() { this(0, 0); }</code> for that.</p>
+</section>
+<section data-id="r09.void-ctor">
+<p><b>The idea.</b> A constructor has no return type; with <code>void</code> it is an ordinary method.</p>
+<ol><li><code>void Item()</code> is a method that happens to be named Item.</li><li>The class declares no constructor, so the default one runs.</li><li>The method is never called: value keeps its default, 0.</li></ol>
+<p><b>Common wrong answer.</b> 1. javac accepts the code, which is what makes this mistake hard to see.</p>
+</section>
+<section data-id="r09.this-first">
+<p><b>The idea.</b> A call to another constructor must come before anything else in a constructor.</p>
+<ol><li><code>x = 2</code> comes first.</li><li><code>this(5)</code> comes second.</li><li>javac stops: <code>call to this must be first statement in constructor</code>.</li></ol>
+<p><b>Common wrong answer.</b> "Yes, and it prints 5". Move this(5) to the top, or drop it.</p>
+</section>
+<section data-id="r09.private">
+<p><b>The idea.</b> private means "only inside the declaring class", even when another class shares the file.</p>
+<ol><li>code is private to Safe.</li><li>main is in Main.</li><li>javac stops: <code>code has private access in Safe</code>.</li></ol>
+<p><b>Common wrong answer.</b> "Yes, because both classes are in one file". The boundary is the class, not the file.</p>
+</section>
+<section data-id="r09.null-overload">
+<p><b>The idea.</b> When several overloads fit, javac picks the most specific; String is more specific than Object.</p>
+<ol><li>null can be passed as an Object or as a String.</li><li>Every String is an Object, not the other way round.</li><li>So show(String) runs.</li></ol>
+<p><b>Common wrong answer.</b> "The call is ambiguous". That happens only when neither type is more specific, such as String and Integer.</p>
+</section>
+<section data-id="r09.random-seed">
+<p><b>The idea.</b> Random computes its numbers from the seed with a fixed formula.</p>
+<ol><li>Both objects start from seed 7.</li><li>The same formula from the same start gives the same sequence.</li></ol>
+<p><b>Common wrong answer.</b> "Different numbers". Only <code>new Random()</code>, seeded from the clock, differs from run to run.</p>
+</section>
+<section data-id="r09.rectangle">
+<p><b>The idea.</b> Private fields, a constructor using this.field = parameter, and a no-arg constructor that chains with this(1, 1).</p>
+<ol><li>Declare the two private doubles.</li><li><code>this.width = width;</code> in the two-argument constructor.</li><li><code>this(1, 1);</code> as the only statement of the no-arg one.</li><li>getArea returns width × height.</li></ol>
+<p><b>Common wrong answer.</b> <code>width = width;</code> in the constructor: the parameter is assigned to itself, and every area comes out 0.0.</p>
+</section>
+<section data-id="r09.ticket-ids">
+<p><b>The idea.</b> A static counter shared by all Tickets; each constructor bumps it and copies it into its own id.</p>
+<ol><li><code>static int made</code> starts at 0.</li><li>The constructor does made++ then id = made.</li><li>The static method count returns made.</li></ol>
+<p><b>Common wrong answer.</b> made without static. Then every Ticket has its own counter starting at 0, so every id would be 1, and javac already refuses count(): <code>non-static variable made cannot be referenced from a static context</code>.</p>
+</section>
+<section data-id="r09.account">
+<p><b>The idea.</b> The private balance changes only through methods that check the request.</p>
+<ol><li>deposit adds.</li><li>withdraw returns false before changing anything when amt &gt; balance.</li><li>Otherwise it subtracts and returns true.</li></ol>
+<p><b>Common wrong answer.</b> Subtracting first and checking afterwards: a refused withdrawal still lowers the balance.</p>
+</section>
+<section data-id="r09.total-area">
+<p><b>The idea.</b> Loop over the references and skip null ones before calling a method.</p>
+<ol><li>total starts at 0.</li><li>For each c, if <code>c != null</code>, add c.getArea().</li><li>Return total.</li></ol>
+<p><b>Common wrong answer.</b> No null test: the first empty slot throws NullPointerException.</p>
+</section>

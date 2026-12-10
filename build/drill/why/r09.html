@@ -1,0 +1,70 @@
+<section data-id="r09.binary-needs">
+<p><b>The idea.</b> Binary search decides which half to throw away by comparing the key with the middle element. That decision is only right if everything to the left is smaller and everything to the right is larger — which is what sorted means.</p>
+<p>On an unsorted array it still runs and returns an answer, often −1 for a key that is present. Nothing warns you.</p>
+</section>
+<section data-id="r09.binary-steps">
+<p><b>The idea.</b> Each look halves the range: 1000 → 500 → 250 → 125 → 62 → 31 → 15 → 7 → 3 → 1. That is 10 looks before one element is left.</p>
+<p>The proof runs every possible key, present and absent, and the worst case is <b>10</b>. 2<sup>10</sup> = 1024 ≥ 1000 is the quick way to see it. Linear search's worst case is 1,000.</p>
+</section>
+<section data-id="r09.selection-pass">
+<p><b>The idea.</b> One pass of selection sort finds the minimum of the whole array and swaps it with position 0. Nothing else moves.</p>
+<p>The minimum is 11, at index 4. Swapping it with 64 gives <code>11 25 12 22 64</code>. <b>Common wrong answer.</b> Shifting everything along, as in <code>11 64 25 12 22</code>: selection sort swaps two elements, it does not shift.</p>
+</section>
+<section data-id="r09.bubble-pass">
+<p><b>The idea.</b> One pass compares each neighbouring pair left to right and swaps any pair that is out of order. The largest value ends up at the end.</p>
+<p>5 1 → swap; 5 4 → swap; 5 2 → swap; 5 8 → keep. Result: <code>1 4 2 5 8</code>. The 4 and 2 are still wrong; pass 2 fixes them.</p>
+</section>
+<section data-id="r09.linear-first">
+<p><b>The idea.</b> With <code>break</code>, the search stops at the first match.</p>
+<p>15 first appears at index 1. Output: <code>1</code>.</p>
+</section>
+<section data-id="r09.linear-nobreak">
+<p><b>The idea.</b> Without <code>break</code>, the loop goes on to the end, and every match overwrites <code>at</code>. The last match wins.</p>
+<p>15 is at indices 1 and 5, so <code>at</code> ends as 5. One missing line changes "first" into "last".</p>
+</section>
+<section data-id="r09.binary-trace">
+<p><b>The idea.</b> Compute mid, compare, then move low or high past mid.</p>
+<ol><li>low 0, high 6 → mid 3, A[3] = 19. 31 is bigger → low = 4.</li><li>low 4, high 6 → mid = 4 + 2 / 2 = 5, A[5] = 31. Found: break.</li></ol>
+<p>Output: <code>0 6 3</code> and <code>4 6 5</code>.</p>
+</section>
+<section data-id="r09.binary-miss">
+<p><b>The idea.</b> When the key is absent, low and high cross: the loop ends with low = high + 1, and low is where the key would be inserted.</p>
+<ol><li>mid 3 (19): 10 is smaller → high = 2.</li><li>mid 1 (8): 10 is bigger → low = 2.</li><li>mid 2 (12): 10 is smaller → high = 1.</li><li>low 2 &gt; high 1: stop.</li></ol>
+<p>Output: <code>2 1</code>. Inserting 10 at index 2 would keep the array sorted.</p>
+</section>
+<section data-id="r09.selection-two">
+<p><b>The idea.</b> Pass 1 puts the smallest at index 0; pass 2 puts the next smallest at index 1.</p>
+<ol><li>Pass 1: minimum 5, at index 2 → swap with 7 → 5 12 7 15 17 9.</li><li>Pass 2: minimum of 12 7 15 17 9 is 7, at index 2 → swap with 12 → 5 7 12 15 17 9.</li></ol>
+<p>Output: <code>5 7 12 15 17 9</code> — the deck's own example, two passes in.</p>
+</section>
+<section data-id="r09.bubble-early">
+<p><b>The idea.</b> A pass with no swaps proves the array is sorted, and the flag stops the loop there.</p>
+<ol><li>Pass 1: only 4 and 3 swap. swapped = 1.</li><li>Pass 2: everything is in order. swapped = 0 → break.</li></ol>
+<p><code>2</code> passes instead of 4.</p>
+</section>
+<section data-id="r09.insertion-two">
+<p><b>The idea.</b> Each step takes the next element and slides it left past every larger element in the sorted part.</p>
+<ol><li>i = 1, key 2: 5 shifts right → <code>2 5 4 6 1</code>.</li><li>i = 2, key 4: 5 shifts right, 2 is not larger → <code>2 4 5 6 1</code>.</li></ol>
+<p>The 6 and the 1 have not been reached yet.</p>
+</section>
+<section data-id="r09.descending">
+<p><b>The idea.</b> Flipping the comparison to <code>&lt;</code> makes each pass carry the smallest value to the end, so the array ends descending.</p>
+<p>Output: <code>9 7 3 1</code>.</p>
+</section>
+<section data-id="r09.find">
+<p><b>The idea.</b> Return from inside the loop at the first match. The <code>return -1</code> goes after the loop, reached only when nothing matched.</p>
+<p><b>Common slip.</b> <code>else return -1;</code> inside the loop gives up after looking at one element.</p>
+</section>
+<section data-id="r09.bin-search">
+<p><b>The idea.</b> The loop keeps a range low..high that must contain the key if it is present, and shrinks it every pass.</p>
+<ol><li><code>while (low &lt;= high)</code> — a one-element range still gets checked.</li><li><code>mid - 1</code> and <code>mid + 1</code> — mid is already ruled out.</li><li>The test also calls it with n = 1 and n = 0: with n = 0, high is −1 and the loop never runs.</li></ol>
+</section>
+<section data-id="r09.selection-sort">
+<p><b>The idea.</b> The outer loop picks the position to fill; the inner loop finds where the minimum of the rest is; one swap fills it.</p>
+<p>Track the <b>index</b> of the minimum (<code>pos</code>), not just its value: the swap needs to know where it was. The test includes a duplicate and a negative.</p>
+</section>
+<section data-id="r09.bubble-sort">
+<p><b>The idea.</b> Neighbour swaps, a shrinking inner bound, and a flag reset at the start of every pass.</p>
+<ol><li><code>j &lt; n - 1 - i</code>: <code>a[j + 1]</code> stays in bounds, and the sorted tail is skipped.</li><li><code>swapped = 0</code> inside the outer loop, before each pass.</li><li><code>if (!swapped) break;</code> after the inner loop.</li></ol>
+<p>The already-sorted test array takes one pass.</p>
+</section>

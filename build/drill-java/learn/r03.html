@@ -1,0 +1,222 @@
+<div class="lesson-map"><b>What you need first:</b> round 2. This round is how a program chooses: true and false, <code>if</code> and its forms, <code>&amp;&amp;</code> and <code>||</code>, <code>switch</code>, and the one-line <code>? :</code>.
+<ol><li>boolean and comparisons</li><li>if</li><li>if-else and multi-way if</li><li>Which if does an else belong to?</li><li>Three if mistakes</li><li>Combining conditions: !, &amp;&amp;, ||, ^</li><li>Random numbers</li><li>switch</li><li>The conditional operator ? :</li><li>Precedence, all together</li><li>Debugging</li></ol></div>
+
+<h3>1. boolean and comparisons</h3>
+<p>A <code>boolean</code> holds one of two values, <code>true</code> or <code>false</code>. Comparisons produce one:</p>
+<table><tr><th>Operator</th><th>Means</th><th>With radius = 5</th></tr>
+<tr><td><code>&lt;</code></td><td>less than</td><td><code>radius &lt; 0</code> is false</td></tr>
+<tr><td><code>&lt;=</code></td><td>less than or equal</td><td><code>radius &lt;= 0</code> is false</td></tr>
+<tr><td><code>&gt;</code></td><td>greater than</td><td><code>radius &gt; 0</code> is true</td></tr>
+<tr><td><code>&gt;=</code></td><td>greater than or equal</td><td><code>radius &gt;= 0</code> is true</td></tr>
+<tr><td><code>==</code></td><td>equal (two signs)</td><td><code>radius == 0</code> is false</td></tr>
+<tr><td><code>!=</code></td><td>not equal</td><td><code>radius != 0</code> is true</td></tr></table>
+<pre class="code"><code>int radius = 5;
+boolean positive = radius > 0;
+System.out.println(positive);
+System.out.println(1 > 2);</code></pre>
+<pre class="out"><code>true
+false</code></pre>
+<p>A boolean is not a number. <code>boolean done = 0;</code> does not compile (<code>int cannot be converted to boolean</code>), and you cannot add one to an int.</p>
+<p class="tip"><b>Coming from C.</b> C has no real boolean: 0 is false and anything else is true (c-drill round 3). Java keeps them apart. <code>if (n)</code> with an int <code>n</code> is a compile error; write <code>if (n != 0)</code>.</p>
+<details class="check"><summary>What is the type and value of <code>7 % 2 == 1</code>?</summary><p>A boolean, true. <code>%</code> binds tighter than <code>==</code>, so it is <code>(7 % 2) == 1</code>, that is <code>1 == 1</code>.</p></details>
+
+<h3>2. if</h3>
+<pre class="code"><code>if (condition) {
+    statements;
+}</code></pre>
+<p>The statements run only when the condition is true. The brackets round the condition are required: <code>if i &gt; 0</code> does not compile. The braces are needed only when there is more than one statement, but writing them always prevents section 5's mistakes.</p>
+<pre class="code"><code>int n = 10;
+if (n % 5 == 0)
+    System.out.println("HiFive");
+if (n % 2 == 0)
+    System.out.println("HiEven");</code></pre>
+<pre class="out"><code>HiFive
+HiEven</code></pre>
+<p>Two separate ifs are two separate questions: both can be true, and both print.</p>
+<details class="check"><summary>With <code>n = 7</code>, what does that program print?</summary><p>Nothing. 7 is neither a multiple of 5 nor even.</p></details>
+
+<h3>3. if-else and multi-way if</h3>
+<p>An <code>else</code> gives the false case its own statements. Exactly one of the two branches runs.</p>
+<pre class="code"><code>double radius = -2;
+if (radius >= 0)
+    System.out.println("Area: " + radius * radius * 3.14159);
+else
+    System.out.println("Negative input");</code></pre>
+<pre class="out"><code>Negative input</code></pre>
+<p>For more than two cases, chain them with <code>else if</code>. Java tests the conditions from the top and runs the <b>first</b> branch whose condition is true; the rest are skipped.</p>
+<pre class="code"><code>double score = 70.0;
+if (score >= 90.0)
+    System.out.println("A");
+else if (score >= 80.0)
+    System.out.println("B");
+else if (score >= 70.0)
+    System.out.println("C");
+else if (score >= 60.0)
+    System.out.println("D");
+else
+    System.out.println("F");</code></pre>
+<pre class="out"><code>C</code></pre>
+<p>Because the first match wins, the <code>else if (score &gt;= 80.0)</code> branch does not need <code>&amp;&amp; score &lt; 90.0</code>: a score of 90 or more never gets that far. Without the <code>else</code>s, every true condition prints:</p>
+<pre class="code"><code>int score = 85;
+if (score >= 90) System.out.print("A");
+if (score >= 80) System.out.print("B");
+if (score >= 70) System.out.print("C");
+System.out.println();</code></pre>
+<pre class="out"><code>BC</code></pre>
+<p>Order matters in a chain. Put <code>score &gt;= 60</code> first and every passing score gets a D.</p>
+<details class="check"><summary>A chain tests <code>&gt;= 60</code>, then <code>&gt;= 70</code>, then <code>&gt;= 80</code>. What does a score of 95 get?</summary><p>The <code>&gt;= 60</code> grade: it is the first true condition, so the later ones are never tested. Test the highest threshold first.</p></details>
+
+<h3>4. Which if does an else belong to?</h3>
+<p><b>An else belongs to the nearest if before it that has no else yet</b>, whatever the indentation says. Here the else is lined up with the outer if, but it belongs to the inner one:</p>
+<pre class="code"><code>int i = 1, j = 2, k = 3;
+if (i > j)
+    if (i > k)
+        System.out.println("A");
+else
+    System.out.println("B");
+System.out.println("end");</code></pre>
+<pre class="out"><code>end</code></pre>
+<p><code>i &gt; j</code> is false, so the whole inner if-else is skipped: neither A nor B prints. To attach the else to the outer if, put braces round the inner if:</p>
+<pre class="code"><code>int i = 1, j = 2, k = 3;
+if (i > j) {
+    if (i > k)
+        System.out.println("A");
+} else
+    System.out.println("B");</code></pre>
+<pre class="out"><code>B</code></pre>
+<details class="check"><summary>Why does indenting the else under the outer if not attach it there?</summary><p>javac ignores indentation completely. Only braces change which if an else belongs to.</p></details>
+
+<h3>5. Three if mistakes</h3>
+<h4>A semicolon after the condition</h4>
+<pre class="code"><code>// warns: [empty]
+int radius = -5;
+if (radius >= 0);
+    System.out.println("area");</code></pre>
+<pre class="out"><code>area</code></pre>
+<p>The <code>;</code> is an empty statement, and it is the whole body of the if. The println after it is not part of the if at all, so it always runs. Plain <code>javac</code> says nothing. With every warning on (<code>-Xlint:all</code>), it warns <code>[empty] empty statement after if</code>: one reason this drill compiles with every warning on.</p>
+<h4>= instead of ==</h4>
+<pre class="code"><code>public class Assign {
+    public static void main(String[] args) {
+        int x = 3;
+        if (x = 5)
+            System.out.println("five");
+    }
+}</code></pre>
+<pre class="out"><code>Assign.java:4: error: incompatible types: int cannot be converted to boolean</code></pre>
+<p class="tip"><b>Coming from C.</b> In C, <code>if (x = 5)</code> compiles, assigns, and is always true: a classic bug (c-drill round 4). In Java it cannot happen with ints, because <code>x = 5</code> is an int and an if needs a boolean. It still can with booleans: <code>if (done = true)</code> compiles and is always true.</p>
+<h4>Comparing a boolean with true</h4>
+<p><code>if (even == true)</code> works, but <code>if (even)</code> says the same thing more directly. Likewise, an if-else that only sets a boolean collapses to one line:</p>
+<pre class="code"><code>int number = 14;
+boolean even = number % 2 == 0;
+if (even)
+    System.out.println("It is even.");</code></pre>
+<pre class="out"><code>It is even.</code></pre>
+<details class="check"><summary>A teammate writes <code>if (score &gt; 90); grade = 'A';</code> on one line. Every student gets an A. Why?</summary><p>The <code>;</code> ends the if with an empty body, so <code>grade = 'A';</code> is an ordinary statement after it and always runs.</p></details>
+
+<h3>6. Combining conditions: !, &amp;&amp;, ||, ^</h3>
+<table><tr><th>Operator</th><th>Name</th><th>True when</th></tr>
+<tr><td><code>!p</code></td><td>not</td><td>p is false</td></tr>
+<tr><td><code>p &amp;&amp; q</code></td><td>and</td><td>both are true</td></tr>
+<tr><td><code>p || q</code></td><td>or</td><td>at least one is true</td></tr>
+<tr><td><code>p ^ q</code></td><td>exclusive or</td><td>exactly one is true</td></tr></table>
+<pre class="code"><code>int number = 18;
+System.out.println((number % 2 == 0) && (number % 3 == 0));
+System.out.println((number % 2 == 0) || (number % 3 == 0));
+System.out.println((number % 2 == 0) ^ (number % 3 == 0));</code></pre>
+<pre class="out"><code>true
+true
+false</code></pre>
+<p>18 is divisible by both, so "by 2 or by 3, but not both" is false.</p>
+<p><b>Short-circuit.</b> <code>&amp;&amp;</code> stops as soon as the left side is false, and <code>||</code> as soon as the left side is true: the answer is already known, so the right side is never evaluated. That makes guards like <code>x != 0 &amp;&amp; 10 / x &gt; 1</code> safe, and it means a side effect on the right may never happen:</p>
+<pre class="code"><code>int n = 0;
+boolean b = (n > 0) && (n++ > 0);
+System.out.println(b + " " + n);</code></pre>
+<pre class="out"><code>false 0</code></pre>
+<p>The <code>n++</code> never ran. (Java also has <code>&amp;</code> and <code>|</code> on booleans, which always evaluate both sides. Use <code>&amp;&amp;</code> and <code>||</code> unless you need both sides to run.)</p>
+<h4>Example: leap years</h4>
+<p>A year is a leap year if it is divisible by 4 but not by 100, or if it is divisible by 400:</p>
+<pre class="code"><code>int year = 1900;
+boolean leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+System.out.println(year + " " + leap);</code></pre>
+<pre class="out"><code>1900 false</code></pre>
+<p>1900 is divisible by 4 and by 100 but not by 400, so it is not a leap year. 2000 is (divisible by 400), and 2024 is (by 4, not by 100).</p>
+<details class="check"><summary>Write the condition "age is from 13 to 19, inclusive". Why not <code>13 &lt;= age &lt;= 19</code>?</summary><p><code>age &gt;= 13 &amp;&amp; age &lt;= 19</code>. <code>13 &lt;= age</code> is a boolean, and Java cannot compare a boolean with 19, so the chained form does not compile.</p></details>
+
+<h3>7. Random numbers</h3>
+<p><code>Math.random()</code> returns a random double from 0.0 up to, but never reaching, 1.0. Scale it and cast it to get whole numbers in a range:</p>
+<table><tr><th>Expression</th><th>Gives</th></tr>
+<tr><td><code>Math.random()</code></td><td>0.0 ≤ x &lt; 1.0</td></tr>
+<tr><td><code>(int) (Math.random() * 10)</code></td><td>0 to 9</td></tr>
+<tr><td><code>(int) (Math.random() * 6) + 1</code></td><td>1 to 6, a die</td></tr>
+<tr><td><code>a + (int) (Math.random() * (b - a + 1))</code></td><td>a to b, inclusive</td></tr></table>
+<p>Mind the brackets: <code>(int) Math.random() * 10</code> casts first, and <code>(int)</code> of any value below 1.0 is 0, so it is always 0.</p>
+<p>A random program prints something different each run, so no cell here prints a random value. The drill's checker draws 100,000 dice and confirms the lowest is 1 and the highest is 6.</p>
+<details class="check"><summary>Write an expression for a random two-digit number, 10 to 99.</summary><p><code>10 + (int) (Math.random() * 90)</code>. There are 99 − 10 + 1 = 90 values.</p></details>
+
+<h3>8. switch</h3>
+<p>A <code>switch</code> picks a branch by matching one value against constant <b>case labels</b>:</p>
+<pre class="code"><code>String size = "M";
+switch (size) {
+    case "S": System.out.println(150); break;
+    case "M": System.out.println(200); break;
+    case "L": System.out.println(250); break;
+    default: System.out.println(0);
+}</code></pre>
+<pre class="out"><code>200</code></pre>
+<ul><li>The value can be a <code>char</code>, <code>byte</code>, <code>short</code>, <code>int</code> or (since Java 7) a <code>String</code>. javac refuses a switch on a <code>long</code>, <code>double</code> or <code>boolean</code>.</li><li>Each label must be a constant: <code>case y:</code> with a variable <code>y</code> stops with <code>constant expression required</code>. Two equal labels stop with <code>duplicate case label</code>.</li><li><code>default</code> runs when no label matches. It is optional.</li></ul>
+<p><b>Fall-through.</b> A matching case starts running at its label and keeps going, through every label below it, until a <code>break</code> or the end of the switch:</p>
+<pre class="code"><code>// warns: [fallthrough]
+int day = 2;
+switch (day) {
+    case 1:
+    case 2: System.out.print("two ");
+    case 3: System.out.print("three ");
+        break;
+    case 4: System.out.print("four ");
+    default: System.out.print("other ");
+}
+System.out.println();</code></pre>
+<pre class="out"><code>two three</code></pre>
+<p>Case 2 has no break, so it runs on into case 3, whose break stops it. The <code>// warns:</code> line on the cell means javac warned, and the warning is the point: with every warning on, javac says <code>[fallthrough] possible fall-through into case</code>. Two labels stacked with nothing between them (<code>case 1: case 2:</code>) are not warned about: that is how you give two values one branch.</p>
+<p>The default does not have to be last. Wherever it is, it runs only when nothing matches, and then falls through like any case:</p>
+<pre class="code"><code>// warns: [fallthrough]
+int day = 9;
+switch (day) {
+    case 1: System.out.print("one ");
+        break;
+    default: System.out.print("other ");
+    case 2: System.out.print("two ");
+}
+System.out.println();</code></pre>
+<pre class="out"><code>other two</code></pre>
+<p class="tip"><b>Coming from C.</b> Everything here is C's switch (c-drill round 4), plus String labels. Java 8 has no <code>case 1 -&gt;</code> arrows; those arrived in Java 14.</p>
+<details class="check"><summary>When is a switch better than a multi-way if, and when can it not be used?</summary><p>When one value is compared against several fixed constants: the cases read as a table. It cannot test ranges such as <code>score &gt;= 90</code>, or compare against variables; those need if.</p></details>
+
+<h3>9. The conditional operator ? :</h3>
+<p><code>condition ? a : b</code> is an expression: it gives <code>a</code> if the condition is true and <code>b</code> if it is false. It replaces an if-else whose only job is to choose a value:</p>
+<pre class="code"><code>int x = -3;
+int y = (x > 0) ? 1 : -1;
+System.out.println(y + " " + (x % 2 == 0 ? "even" : "odd"));</code></pre>
+<pre class="out"><code>-1 odd</code></pre>
+<p>(<code>-3 % 2</code> is −1, not 1, but it is not 0, so the test still works.) The two choices are converted to one type, as for an arithmetic operator, even the one not chosen:</p>
+<pre class="code"><code>System.out.println(true ? 1 : 2.0);</code></pre>
+<pre class="out"><code>1.0</code></pre>
+<details class="check"><summary>Rewrite <code>if (a &gt; b) max = a; else max = b;</code> as one line.</summary><p><code>max = (a &gt; b) ? a : b;</code></p></details>
+
+<h3>10. Precedence, all together</h3>
+<p>From the highest (done first) to the lowest:</p>
+<ol><li><code>x++</code>, <code>x--</code></li><li>unary <code>+</code> and <code>-</code>, <code>++x</code>, <code>--x</code>, a cast, <code>!</code></li><li><code>*</code>, <code>/</code>, <code>%</code></li><li><code>+</code>, <code>-</code></li><li><code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code></li><li><code>==</code>, <code>!=</code></li><li><code>^</code></li><li><code>&amp;&amp;</code></li><li><code>||</code></li><li><code>? :</code></li><li><code>=</code>, <code>+=</code> and the other assignments</li></ol>
+<pre class="code"><code>System.out.println(3 + 4 * 4 > 5 * (4 + 3) - 1);</code></pre>
+<pre class="out"><code>false</code></pre>
+<p>Arithmetic before comparison: 3 + 16 = 19 on the left, 35 − 1 = 34 on the right, and 19 &gt; 34 is false.</p>
+<p>Operators on the same level run left to right, <code>a - b + c</code> being <code>(a - b) + c</code>, except the assignments, which run right to left:</p>
+<pre class="code"><code>int a, b = 1, c;
+a = b += c = 5;
+System.out.println(a + " " + b + " " + c);</code></pre>
+<pre class="out"><code>6 6 5</code></pre>
+<p><code>c = 5</code> first; then <code>b += 5</code> makes b 6; then <code>a = 6</code>. Legal, and best left out of real code.</p>
+<details class="check"><summary>Is <code>!a &amp;&amp; b</code> the same as <code>!(a &amp;&amp; b)</code>?</summary><p>No. <code>!</code> binds tighter, so <code>!a &amp;&amp; b</code> is <code>(!a) &amp;&amp; b</code>. With a and b both false, the first is false and the second is true.</p></details>
+
+<h3>11. Debugging</h3>
+<p>A logic error is a <b>bug</b>, and finding it is <b>debugging</b>. For a short program: trace it by hand with a small input, writing each variable's value after each line, or add <code>System.out.println</code> lines that show the values and which branch ran. For a large one, an IDE's <b>debugger</b> runs one statement at a time, stops at <b>breakpoints</b> you set, and shows every variable as it goes.</p>
+<details class="check"><summary>A multi-way if gives the wrong grade for 80. What two scores would you test next, and why?</summary><p>79 and 80 (or 80 and 81): bugs in thresholds sit at the boundary, usually a <code>&gt;</code> that should be <code>&gt;=</code>.</p></details>

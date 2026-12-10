@@ -1,0 +1,57 @@
+<section data-id="r14.getc-int">
+<p><b>The idea.</b> A byte can be any of 256 values, and fgetc must be able to return all of them <i>and</i> one more meaning "no more input". 257 values do not fit in a char.</p>
+<p>Stored in a char, EOF (−1) and the byte 255 become the same value: the loop either stops early at a 255 byte or, where char is unsigned, never sees EOF and runs forever.</p>
+</section>
+<section data-id="r14.mode-w">
+<p><b>The idea.</b> <code>"w"</code> truncates: the file is emptied the moment fopen succeeds, before anything is written.</p>
+<p>The proof writes 10 lines, reopens with "w", writes one, and counts: <b>1</b>. To add to the end, open with <code>"a"</code>.</p>
+</section>
+<section data-id="r14.argc">
+<p><b>The idea.</b> argc counts every word on the command line, including the program's name, which is <code>argv[0]</code>.</p>
+<p><code>./prog in.txt 5</code>: argv[0] = "./prog", argv[1] = "in.txt", argv[2] = "5", so argc = <b>3</b>. Note "5" is a string; <code>atoi(argv[2])</code> makes it the number 5.</p>
+</section>
+<section data-id="r14.feof-trap">
+<p><b>The idea.</b> feof only reports the end after a read has already failed. The loop checks first and reads second, so it does one read too many.</p>
+<ol><li>Read "a", print it. feof is false.</li><li>Read "b", print it. feof is <b>still</b> false: nothing has failed yet.</li><li>fgets fails and leaves buf holding "b". The loop prints it again.</li><li>Now feof is true.</li></ol>
+<p>Loop on the read itself: <code>while (fgets(buf, sizeof buf, f) != NULL)</code>.</p>
+</section>
+<section data-id="r14.write-read">
+<p><b>The idea.</b> Write with fprintf, close, reopen for reading, read with fscanf until it stops returning 1.</p>
+<p>1 + 4 + 9 + 16 = <b>30</b>. Closing before reopening matters: it flushes what was written.</p>
+</section>
+<section data-id="r14.append">
+<p><b>The idea.</b> "a" keeps the existing contents and writes after them.</p>
+<p>The file is "one\ntwo\n": 2 lines. After the loop, <code>line</code> still holds the last line read, "two\n", new line included. Output: <code>2 two</code>.</p>
+</section>
+<section data-id="r14.count-chars">
+<p><b>The idea.</b> Every character counts, new lines included.</p>
+<p>"hi\nyou\n" is h, i, \n, y, o, u, \n: <b>7</b> characters, <b>2</b> of them new lines.</p>
+</section>
+<section data-id="r14.fscanf-stop">
+<p><b>The idea.</b> fscanf with %d stops at the first thing that is not a number and returns 0, which ends the loop. It does not skip past it.</p>
+<p>4, 8, 15, 16 are read; "?" stops it. 23 and 42 are never reached. Output: <code>4 16</code>.</p>
+</section>
+<section data-id="r14.argv-sum">
+<p><b>The idea.</b> Arguments arrive as strings in argv[1] to argv[argc − 1]; atoi converts each.</p>
+<p>argc is 4 (the name plus three). 3 + 4 + 5 = 12. Output: <code>4 12</code>.</p>
+</section>
+<section data-id="r14.missing-file">
+<p><b>The idea.</b> fopen returns NULL when it fails, and sets <code>errno</code> to say why. <code>strerror(errno)</code> turns that into a message.</p>
+<p>For a missing file the reason is <i>No such file or directory</i>. The program then returns 1, a failure exit status.</p>
+</section>
+<section data-id="r14.stdin-words">
+<p><b>The idea.</b> scanf with %s reads one word per call, across new lines, and returns 1 until the input ends.</p>
+<p>"to be or not to be": 6 words; the longest, "not", has 3 letters. Output: <code>6 3</code>.</p>
+</section>
+<section data-id="r14.count-lines">
+<p><b>The idea.</b> Open, check for NULL, count with fgetc, close, return.</p>
+<p>The file "a\nbb\n\nccc\n" has 4 new lines; the empty line counts. The missing file gives −1 — and returning there, before the loop, means fclose is never called on NULL.</p>
+</section>
+<section data-id="r14.copy-upper">
+<p><b>The idea.</b> Read a character, write it converted, until EOF. Two files, two NULL checks.</p>
+<p>If the second fopen fails, the first file is already open: close it before returning. toupper leaves anything that is not a lowercase letter unchanged, so digits and punctuation pass straight through.</p>
+</section>
+<section data-id="r14.args-max">
+<p><b>The idea.</b> Check argc before touching argv[1]; then round 6's maximum loop over argv[1..argc − 1].</p>
+<p>Start max from the first argument, not 0: all the arguments could be negative. Run as <code>./prog 7 -3 12 5</code>, it prints 12.</p>
+</section>
