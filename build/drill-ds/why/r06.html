@@ -1,0 +1,76 @@
+<section data-id="r06.parent-height">
+<p><b>The idea.</b> Height is the longest climb to the root. A leaf is a node that no entry of <code>par</code> names as a parent.</p>
+<p>The root is node 2, the one with <code>-1</code>. Node 6 climbs 6, 4, 0, 2: three steps, so the height is 3. The values 0, 1, 2 and 4 appear in <code>par</code>, so nodes 3, 5 and 6 are the leaves: 3 of them.</p>
+</section>
+<section data-id="r06.rebuild-post">
+<p><b>The idea.</b> The first key of the pre-order is the root, and the in-order splits at it.</p>
+<p>J is the root. In the in-order, <code>C E G</code> lies left of J and <code>L N</code> right of it, so the next three pre-order keys, <code>E C G</code>, are the left subtree: E is its root, C its left child and G its right. <code>L N</code> is the right subtree: L is the root with N on its right. Post-order is left, right, node: <code>C G E</code>, then <code>N L</code>, then J.</p>
+</section>
+<section data-id="r06.perfect-leaves">
+<p><b>The idea.</b> A perfect tree of height h has 2<sup>h</sup> leaves and 2<sup>h+1</sup> − 1 nodes.</p>
+<p>16 leaves means h = 4. The levels hold 1, 2, 4, 8 and 16 nodes, which add to 31 = 2<sup>5</sup> − 1. 32 is the node count plus one, and 15 is the count for 8 leaves.</p>
+</section>
+<section data-id="r06.chain-height">
+<p><b>The idea.</b> Height counts edges, and a chain of n nodes has n − 1 of them.</p>
+<p>Seven nodes in a row have 6 edges, so the height is 6. 7 is the number of nodes, which is the count of levels, not the height.</p>
+</section>
+<section data-id="r06.vocab">
+<p><b>The idea.</b> Degree counts children, a leaf has degree 0, and depth counts edges from the root.</p>
+<p>R has three children, so degree 3. T and U are both children of P: siblings. S has a child, V, so it is not a leaf. 8 nodes have 7 edges, not 8. W is reached by R, S, V, W: three edges, depth 3.</p>
+</section>
+<section data-id="r06.shape">
+<p><b>The idea.</b> A full node has two children; a full binary tree has none with exactly one.</p>
+<p>R has only a right child, D, so R is not full, and D has only a left child, N: the tree is not full. Leaves are P, S, G and N: 4. Internal nodes are K, F, R, B and D: 5. The longest path is K, F, B, S, with 3 edges.</p>
+</section>
+<section data-id="r06.orders-true">
+<p><b>The idea.</b> The orders differ only in where the node sits among its two subtrees; the leaves keep their left-to-right order in all three.</p>
+<p>Pre-order <code>K F P B S G R D N</code>: B comes before R. Post-order <code>P S G B F N D R K</code>: P comes before F, so "F before P" is false. In-order <code>P F S B G K R N D</code>: K comes before R, so "R before K" is false. The leaves are P S G N in each. Level order is K, then F R, then P B D, then S G N.</p>
+</section>
+<section data-id="r06.depth-print">
+<p><b>The idea.</b> This is an in-order walk that prints only at depths 0 and 2.</p>
+<p>In-order is <code>P F S B G K R N D</code>. Depths: P 2, F 1, S 3, B 2, G 3, K 0, R 1, N 3, D 2. The printed ones, in walk order: P, B, K, D.</p>
+</section>
+<section data-id="r06.count-three">
+<p><b>The idea.</b> Nodes, leaves and height are three recursions with the same shape; the empty tree is 0, 0 and −1.</p>
+<p>The tree has the 6 nodes 57, 23, 46, 98, 74 and 65. Its leaves are 46 and 65. The longest path is 57, 98, 74, 65: 3 edges. The second line is <code>ends_in(NULL)</code>, 0, and the height of the lone node 65, 0.</p>
+</section>
+<section data-id="r06.dot-or-arrow">
+<p><b>The idea.</b> <code>t</code> is a pointer, so its members are reached with <code>-&gt;</code>. The dot is for a struct itself.</p>
+<p>Both compilers stop at the first <code>t.lc</code>: gcc says the member is requested in something that is not a structure, clang suggests <code>-&gt;</code>. The later lines are fine, so the first error is the one on the answer line.</p>
+</section>
+<section data-id="r06.size-no-base">
+<p><b>The idea.</b> Without a case for the empty tree, the recursion reaches a leaf's empty slot and reads through NULL.</p>
+<p><code>counting</code> prints. Then <code>total</code> goes down to the leaf 34 and calls itself on its left slot, NULL, which reads <code>t-&gt;lc</code> from address 0. The second <code>printf</code> never runs. The fix is <code>if (t == NULL) return 0;</code> first.</p>
+</section>
+<section data-id="r06.pre-guard">
+<p><b>The idea.</b> A guard on one subtree and none on the other leaves the second call unprotected.</p>
+<p>T prints, then E prints. E has no left child, so the guarded call is skipped, but <code>first_walk(t-&gt;rc)</code> runs with NULL and reads <code>t-&gt;key</code> from address 0. X is never printed. Output before the crash: <code>T</code> and <code>E</code>, one per line.</p>
+</section>
+<section data-id="r06.fix-leaf-test">
+<p><b>The idea.</b> A leaf has no child at all: both slots empty.</p>
+<p>With <code>||</code> a node with one empty slot counts as a leaf and its subtree is skipped. Here node 24 has an empty left slot, so it counts 1 instead of its 2 leaves, and the total is 3. With <code>&amp;&amp;</code> the answer is 4: 71, 84, 55, 66.</p>
+</section>
+<section data-id="r06.fix-empty-height">
+<p><b>The idea.</b> A lone node has height 0, so the empty tree must be −1 for <code>1 + max(...)</code> to give 0 at a leaf.</p>
+<p>With <code>return 0</code> every leaf reports 1 and every height is one too large: the tree prints 3 and the leaf 1. With <code>return -1</code> they are 2 and 0.</p>
+</section>
+<section data-id="r06.fix-post-twice">
+<p><b>The idea.</b> Post-order visits the left subtree, the right subtree, then the node. A second call on <code>lc</code> means the right subtree is never visited.</p>
+<p>The program prints <code>B B A B B A R</code>: the left subtree twice. Changing the second call to <code>t-&gt;rc</code> gives <code>B A C R</code>.</p>
+</section>
+<section data-id="r06.code-height">
+<p><b>The idea.</b> Empty is −1; a node is 1 plus the larger of its two subtrees' heights.</p>
+<p>A leaf: 1 + max(−1, −1) = 0. Z above K adds one more to K's 3, so 4. Storing both subtree heights first avoids calling the function twice on each side.</p>
+</section>
+<section data-id="r06.code-drop">
+<p><b>The idea.</b> Free the children first: post-order. Freeing the node first leaves its pointers dangling.</p>
+<p>The test builds the tree on the heap and runs under AddressSanitizer with leak checking. A <code>free(t)</code> placed before the recursive calls reads freed memory and is reported; a missing call leaves nodes allocated and is reported as a leak.</p>
+</section>
+<section data-id="r06.code-level">
+<p><b>The idea.</b> A queue holds the nodes waiting to be visited: take the front, add its children at the back, left first.</p>
+<p>The queue holds at most one level plus part of the next, and 16 slots are enough for this tree. The empty tree must return before the first enqueue, or the loop would read <code>root-&gt;key</code> through NULL.</p>
+</section>
+<section data-id="r06.code-at-depth">
+<p><b>The idea.</b> The nodes <code>d</code> edges below <code>t</code> are the nodes <code>d - 1</code> edges below its children.</p>
+<p>At <code>d == 0</code> the node itself is the answer, 1. The empty tree gives 0 at any depth. TL has 1, 2, 3, 3 and 0 nodes at depths 0 to 4.</p>
+</section>

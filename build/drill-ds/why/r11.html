@@ -1,0 +1,80 @@
+<section data-id="r11.pivot-median">
+<p><b>The idea.</b> The pivot is the median of the first, the middle and the last value, and the middle of <code>[0, 9)</code> is index 4.</p>
+<p>The three candidates are 40 (index 0), 57 (index 4) and 63 (index 8). Ordered they are 40, 57, 63, so the median is 57. 83 is not a candidate: it sits at index 1. 40 and 63 are the smallest and the largest candidate.</p>
+</section>
+<section data-id="r11.merge-trace">
+<p><b>The idea.</b> Merge compares the two fronts and never checks that a range is sorted.</p>
+<p>The left front is 19 and the right front is 9: 9 goes out. 19 against 17: 17 goes out. 19 against 3: 3 goes out. The right range is empty, so the rest of the left range, 19 5 13, is copied as it stands. The result is <code>9 17 3 19 5 13</code>. A sorted result would need sorted halves; here both are out of order, so the output is too.</p>
+</section>
+<section data-id="r11.merge-calls">
+<p><b>The idea.</b> Every merge joins two pieces into one, so n values need n − 1 merges.</p>
+<p>16 values start as 16 pieces of length 1 and end as 1 piece. Each merge reduces the number of pieces by 1, so there are 15. 31 is the number of calls to <code>merge_sort</code> (2n − 1), merges and base cases together. 16 is n, and 4 is the number of levels.</p>
+</section>
+<section data-id="r11.merge-claims">
+<p><b>The idea.</b> Merge is correct on sorted halves, cheap, and stable only if a tie takes the left value.</p>
+<p>Halves <code>12 35 51 70</code> and <code>20 33 64 90</code> merge to <code>12 20 33 35 51 64 70 90</code> with 7 comparisons, one fewer than the 8 values, because the last value is copied from a drained range. When every left value is smaller, the left range empties first, after exactly 4 comparisons. An unsorted left half <code>34 12 26</code> against <code>18 29 41</code> gives <code>18 29 34 12 26 41</code>: not sorted. With the right value first on a tie, the records 3a 8b | 3c 8d 9e come out as <code>cadbe</code>: c before a, d before b, so the order of equal keys is reversed.</p>
+</section>
+<section data-id="r11.partition-trace">
+<p><b>The idea.</b> Move the median to the front, run the two pointers, and swap the pivot into <code>rgt</code>.</p>
+<p>The candidates are 30, 62 and 55, so the median is 55, the last value. It swaps with 30: <code>55 12 85 47 62 18 71 30</code>. <code>lft</code> stops at 85 and <code>rgt</code> at 30: swap. They then stop at 62 and 18: swap. Two swaps. When the loops end, <code>lft</code> is 5 and <code>rgt</code> is 4: the pointers have crossed, and <code>lft</code> is one past <code>rgt</code>. The pivot swaps with index 4, which gives <code>18 12 30 47 55 62 71 85</code>, and <code>split</code> returns 4. The values left of the pivot, <code>18 12 30 47</code>, are smaller but not in order.</p>
+</section>
+<section data-id="r11.worst-inputs">
+<p><b>The idea.</b> The first value is a bad pivot exactly when it is the smallest or the largest of its range, again and again.</p>
+<p>Counted by running it on 64 values: ascending 2,079 comparisons and descending 2,047, both close to n²/2 = 2,048. All values equal needed 270: equal values stop both pointers and swap, so the split is balanced. A shuffled order needed 416, close to n log₂ n = 384.</p>
+</section>
+<section data-id="r11.merge-rows">
+<p><b>The idea.</b> The left half is sorted all the way down before the right half starts, and each row is one finished merge.</p>
+<p>The range <code>[0, 6)</code> cuts at 3. The left half <code>[0, 3)</code> cuts at 1, so the first merge is <code>[1, 3)</code>, joining 15 and 72: they are already in order, so the row is unchanged. Then <code>[0, 3)</code> joins 48 with 15 72 and gives <code>15 48 72</code>. The right half does the same: <code>[4, 6)</code> joins 9 and 56 (unchanged), then <code>[3, 6)</code> joins 31 with 9 56 and gives <code>9 31 56</code>. The last merge joins the two halves. That is 5 rows, n − 1.</p>
+</section>
+<section data-id="r11.partition-rows">
+<p><b>The idea.</b> Each pair of pointers that stops on the wrong sides swaps, and then the pivot goes to <code>rgt</code>.</p>
+<p>The pivot is 36. <code>lft</code> stops at 71 (index 1), <code>rgt</code> at 29 (index 7): swap 1 and 7. Then <code>lft</code> passes 14 and stops at 58 (index 3); <code>rgt</code> passes 45 and 90 and stops at 22 (index 4): swap 3 and 4. The pointers cross with <code>rgt</code> at 3. The pivot swaps with index 3, giving <code>22 29 14 36 58 90 45 71 63</code>.</p>
+</section>
+<section data-id="r11.quick-rows">
+<p><b>The idea.</b> Each printed line is a pivot that has found its final place; the pivot, then the whole left side, then the right.</p>
+<p>The first pivot is 44: <code>9 18 35 27 44 51 63</code>, with 44 at index 4. The left side <code>[0, 4)</code> has the pivot 9, which stays at index 0. Its right side <code>[1, 4)</code> has the pivot 18 at index 1, and then <code>[2, 4)</code> has the pivot 35 at index 3. The right side of 44 is <code>[5, 7)</code>, with the pivot 51 at index 5. Ranges of a single value, 27 and 63, never print.</p>
+</section>
+<section data-id="r11.few-args">
+<p><b>The idea.</b> A call must give as many arguments as the function has parameters.</p>
+<p><code>split</code> takes the data, a start and a stop. <code>split(run, 5)</code> gives two arguments, so both compilers stop at the call: too few arguments. The function itself is fine. The call must give both ends of the half-open range: <code>split(run, 0, 5)</code>.</p>
+</section>
+<section data-id="r11.null-spare">
+<p><b>The idea.</b> The merge writes every value to <code>spare</code> first, so a spare that points nowhere is a crash on the first write.</p>
+<p>The first call has a real <code>spare</code> and merges <code>[0, 2)</code> with <code>[2, 4)</code>: <code>9 17 38 52</code>, so it prints <code>9 17</code>. The second call passes <code>scratch</code>, which is NULL. Its first comparison takes 17, and writing it to <code>spare[put]</code> writes through NULL, so the program stops on that line before it prints again.</p>
+</section>
+<section data-id="r11.empty-list">
+<p><b>The idea.</b> Choosing the head of a merged list reads both first nodes, so it needs both lists to be non-empty.</p>
+<p>The first call merges 5 12 with 8 20 and prints <code>5 8 12 20</code>. The second call has an empty second list. The line that picks the head compares <code>xs-&gt;data</code> with <code>ys-&gt;data</code>, and <code>ys</code> is NULL, so the program stops there, and <code>done</code> never prints. Check for an empty list first, or build the merge on a dummy head so that no node is read before the loop test.</p>
+</section>
+<section data-id="r11.fix-copy-back">
+<p><b>The idea.</b> After the merge, the whole range <code>[start, stop)</code> is copied from <code>spare</code> back.</p>
+<p>The loop <code>put &lt; stop - 1</code> stops one short, so the last index keeps its old value. The merge puts 64 last, but index 6 still holds 58, so the program prints <code>13 17 22 29 41 58 58</code>: 58 twice, 64 gone. The loop bound is <code>put &lt; stop</code>, the same as the half-open range.</p>
+</section>
+<section data-id="r11.fix-half">
+<p><b>The idea.</b> The right half of a half-open range starts at <code>cut</code>.</p>
+<p><code>cut</code> is the first value of the right half. Starting the second call at <code>cut + 1</code> leaves the value at <code>cut</code> out of both halves. For <code>[0, 7)</code> the cut is 3, so index 3 is never sorted, and the merge receives a right range that is not in order. The program prints <code>42 55 77 13 69 41 89</code>. The fix is <code>merge_sort(vals, cut, stop, spare)</code>.</p>
+</section>
+<section data-id="r11.fix-cutoff">
+<p><b>The idea.</b> The range passed to <code>insertion_sort</code> is the half-open range as it stands, with the same <code>stop</code>.</p>
+<p><code>insertion_sort(vals, start, stop - 1)</code> sorts all but the last value of each small range. The last value stays where the partition left it. The program prints <code>6 18 32 28 36 54 40 57 78</code>: 28 and 32 are swapped, and 40 and 54 as well, because those were the last values of ranges of 2 or 3.</p>
+</section>
+<section data-id="r11.fix-pivot-home">
+<p><b>The idea.</b> The pivot is swapped with the last index of the small side, <code>rgt</code>.</p>
+<p>When the loops end, <code>lft</code> is one past <code>rgt</code> and points at 91, a large value. Swapping the pivot with <code>vals[lft]</code> sends 91 to the front and puts the pivot at index 4, while the function returns 3. The program prints <code>3: 91 27 18 33 45 60 72 54 80</code>. With <code>rgt</code>, the pivot 45 lands at index 3, as the return value says.</p>
+</section>
+<section data-id="r11.code-merge-two">
+<p><b>The idea.</b> Two fronts, one comparison per output value, then drain.</p>
+<p>The strict test <code>rhs[ib] &lt; lhs[ia]</code> takes the right value only when it is smaller, so a tie keeps the left one first. The loop ends when either side runs out; the two drain loops copy what is left of the other side, and an empty side makes one of them a no-op.</p>
+</section>
+<section data-id="r11.code-merge-sort">
+<p><b>The idea.</b> Base case, cut, sort both halves, merge.</p>
+<p>A range of fewer than two values returns first. The cut is <code>(start + stop) / 2</code>. The two recursive calls take <code>[start, cut)</code> and <code>[cut, stop)</code>, then <code>merge_runs</code> joins them. The test also sorts the sub-range <code>[1, 5)</code> of a 6-value array and leaves the ends alone.</p>
+</section>
+<section data-id="r11.code-three-way">
+<p><b>The idea.</b> Three regions and a scan: smaller values go to the front, larger values to the back, equal values stay.</p>
+<p>A smaller value swaps with the first equal value and both <code>small_end</code> and <code>at</code> advance. A larger value swaps with the value at <code>large_end</code> and only <code>large_end</code> moves, because the swapped-in value is still unexamined. An equal value advances <code>at</code>. With no value equal to the pivot, the equal region is empty and <code>large_end</code> is <code>small_end - 1</code>. With every value equal, <code>small_end</code> stays 0 and <code>large_end</code> stays <code>n - 1</code>.</p>
+</section>
+<section data-id="r11.code-median">
+<p><b>The idea.</b> Compare the three values and return the index of the one in the middle.</p>
+<p>The candidates are at <code>start</code>, at <code>(start + stop) / 2</code> and at <code>stop - 1</code>. The middle value is the one with one candidate smaller and one larger; the tests check both orders, ascending and descending, for the middle and for the first, and the last is what remains.</p>
+</section>

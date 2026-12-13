@@ -1,0 +1,498 @@
+<div class="lesson-map"><b>What you need first:</b> recursion (the <a href="c-drill.html">C drill</a>, round 11), arrays (round 6), and the slow sorts of round 10, above all insertion sort, which the hybrid versions below borrow. Round 10 grew a sorted part one value at a time and paid O(n²). This round gets O(n log n) by <b>divide and conquer</b>: split the work in two, solve each half by the same method, and put the answers together. Merge sort and quick sort do the same thing from opposite ends, and the exam asks the same questions of both: trace one step, count its work, find the wrong line, write a helper.
+<ol><li>Divide and conquer: two ways to split</li><li>Merging two sorted ranges</li><li>Merge sort on half-open ranges</li><li>Merge sort: cost, memory and the cutoff</li><li>The pivot and the median of three</li><li>Partition in place: two pointers</li><li>Quick sort: recurse on both sides</li><li>Quick sort: the worst case and the median of three</li><li>Equal keys: the three-way partition</li><li>Merge or quick: which to use</li></ol></div>
+
+<h3 data-id="r11.dc">1. Divide and conquer: two ways to split</h3>
+<p>A <b>divide-and-conquer</b> sort has three steps: <b>divide</b> the array into smaller parts, <b>conquer</b> each part by calling itself, and <b>combine</b> the answers. A range of 0 or 1 values is already sorted, which stops the recursion. The two sorts of this round put the hard work in opposite steps.</p>
+<table><tr><th></th><th>Merge sort</th><th>Quick sort</th></tr>
+<tr><td>Divide</td><td><b>by position</b>: cut the range in the middle. Easy, and costs nothing</td><td><b>by value</b>: partition around a pivot so everything small is left and everything large is right. This is the hard step</td></tr>
+<tr><td>Conquer</td><td>sort both halves</td><td>sort both sides</td></tr>
+<tr><td>Combine</td><td><b>merge</b> the two sorted halves. This is the hard step</td><td>nothing: the sides are already in place</td></tr>
+<tr><td>Extra array</td><td>yes, O(n)</td><td>no, only the stack</td></tr></table>
+<p>Every range in this round is <b>half-open</b>: <code>[start, stop)</code> includes <code>start</code> and excludes <code>stop</code>, so it holds <code>stop - start</code> values. The middle is <code>(start + stop) / 2</code>. Splitting at the middle gives <code>[start, cut)</code> and <code>[cut, stop)</code>, which together cover the range exactly, with no value counted twice and none left out.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int main(void) {
+    int starts[3] = {0, 0, 4};
+    int stops[3] = {7, 8, 9};
+    for (int at = 0; at &lt; 3; at++) {
+        int cut = (starts[at] + stops[at]) / 2;
+        printf("[%d, %d) splits at %d: %d values and %d values\n", starts[at], stops[at], cut, cut - starts[at], stops[at] - cut);
+    }
+    return 0;
+}</code></pre><pre class="out"><code>[0, 7) splits at 3: 3 values and 4 values
+[0, 8) splits at 4: 4 values and 4 values
+[4, 9) splits at 6: 2 values and 3 values</code></pre>
+<div class="warn"><b>On an odd range the left half is the shorter one.</b> An odd-length range has no exact middle: <code>(0 + 7) / 2</code> is 3, so the left half holds 3 values and the right half 4. The slides' median-of-three takes the middle of ten values at index 5 on one page and index 4 on another; this drill uses <code>(start + stop) / 2</code>, which is index 5.</div>
+<details class="check"><summary>A range <code>[2, 10)</code> is split at its middle. Where does it cut, and how long is each half?</summary><p><code>(2 + 10) / 2 = 6</code>. The halves are <code>[2, 6)</code> and <code>[6, 10)</code>, 4 values each.</p></details>
+<h3 data-id="r11.merge">2. Merging two sorted ranges</h3>
+<p><b>Merge</b> turns two sorted ranges into one. Keep one index at the front of each range. <b>Compare the two fronts</b>, copy the smaller to the output, and move that range's index on. When one range runs out, <b>copy what is left of the other</b>: it is already in order and larger than everything written. Every value is copied once, so merging costs <b>O(n1 + n2)</b> and makes at most n1 + n2 − 1 comparisons.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int main(void) {
+    int lhs[4] = {12, 31, 47, 60};
+    int rhs[3] = {9, 31, 55};
+    int out[7];
+    int ia = 0, ib = 0, put = 0;
+    while (ia &lt; 4 &amp;&amp; ib &lt; 3) {
+        if (rhs[ib] &lt; lhs[ia]) {
+            printf("right %d\n", rhs[ib]);
+            out[put++] = rhs[ib++];
+        } else {
+            printf("left %d\n", lhs[ia]);
+            out[put++] = lhs[ia++];
+        }
+    }
+    while (ia &lt; 4) {
+        printf("rest of left %d\n", lhs[ia]);
+        out[put++] = lhs[ia++];
+    }
+    while (ib &lt; 3) {
+        printf("rest of right %d\n", rhs[ib]);
+        out[put++] = rhs[ib++];
+    }
+    for (put = 0; put &lt; 7; put++)
+        printf("%d ", out[put]);
+    printf("\n");
+    return 0;
+}</code></pre><pre class="out"><code>right 9
+left 12
+left 31
+right 31
+left 47
+right 55
+rest of left 60
+9 12 31 31 47 55 60</code></pre>
+<p>The two 31s show the <b>tie rule</b>. The test is <code>rhs &lt; lhs</code>, strict, so on a tie the <b>left</b> value goes first and equal keys keep their order: the merge is stable. Writing <code>&lt;=</code> would take the right value first and break stability. The slides' own merge takes the right value on a tie, so it is not stable, though merge sort is described as stable in general.</p>
+<div class="warn"><b>Merge trusts its input.</b> It never checks that the two ranges are sorted. Given an unsorted range it still runs and still copies every value once, and the result is simply not sorted. An exam question that calls merge on unsorted halves is asking you to trace the fronts, not to expect a sorted answer.</div>
+<div class="warn"><b>Do not forget the rest.</b> The loop ends when either range runs out. Leaving out the two drain loops loses the values still waiting in the other range.</div>
+<details class="check"><summary>Merging <code>[3, 8]</code> with <code>[1, 2]</code>: how many comparisons, and which side drains?</summary><p>Two comparisons: 3 against 1, then 3 against 2. The right range is then empty, so the rest of the left range, 3 and 8, is copied without comparing.</p></details>
+<h3 data-id="r11.msort">3. Merge sort on half-open ranges</h3>
+<p>Merge sort calls itself on the two halves and merges them. The base case, a range of fewer than two values, comes first. The code below sorts <code>[start, stop)</code> through a <code>spare</code> array the same size as the data; <code>merge_runs</code> merges the sorted ranges <code>[start, cut)</code> and <code>[cut, stop)</code> through <code>spare</code> and copies the result back.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+void merge_runs(int *vals, int start, int cut, int stop, int *spare) {
+    int lft = start, rgt = cut, put = start;
+    while (lft &lt; cut &amp;&amp; rgt &lt; stop) {
+        if (vals[rgt] &lt; vals[lft])
+            spare[put++] = vals[rgt++];
+        else
+            spare[put++] = vals[lft++];
+    }
+    while (lft &lt; cut)
+        spare[put++] = vals[lft++];
+    while (rgt &lt; stop)
+        spare[put++] = vals[rgt++];
+    for (put = start; put &lt; stop; put++)
+        vals[put] = spare[put];
+}
+
+void merge_sort(int *vals, int start, int stop, int *spare) {
+    if (stop - start &lt; 2)
+        return;
+    int cut = (start + stop) / 2;
+    merge_sort(vals, start, cut, spare);
+    merge_sort(vals, cut, stop, spare);
+    merge_runs(vals, start, cut, stop, spare);
+    printf("[%d, %d):", start, stop);
+    for (int show = start; show &lt; stop; show++)
+        printf(" %d", vals[show]);
+    printf("\n");
+}
+
+int main(void) {
+    int run[7] = {53, 17, 38, 90, 24, 61, 8};
+    int spare[7];
+    merge_sort(run, 0, 7, spare);
+    return 0;
+}</code></pre><pre class="out"><code>[1, 3): 17 38
+[0, 3): 17 38 53
+[3, 5): 24 90
+[5, 7): 8 61
+[3, 7): 8 24 61 90
+[0, 7): 8 17 24 38 53 61 90</code></pre>
+<p>Read the printed order as the order the work finishes. The <b>smallest ranges merge first</b>: the left half is sorted all the way down before the right half is touched. Seven values give six merges, always n − 1 of them: each merge joins two sorted pieces into one, and 7 pieces become 1 after 6 joins.</p>
+<div class="warn"><b>The second half starts at <code>cut</code>, not <code>cut + 1</code>.</b> With a half-open range, <code>cut</code> is the first value of the right half. Starting at <code>cut + 1</code> leaves the value at <code>cut</code> out of both halves, so it is never sorted and the merge combines a half that is not in order.</div>
+<details class="check"><summary>Which merge prints first when <code>[0, 4)</code> is sorted?</summary><p>The merge of <code>[0, 2)</code>'s halves: first <code>[0, 1)</code> and <code>[1, 2)</code>, printed as <code>[0, 2)</code>. Recursion always goes left first, to the bottom.</p></details>
+<h3 data-id="r11.msort-cost">4. Merge sort: cost, memory and the cutoff</h3>
+<p><b>Time.</b> Halving a range of n values gives about log₂ n levels. At each level the merges together touch every value once, so a level costs O(n). The recurrence is <code>T(n) = 2T(n/2) + O(n)</code>, which solves to <b>Θ(n log n) in every case</b>: sorted, reversed or mixed input does the same number of levels, so merge sort has no bad input.</p>
+<p><b>Memory.</b> The merge needs the <code>spare</code> array, so merge sort uses O(n) extra memory and is <b>not in place</b>.</p>
+<p><b>The cutoff.</b> A recursive call has a price: a stack frame and a function call, which on 2 or 3 values costs more than sorting them directly. A <b>hybrid</b> merge sort stops recursing at <code>stop - start &lt;= N</code> and hands that range to insertion sort. N is a tuning knob. Too small and the overhead stays; too large and insertion sort's O(n²) grows back.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int calls, looks;
+
+void insertion_sort(int *vals, int start, int stop) {
+    for (int at = start + 1; at &lt; stop; at++) {
+        int held = vals[at];
+        int hole = at;
+        while (hole &gt; start &amp;&amp; vals[hole - 1] &gt; held) {
+            vals[hole] = vals[hole - 1];
+            hole--;
+        }
+        vals[hole] = held;
+    }
+}
+
+void merge_runs(int *vals, int start, int cut, int stop, int *spare) {
+    int lft = start, rgt = cut, put = start;
+    while (lft &lt; cut &amp;&amp; rgt &lt; stop) {
+        looks++;
+        if (vals[rgt] &lt; vals[lft])
+            spare[put++] = vals[rgt++];
+        else
+            spare[put++] = vals[lft++];
+    }
+    while (lft &lt; cut)
+        spare[put++] = vals[lft++];
+    while (rgt &lt; stop)
+        spare[put++] = vals[rgt++];
+    for (put = start; put &lt; stop; put++)
+        vals[put] = spare[put];
+}
+
+void hybrid_sort(int *vals, int start, int stop, int *spare, int cutoff) {
+    calls++;
+    if (stop - start &lt;= cutoff) {
+        insertion_sort(vals, start, stop);
+        return;
+    }
+    int cut = (start + stop) / 2;
+    hybrid_sort(vals, start, cut, spare, cutoff);
+    hybrid_sort(vals, cut, stop, spare, cutoff);
+    merge_runs(vals, start, cut, stop, spare);
+}
+
+void fill(int *vals, int style) {
+    for (int at = 0; at &lt; 16; at++)
+        vals[at] = style == 0 ? at : style == 1 ? 15 - at : (at * 7) % 16;
+}
+
+int main(void) {
+    int run[16], spare[16];
+    for (int style = 0; style &lt; 3; style++) {
+        fill(run, style);
+        calls = 0;
+        looks = 0;
+        hybrid_sort(run, 0, 16, spare, 1);
+        printf("%s: %d calls, %d merge comparisons\n", style == 0 ? "sorted" : style == 1 ? "reversed" : "mixed", calls, looks);
+    }
+    for (int cutoff = 1; cutoff &lt;= 8; cutoff *= 2) {
+        fill(run, 2);
+        calls = 0;
+        looks = 0;
+        hybrid_sort(run, 0, 16, spare, cutoff);
+        printf("cutoff %d: %d calls\n", cutoff, calls);
+    }
+    return 0;
+}</code></pre><pre class="out"><code>sorted: 31 calls, 32 merge comparisons
+reversed: 31 calls, 32 merge comparisons
+mixed: 31 calls, 48 merge comparisons
+cutoff 1: 31 calls
+cutoff 2: 15 calls
+cutoff 4: 7 calls
+cutoff 8: 3 calls</code></pre>
+<p>The number of calls, 31, is 2n − 1 for n = 16 whatever the input. The merge comparisons change with the input (a sorted input drains early) but stay within n log₂ n / 2 to n log₂ n. The cutoff table is the other half of the story: cutoff 4 turns 31 calls into 7.</p>
+<table><tr><th>Count</th><th>Merge sort</th></tr>
+<tr><td>Time, every case</td><td>Θ(n log n)</td></tr>
+<tr><td>Merges</td><td>n − 1</td></tr>
+<tr><td>Calls, pure</td><td>2n − 1</td></tr>
+<tr><td>Extra memory</td><td>O(n)</td></tr>
+<tr><td>Stable</td><td>yes, if the merge takes the left value on a tie</td></tr></table>
+<details class="check"><summary>Merge sort sorts 16 values with cutoff 4. How many ranges go to insertion sort?</summary><p>4: the 16 values split into 8 + 8, then 4 + 4 + 4 + 4. Each range of 4 is at the cutoff, so 4 calls sort by insertion and 3 calls split: 7 calls in all.</p></details>
+<h3 data-id="r11.pivot">5. The pivot and the median of three</h3>
+<p>Quick sort needs a <b>pivot</b>: a value that the partition will put in its final place, with smaller values before it and larger values after. The simplest pivot is the first value of the range. A better one is the <b>median of three</b>: the median of the first, the middle and the last value, which is a cheap guess at the median of the whole range. The chosen value is swapped to the front, so the partition always starts from <code>vals[start]</code>.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int med_idx(const int *vals, int start, int stop) {
+    int pick[3] = {start, (start + stop) / 2, stop - 1};
+    for (int outer = 0; outer &lt; 2; outer++)
+        for (int inner = 0; inner &lt; 2 - outer; inner++)
+            if (vals[pick[inner]] &gt; vals[pick[inner + 1]]) {
+                int hold = pick[inner];
+                pick[inner] = pick[inner + 1];
+                pick[inner + 1] = hold;
+            }
+    return pick[1];
+}
+
+int main(void) {
+    int mixed[9] = {62, 14, 88, 35, 71, 20, 49, 93, 56};
+    int sorted[9] = {10, 22, 31, 40, 55, 63, 70, 84, 97};
+    printf("mixed: first %d, middle %d, last %d, pivot %d at %d\n", mixed[0], mixed[4], mixed[8], mixed[med_idx(mixed, 0, 9)], med_idx(mixed, 0, 9));
+    printf("sorted: first %d, middle %d, last %d, pivot %d at %d\n", sorted[0], sorted[4], sorted[8], sorted[med_idx(sorted, 0, 9)], med_idx(sorted, 0, 9));
+    return 0;
+}</code></pre><pre class="out"><code>mixed: first 62, middle 71, last 56, pivot 62 at 0
+sorted: first 10, middle 55, last 97, pivot 55 at 4</code></pre>
+<p>On the <b>sorted</b> input the middle value is the median: the best possible pivot, an exact halving. That is how the median of three removes the sorted-input worst case (idea 8). The three candidates are the values at <code>start</code>, at <code>(start + stop) / 2</code> and at <code>stop - 1</code>, the last value of the range, since the range excludes <code>stop</code>.</p>
+<div class="warn"><b>The median of three is a value, and you need its index.</b> The question "which value is the pivot" and the question "what does <code>med_idx</code> return" have different answers: in the mixed row above they are 62 and 0. Read which one is asked.</div>
+<details class="check"><summary>The three candidates are 40, 15 and 25. Which is the pivot?</summary><p>25: it has one smaller and one larger candidate. 15 is the smallest and 40 the largest.</p></details>
+<h3 data-id="r11.partition">6. Partition in place: two pointers</h3>
+<p>The partition rearranges <code>[start, stop)</code> around the pivot without a second array. Move the chosen median to <code>vals[start]</code> and call it <code>pv</code>. Then <code>lft</code> starts just after it and <code>rgt</code> at the last index, and they move toward each other:</p>
+<ol><li><code>lft</code> moves right while <code>vals[lft] &lt; pv</code>: those values are already on the correct side.</li><li><code>rgt</code> moves left while <code>vals[rgt] &gt; pv</code>.</li><li>If <code>lft &lt;= rgt</code>, both values are on the wrong side: <b>swap them</b>, and move both pointers one place.</li><li>When the pointers cross, <code>rgt</code> is the last index of the small side. <b>Swap the pivot into <code>vals[rgt]</code></b> and return <code>rgt</code>.</li></ol>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+void swap_cells(int *p, int *q) {
+    int hold = *p;
+    *p = *q;
+    *q = hold;
+}
+
+int main(void) {
+    int run[9] = {52, 17, 84, 31, 66, 25, 70, 40, 12};
+    int pv = run[0];
+    int lft = 1;
+    int rgt = 8;
+    while (lft &lt;= rgt) {
+        while (lft &lt;= rgt &amp;&amp; run[lft] &lt; pv)
+            lft++;
+        while (lft &lt;= rgt &amp;&amp; run[rgt] &gt; pv)
+            rgt--;
+        printf("lft %d, rgt %d\n", lft, rgt);
+        if (lft &lt;= rgt) {
+            swap_cells(&amp;run[lft], &amp;run[rgt]);
+            lft++;
+            rgt--;
+        }
+    }
+    swap_cells(&amp;run[0], &amp;run[rgt]);
+    printf("pivot %d lands at %d:", pv, rgt);
+    for (int show = 0; show &lt; 9; show++)
+        printf(" %d", run[show]);
+    printf("\n");
+    return 0;
+}</code></pre><pre class="out"><code>lft 2, rgt 8
+lft 4, rgt 7
+lft 6, rgt 5
+pivot 52 lands at 5: 25 17 12 31 40 52 70 66 84</code></pre>
+<p>Each printed line is the state just before a swap decision. The first has <code>lft</code> on 84 (the first value not below 52) and <code>rgt</code> on 12 (the first value from the right not above 52); they swap. The loop ends with the pointers crossed, and every value left of the pivot is smaller, every value right of it larger. The two sides are <b>not</b> sorted inside: partition only separates them.</p>
+<div class="warn"><b>The pivot goes to <code>rgt</code>, not <code>lft</code>.</b> When the loops end, <code>lft</code> has run one past <code>rgt</code> and may point at a larger value; swapping the pivot there puts a large value at the front. Also keep <code>lft &lt;= rgt</code> in both inner loops, or a pointer can run past the other and past the range.</div>
+<details class="check"><summary>After the partition above, which index holds the pivot, and what is in the right side?</summary><p>Index 5 holds 52. The right side, indices 6 to 8, holds 70, 66 and 84: all larger, in no particular order.</p></details>
+<h3 data-id="r11.quick">7. Quick sort: recurse on both sides</h3>
+<p>After the partition the pivot is in its final place, so quick sort sorts <b>the two sides and not the pivot</b>: <code>[start, p)</code> and <code>[p + 1, stop)</code>. The base case is again a range of fewer than two values. There is nothing to combine.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+void swap_cells(int *p, int *q) {
+    int hold = *p;
+    *p = *q;
+    *q = hold;
+}
+
+int med_idx(const int *vals, int start, int stop) {
+    int pick[3] = {start, (start + stop) / 2, stop - 1};
+    for (int outer = 0; outer &lt; 2; outer++)
+        for (int inner = 0; inner &lt; 2 - outer; inner++)
+            if (vals[pick[inner]] &gt; vals[pick[inner + 1]]) {
+                int hold = pick[inner];
+                pick[inner] = pick[inner + 1];
+                pick[inner + 1] = hold;
+            }
+    return pick[1];
+}
+
+int split(int *vals, int start, int stop) {
+    swap_cells(&amp;vals[start], &amp;vals[med_idx(vals, start, stop)]);
+    int pv = vals[start];
+    int lft = start + 1;
+    int rgt = stop - 1;
+    while (lft &lt;= rgt) {
+        while (lft &lt;= rgt &amp;&amp; vals[lft] &lt; pv)
+            lft++;
+        while (lft &lt;= rgt &amp;&amp; vals[rgt] &gt; pv)
+            rgt--;
+        if (lft &lt;= rgt) {
+            swap_cells(&amp;vals[lft], &amp;vals[rgt]);
+            lft++;
+            rgt--;
+        }
+    }
+    swap_cells(&amp;vals[start], &amp;vals[rgt]);
+    return rgt;
+}
+
+void quick_sort(int *vals, int start, int stop) {
+    if (stop - start &lt; 2)
+        return;
+    int p = split(vals, start, stop);
+    printf("[%d, %d): pivot %d now at %d\n", start, stop, vals[p], p);
+    quick_sort(vals, start, p);
+    quick_sort(vals, p + 1, stop);
+}
+
+int main(void) {
+    int run[8] = {71, 20, 55, 9, 83, 36, 47, 62};
+    quick_sort(run, 0, 8);
+    for (int show = 0; show &lt; 8; show++)
+        printf("%d ", run[show]);
+    printf("\n");
+    return 0;
+}</code></pre><pre class="out"><code>[0, 8): pivot 71 now at 6
+[0, 6): pivot 36 now at 2
+[0, 2): pivot 20 now at 1
+[3, 6): pivot 55 now at 4
+9 20 36 47 55 62 71 83</code></pre>
+<p>Each line is a pivot that has found its final place, and the order is <b>pre-order</b>: the pivot, then the whole left side, then the right side. A range of 1 value never prints, because it is the base case.</p>
+<p><b>The insertion-sort cutoff</b> works as in merge sort: when <code>stop - start &lt;= N</code>, call <code>insertion_sort(vals, start, stop)</code> and return. The range passed is half-open, the same <code>stop</code>, with no <code>- 1</code>. An off-by-one here leaves the last value of every small range unsorted, and only the small ranges are wrong, so most of the array looks fine.</p>
+<div class="warn"><b>Never recurse on the pivot.</b> A call on <code>[start, p + 1)</code> would include the pivot, which can be the whole range again: if the pivot lands at the last index, the call receives the same range it started with and never stops.</div>
+<details class="check"><summary>The pivot lands at index 4 of the range <code>[0, 9)</code>. Which two ranges are sorted next?</summary><p><code>[0, 4)</code> and <code>[5, 9)</code>: 4 values each. Index 4 is excluded from both.</p></details>
+<h3 data-id="r11.quick-cost">8. Quick sort: the worst case and the median of three</h3>
+<p>Quick sort's work depends on how the pivot splits the range. A <b>balanced</b> split halves the range, giving about log₂ n levels of O(n) partitions: <code>T(n) = 2T(n/2) + O(n)</code>, Θ(n log n). A <b>lopsided</b> split, one value on one side and n − 1 on the other, gives <code>T(n) = T(n − 1) + O(n)</code>, which is Θ(n²): n levels instead of log n.</p>
+<p>With the <b>first value</b> as pivot, an already sorted array is exactly that case. The first value is the smallest, so the partition peels off one value and leaves a range one shorter, and again, and again. A reversed array does the same with the largest. The cell counts comparisons on 64 sorted values with the first value as pivot and with the median of three.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int looks;
+
+void swap_cells(int *p, int *q) {
+    int hold = *p;
+    *p = *q;
+    *q = hold;
+}
+
+int med_idx(const int *vals, int start, int stop) {
+    int pick[3] = {start, (start + stop) / 2, stop - 1};
+    for (int outer = 0; outer &lt; 2; outer++)
+        for (int inner = 0; inner &lt; 2 - outer; inner++)
+            if (vals[pick[inner]] &gt; vals[pick[inner + 1]]) {
+                int hold = pick[inner];
+                pick[inner] = pick[inner + 1];
+                pick[inner + 1] = hold;
+            }
+    return pick[1];
+}
+
+int smaller(int x, int y) {
+    looks++;
+    return x &lt; y;
+}
+
+int split(int *vals, int start, int stop, int use_median) {
+    if (use_median)
+        swap_cells(&amp;vals[start], &amp;vals[med_idx(vals, start, stop)]);
+    int pv = vals[start];
+    int lft = start + 1;
+    int rgt = stop - 1;
+    while (lft &lt;= rgt) {
+        while (lft &lt;= rgt &amp;&amp; smaller(vals[lft], pv))
+            lft++;
+        while (lft &lt;= rgt &amp;&amp; smaller(pv, vals[rgt]))
+            rgt--;
+        if (lft &lt;= rgt) {
+            swap_cells(&amp;vals[lft], &amp;vals[rgt]);
+            lft++;
+            rgt--;
+        }
+    }
+    swap_cells(&amp;vals[start], &amp;vals[rgt]);
+    return rgt;
+}
+
+void quick_sort(int *vals, int start, int stop, int use_median) {
+    if (stop - start &lt; 2)
+        return;
+    int p = split(vals, start, stop, use_median);
+    quick_sort(vals, start, p, use_median);
+    quick_sort(vals, p + 1, stop, use_median);
+}
+
+int main(void) {
+    int run[64];
+    for (int use_median = 0; use_median &lt; 2; use_median++) {
+        for (int at = 0; at &lt; 64; at++)
+            run[at] = at;
+        looks = 0;
+        quick_sort(run, 0, 64, use_median);
+        printf("%s: %d comparisons\n", use_median ? "median of three" : "first value as pivot", looks);
+    }
+    return 0;
+}</code></pre><pre class="out"><code>first value as pivot: 2079 comparisons
+median of three: 295 comparisons</code></pre>
+<p>The first-value pivot makes about 2,000 comparisons on 64 values, close to n²/2 = 2,048; the median of three makes a few hundred, close to n log₂ n = 384. A reversed array also ruins the first-value pivot; a mixed one does not.</p>
+<table><tr><th>Count</th><th>Quick sort</th></tr>
+<tr><td>Time, best and average</td><td>Θ(n log n)</td></tr>
+<tr><td>Time, worst</td><td>Θ(n²)</td></tr>
+<tr><td>Stack depth, average</td><td>Θ(log n)</td></tr>
+<tr><td>Stack depth, worst</td><td>Θ(n)</td></tr>
+<tr><td>Extra array</td><td>none: "in place for the data", but the stack still grows</td></tr>
+<tr><td>Stable</td><td>no, by default</td></tr></table>
+<div class="warn"><b>The median of three does not guarantee a balanced split.</b> It removes the sorted and reversed worst cases, and some other input can still make every median land near an end. Quick sort's worst case is rarer, not gone. If a hard bound on time matters, use merge sort.</div>
+<details class="check"><summary>Quick sort with the first value as pivot sorts an array of all equal values with the partition of this lesson. Is that the worst case?</summary><p>No. Equal values stop both pointers and swap, so the pointers meet in the middle and the split is balanced. Sorted and reversed input are the worst cases, because there the pivot is the smallest or the largest.</p></details>
+<h3 data-id="r11.three-way">9. Equal keys: the three-way partition</h3>
+<p>A pivot with many equal values in the array is a waste: after the partition the equal values sit on one side or the other, and quick sort sorts them again. A <b>three-way partition</b> groups them. It splits the array into three regions around the pivot value <code>pv</code>: <b>smaller</b>, <b>equal</b> and <b>larger</b>. Equal values are in their final place, so the recursion skips them.</p>
+<p>One scan keeps this invariant, with three indices <code>small_end</code>, <code>at</code> and <code>large_end</code>:</p>
+<table><tr><th>Region</th><th>Holds</th><th>Boundaries</th></tr>
+<tr><td><code>[0, small_end)</code></td><td>values smaller than pv</td><td>final</td></tr>
+<tr><td><code>[small_end, at)</code></td><td>values equal to pv</td><td>final</td></tr>
+<tr><td><code>[at, large_end]</code></td><td>not yet looked at</td><td>shrinks every step</td></tr>
+<tr><td><code>(large_end, n)</code></td><td>values larger than pv</td><td>final</td></tr></table>
+<p>Look at <code>vals[at]</code>. If it is <b>smaller</b>, swap it with <code>vals[small_end]</code> and advance <b>both</b> <code>small_end</code> and <code>at</code>: the value that arrives from the equal region is known to be equal. If it is <b>larger</b>, swap it with <code>vals[large_end]</code> and move only <code>large_end</code> back: the value that arrives is <b>not yet looked at</b>, so <code>at</code> stays. If it is <b>equal</b>, advance <code>at</code>. Stop when <code>at</code> passes <code>large_end</code>.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int main(void) {
+    int run[7] = {6, 2, 6, 9, 1, 6, 4};
+    int pv = 6;
+    int small_end = 0;
+    int at = 0;
+    int large_end = 6;
+    while (at &lt;= large_end) {
+        if (run[at] &lt; pv) {
+            int hold = run[small_end];
+            run[small_end++] = run[at];
+            run[at++] = hold;
+        } else if (run[at] &gt; pv) {
+            int hold = run[large_end];
+            run[large_end--] = run[at];
+            run[at] = hold;
+        } else
+            at++;
+    }
+    printf("smaller [0, %d), equal [%d, %d], larger (%d, 7)\n", small_end, small_end, large_end, large_end);
+    for (int show = 0; show &lt; 7; show++)
+        printf("%d ", run[show]);
+    printf("\n");
+    return 0;
+}</code></pre><pre class="out"><code>smaller [0, 3), equal [3, 5], larger (5, 7)
+2 4 1 6 6 6 9</code></pre>
+<div class="warn"><b>After a swap with <code>large_end</code>, do not advance <code>at</code>.</b> The value that came from the right has not been compared yet. Advancing skips it, and it can be left in the wrong region.</div>
+<details class="check"><summary>The pivot is 5 and the array holds no 5. What are <code>small_end</code> and <code>large_end</code> at the end?</summary><p>The equal region is empty: <code>large_end</code> is <code>small_end - 1</code>. For example, with 3 smaller values and 2 larger ones, small_end is 3 and large_end is 2.</p></details>
+<h3 data-id="r11.choose">10. Merge or quick: which to use</h3>
+<table><tr><th></th><th>Merge sort</th><th>Quick sort</th></tr>
+<tr><td>Time, best / average / worst</td><td>Θ(n log n) in all three</td><td>Θ(n log n) / Θ(n log n) / Θ(n²)</td></tr>
+<tr><td>Extra memory</td><td>O(n) array</td><td>O(log n) stack on average, O(n) worst</td></tr>
+<tr><td>Stable</td><td>yes, with the left-first tie rule</td><td>no</td></tr>
+<tr><td>Order of the input</td><td>does not matter</td><td>matters: the worst case is a specific order</td></tr>
+<tr><td>Fast in practice</td><td>slower: copies through an array</td><td>usually faster: in place, friendly to the cache</td></tr></table>
+<p>The rules the lecture ends on:</p>
+<ul><li>A <b>hard worst-case guarantee</b> (real-time work): merge sort, or heap sort.</li><li><b>Tight memory</b> and average speed: quick sort.</li><li><b>Stability needed</b>: merge sort.</li><li>General-purpose code: quick sort, usually as a hybrid. <b>Introsort</b> starts as quick sort and switches to heap sort if the recursion gets too deep.</li></ul>
+<p>Quick sort's instability comes from the partition's long swaps, like selection sort's in round 10. The cell sorts five records around the first key, 5, and prints their tags.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+struct rec { int key; char tag; };
+
+int main(void) {
+    struct rec rows[5] = {{5, 'p'}, {8, 'a'}, {2, 'c'}, {8, 'b'}, {1, 'd'}};
+    int pv = rows[0].key;
+    int lft = 1;
+    int rgt = 4;
+    while (lft &lt;= rgt) {
+        while (lft &lt;= rgt &amp;&amp; rows[lft].key &lt; pv)
+            lft++;
+        while (lft &lt;= rgt &amp;&amp; rows[rgt].key &gt; pv)
+            rgt--;
+        if (lft &lt;= rgt) {
+            struct rec hold = rows[lft];
+            rows[lft] = rows[rgt];
+            rows[rgt] = hold;
+            lft++;
+            rgt--;
+        }
+    }
+    struct rec hold = rows[0];
+    rows[0] = rows[rgt];
+    rows[rgt] = hold;
+    for (int at = 0; at &lt; 5; at++)
+        printf("%c", rows[at].tag);
+    printf("\n");
+    return 0;
+}</code></pre><pre class="out"><code>cdpba</code></pre>
+<p>The records <code>a</code> and <code>b</code> both have key 8, with a before b going in. They come out b before a: the swap of 8a with 1d sent a to the far end, behind b. Merge sort, which only compares fronts and copies, cannot do that.</p>
+<div class="warn"><b>Heap sort appears in the slides only as a name</b> (a comparison row and a fallback for quick sort). This drill asks nothing about it.</div>
+<details class="check"><summary>Which sort, merge or quick, makes more comparisons on an already sorted array of 1,000 values, when quick sort takes the first value as pivot?</summary><p>Quick sort, by far: about 500,000 against about 5,000 for merge sort. Quick sort with a median-of-three pivot would be near merge sort's count.</p></details>

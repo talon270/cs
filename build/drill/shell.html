@@ -9,7 +9,7 @@ __THEMEHEAD__
 /* ==========================================================================
    __BANNER__ · PAGE
    · tokens     cream neobrutalist, "Butter and cobalt" from md/designs.md
-   · layout     sticky nav left, one white slab right; stacks under 860px
+   · layout     nav left, one white slab right; stacks under 860px
    · lessons    IN / OUT cells, check-yourself questions, warning boxes
    · session    question, answer, feedback; shared by round quizzes and review
    Themes: cream is the light look for every course. A course with a dark
@@ -57,9 +57,14 @@ h1 span { background: var(--accent); color: var(--accent-ink); padding: 0 .14em;
 
 .cols { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 28px; align-items: start }
 /* On a phone the day's work comes first; the round list follows it. */
-@media (max-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr) } nav { position: static !important; order: 2 } }
-nav { position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); display: grid; gap: 20px }
+@media (max-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr) } nav { order: 2 } }
+/* The nav scrolls with the page, never sticky. It is 1237 px tall on C and 1231 on DS: sticky, it pinned
+   its last rows (the last rounds, the mocks, the theme switch, Back up) below a 1080 or 768 px screen
+   until the page end. Sixteen 44 px rows cannot fit under the 162 px header of a 768 px screen, and a
+   nav that scrolls on its own is a second scrollbar. */
+nav { display: grid; gap: 20px }
 .navgroup { display: grid; gap: 6px }
+.navgroup[hidden] { display: none }   /* the Mock papers group, in a drill with no papers */
 .navgroup h4 { font: 800 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px 2px }
 .navlist { display: grid; gap: 6px }
 /* all: unset resets box-sizing to content-box; with width: 100% that overflowed 8px at 390px */
@@ -86,7 +91,7 @@ nav { position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); display
 .foot .theme button[aria-pressed="true"] { background: var(--ink); color: var(--bg) }
 
 main:focus { outline: none }
-main { container: main / inline-size; min-width: 0; background: var(--surface); border: var(--bw) solid var(--line); box-shadow: 8px 8px 0 var(--shadow); padding: clamp(18px, 3.5vw, 36px) }
+main { container: main / inline-size; min-width: 0; background: var(--surface); border: var(--bw) solid var(--line); box-shadow: 8px 8px 0 var(--shadow); --pad: clamp(18px, 3.5vw, 36px); padding: var(--pad) }
 main h2 { font: 900 clamp(24px, 3.6vw, 34px)/1.1 var(--display); margin: 8px 0 8px; text-transform: uppercase; text-wrap: balance }
 main h3 { font: 800 19px/1.3 var(--body); margin: 32px 0 10px; text-wrap: balance; display: inline-block; border-bottom: 4px solid var(--accent); padding-bottom: 2px }
 .src { color: var(--muted); font-size: 13.5px }
@@ -125,6 +130,7 @@ tr:last-child td { border-bottom: 0 }
   font: 800 14.5px/1.2 var(--body); text-transform: uppercase; letter-spacing: .03em; background: var(--accent); color: var(--accent-ink); box-shadow: var(--sh);
   transition: transform .35s var(--spring), box-shadow .35s var(--spring) }
 .btn:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--shadow) }
+.btn:not(.small) { box-sizing: border-box; min-height: 44px }   /* ui.md 44 px: 10 px padding, 3 px border and a 17.4 px line draw 43.4 */
 .btn:active { transform: translate(5px, 5px); box-shadow: 0 0 0 var(--shadow); transition-duration: .06s }
 .btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px }
 .btn.ghost { background: var(--surface); color: var(--ink) }
@@ -160,6 +166,21 @@ th code { background: transparent; color: inherit; border-color: currentColor }
 .opt[disabled] { pointer-events: none }
 .opt pre { margin: 0; padding: 6px 10px; border-width: 2px; background: var(--surface-2); color: var(--ink) }
 .opt pre::before { content: none }
+/* A multi option or an outcome is a toggle (PLAN-ds-drill.md B1): the square in its key column
+   fills when it is on, so the state never rests on colour alone. */
+.opt[aria-pressed] .k::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 5px; border: 2px solid currentColor; vertical-align: -1px }
+.opt[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--accent), var(--sh-sm) }
+.opt[aria-pressed="true"] .k::before { background: currentColor }
+.outcome { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) }
+/* Numbered code: an answer names a line by its number, so the gutter carries the numbers. */
+pre.num::before { content: "" }
+pre.num .ln { display: block; position: relative; min-height: 1.6em }
+pre.num .ln::before { content: attr(data-n); position: absolute; left: -54px; width: 40px; text-align: center; text-indent: 0; font: 700 11px/2.1 var(--mono); color: var(--muted) }
+.lbl { display: block; margin-top: 16px; font: 800 12px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .05em }
+.lbl + select, .lbl + input, .lbl + textarea { margin-top: 6px }
+select { display: block; width: 100%; max-width: 680px; min-height: 44px; margin-top: 16px; padding: 8px 10px; border: var(--bw) solid var(--line); border-radius: 0;
+  background: var(--surface-2); color: var(--ink); font: 400 14px/1.4 var(--mono) }
+select:focus { outline: 3px solid var(--accent); outline-offset: 2px }
 textarea, input[type="text"] { width: 100%; max-width: 680px; display: block; margin-top: 16px; padding: 10px 12px; border: var(--bw) solid var(--line); border-radius: 0;
   background: var(--surface-2); color: var(--ink); font: 400 14px/1.55 var(--mono); resize: vertical; box-shadow: inset 3px 3px 0 rgba(0, 0, 0, .08) }
 textarea { overflow: hidden; resize: none }  /* it grows as you type instead (the input listener) */
@@ -167,6 +188,9 @@ textarea:focus, input:focus { outline: 3px solid var(--accent); outline-offset: 
 .fb { margin-top: 18px; padding: 14px 16px; max-width: 72ch; border: var(--bw) solid var(--line); box-shadow: var(--sh);
   transition: opacity .3s ease-out, transform .5s var(--spring) }
 .fb.enter { opacity: 0; transform: translate(-6px, 10px) }
+/* A code check scrolls its verdict into view; the margin keeps the buttons' hard shadow on screen too. */
+#fbHost .fb, #fbHost .row { scroll-margin: 16px }
+.btn[hidden] { display: none }   /* .btn's own display would beat the attribute */
 .fb.good { background: var(--surface) } .fb.bad { background: var(--accent-soft) } .fb.neutral { background: var(--surface-2) }
 .fb strong { display: block; margin-bottom: 6px; font: 800 14px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .04em }
 .fb.good strong::before { content: "✓ " }
@@ -187,6 +211,8 @@ textarea:focus, input:focus { outline: 3px solid var(--accent); outline-offset: 
 .forecast b { display: block; font: 800 20px/1.2 var(--mono); font-variant-numeric: tabular-nums }
 .forecast div.now { background: var(--ink); color: var(--bg) }
 .stats td:nth-child(2) { font: 700 14px/1.5 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap }
+/* The code row names two kinds of evidence; it wraps between words so a phone keeps it, but never inside a number. */
+.stats td.mixed { white-space: normal } .stats td.mixed b { white-space: nowrap; font: inherit }
 details.how { margin-top: 28px; border: 2px solid var(--line); max-width: 72ch }
 details.how summary { cursor: pointer; padding: 10px 14px; font-weight: 700 }
 details.how > div { padding: 0 16px 12px }
@@ -194,6 +220,32 @@ details.how > div { padding: 0 16px 12px }
 dialog { border: var(--bw) solid var(--line); box-shadow: 8px 8px 0 var(--shadow); padding: 24px; background: var(--dialog); color: var(--ink); max-width: min(460px, calc(100vw - 32px)) }
 dialog::backdrop { background: var(--scrim) }
 dialog h3 { margin: 0 0 8px; font: 900 22px/1.2 var(--display); text-transform: uppercase }
+/* The idea sheet (PLAN-c-drill-exam.md B2): one idea of a lesson, over whatever you were doing.
+   The UA gives a modal dialog a fixed box capped at the screen, which scrolls on its own; this one
+   sits where the page stands and grows it, so only the page scrolls (ui.md). The sheet is a `main`
+   container, so the Learn tab's column rules lay the idea out at the sheet's own width. */
+#ideaDlg { position: absolute; inset-block: auto; top: var(--sheet-top, 16px); margin: 0 auto; box-sizing: border-box;
+  width: min(1240px, calc(100% - 32px)); max-width: none; max-height: none; overflow: visible; padding: clamp(16px, 3vw, 28px);
+  container: main / inline-size }
+/* The page's end is the sheet's bottom edge; this leaves room under it for its shadow. */
+#ideaDlg::after { content: ""; position: absolute; top: 100%; left: 0; width: 1px; height: 24px }
+#ideaDlg .sheet-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px }
+#ideaDlg .sheet-head .eyebrow { margin: 0 }
+#ideaBody section.idea > h3 { margin-top: 14px }
+/* Hit areas (ui.md: 44 x 44 px, drawn small; PLAN-c-drill-exam.md A8). The footer's text buttons, the
+   nav rows and the round tabs keep their drawing; an inset ::after takes the clicks around each. An
+   inset counts from the padding box, so a side with a border reaches past it first. No two areas
+   overlap: the footer's buttons sit 14 px apart and wrap 24 px apart; the nav rows sit 6 px apart and
+   reach 1.5 px each, so the current row, lifted 2 px, still leaves 1 px. */
+.foot .links { row-gap: 24px }
+.foot .links button, .navbtn, .tab { position: relative }
+.foot .links button::after, .navbtn::after, .tab::after { content: ""; position: absolute }
+.foot .links button::after { inset: -12px -6px }
+.navbtn::after { inset: -3.5px -2px }                        /* 2 px border + 1.5 px: 43 px rows reach 46 */
+.tab::after { inset: calc(-4px - var(--bw)) 0 -4px }         /* no bottom border: 38 px tabs reach 46 */
+/* The links in a lesson map's paragraph (the DS lessons link to the C drill): 20 px lines reach 44. */
+.lesson-map a { position: relative; display: inline-block; max-width: 100% }   /* one box: an ::after on an inline that wraps does not take its lines */
+.lesson-map a::after { content: ""; position: absolute; inset: -12px -4px }
 
 code, pre, textarea, input { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0 }  /* show == and != as typed */
 .notes p { margin: 10px 0 }
@@ -206,7 +258,14 @@ code, pre, textarea, input { font-variant-ligatures: none; font-feature-settings
 .notes h3 { margin-top: 40px }
 .lesson-map { background: var(--surface-2); border: var(--bw) solid var(--line); box-shadow: var(--sh-sm); padding: 14px 18px; margin: 16px 0 8px; font-size: 15px }
 .lesson-map ol { margin: 8px 0 0; padding-left: 1.4em; columns: 2 260px; column-gap: 28px }
-.lesson-map li { margin: 3px 0; break-inside: avoid }
+.lesson-map li { margin: 0; break-inside: avoid }
+/* Each map item scrolls to its idea and leaves the address alone (B2): a 44 px row drawn as the list's text. */
+.lesson-map button.goto { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; width: 100%; min-height: 44px; padding: 2px 6px;
+  text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; text-decoration-color: var(--muted) }
+.lesson-map button.goto:hover { background: var(--surface); text-decoration-color: var(--ink) }
+.lesson-map button.goto:focus-visible { outline: 3px solid var(--accent); outline-offset: 0 }
+section.idea[data-idea] { scroll-margin-top: 16px }
+section.idea[data-idea]:focus { outline: none }
 /* ---- view columns (PLAN-c-drill-machines.md B4) ------------------------------
    Under 1000 px of main, one column in reading order, a plate before its text.
    From 1000 px, every view fills the slab without long lines: an idea with a
@@ -220,6 +279,7 @@ section.idea > .p { grid-area: p; min-width: 0 }
 .today { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "queue" "fore" "stats" "stub" "how" }
 .today > .t-queue { grid-area: queue } .today > .t-fore { grid-area: fore } .today > .t-stats { grid-area: stats }
 .today > .t-stub { grid-area: stub } .today > .t-how { grid-area: how }
+.today.has-mock { grid-template-areas: "queue" "mock" "fore" "stats" "stub" "how" } .today > .t-mock { grid-area: mock }
 /* A lesson table reflows into one block per row, each cell beside its column's name, when the slab is
    too narrow for it (ui.md: a table may reflow, never scroll). 560 px: the widest table, r06's marks[],
    needs 541 px at its narrowest. The build copies each column's name into data-th. */
@@ -242,8 +302,58 @@ section.idea > .p { grid-area: p; min-width: 0 }
   .qa { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; align-items: start }
   .qa .qtext, .qa .opts { max-width: none }
   .today { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "queue fore" "stats stub" "how stub"; column-gap: 40px; align-items: start }
+  .today.has-mock { grid-template-areas: "queue fore" "stats mock" "how stub" }
   .today .prose { max-width: none }
 }
+/* ---- mock papers (PLAN-c-drill-exam.md B3) -----------------------------------
+   One long page, as a printed paper is: each question beside its boxes (the
+   quiz's .qa columns), a line between questions, and a bar with the clock that
+   stays in view. */
+.paper-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 18px calc(-1 * var(--pad)) 0; padding: 10px var(--pad);
+  background: var(--surface); border-bottom: var(--bw) solid var(--line); font: 700 13px/1.3 var(--mono); font-variant-numeric: tabular-nums }
+.clock { font: 800 20px/1 var(--mono); font-variant-numeric: tabular-nums; padding: 7px 10px; border: var(--bw) solid var(--line); background: var(--surface-2) }
+.clock.low { background: var(--accent); color: var(--accent-ink) }
+.mq { margin-top: 26px; padding-top: 4px }
+.mq + .mq { border-top: 2px solid var(--line) }
+.mq .kind { margin-top: 20px }
+.kind.miss { background: var(--accent); color: var(--accent-ink) }
+.box { display: block; margin-top: 16px; font: 700 12px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted) }
+.box + input, .box + textarea { margin-top: 6px }
+.mq input, .mq textarea, .mq select, #mockSubmit { scroll-margin-top: 96px }
+/* PLAN-ds-drill.md B5: a paper built from cards asks their kinds. A choice box is a native
+   radio or checkbox inside an option; the inset ring marks a ticked one, as on a card. */
+.box-pick { border: 0; padding: 0; margin: 0; min-width: 0 }
+.box-pick .opts { margin-top: 6px }
+.opt.pick { grid-template-columns: 20px 22px minmax(0, 1fr); min-height: 44px; box-sizing: border-box }
+.opt.pick input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent) }
+.opt.pick:has(input:checked) { box-shadow: inset 0 0 0 3px var(--accent), var(--sh-sm) }
+.opt.pick:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px }
+.mq select { min-height: 44px; max-width: 100% }
+.sec { margin: 34px 0 0; padding: 10px 0 0; border-top: var(--bw) solid var(--line) }
+.sec + .mq { border-top: 0 }
+.bank .snip { margin-top: 16px; scroll-margin-top: 96px }
+.picked { margin: 4px 0 8px; padding-left: 1.3em; font-size: 14px }
+.rules { margin: 14px 0 }
+.cover { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 40px; align-items: start }
+@container main (min-width: 1000px) { .cover { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) } }
+.mp .src code { white-space: nowrap }
+.mp { margin-top: 14px }
+.mp-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 0 16px }
+.mp-pair b { font: 800 11.5px/1.6 var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--muted) }
+pre.plain { padding-left: 14px; margin: 4px 0 8px; background: var(--surface) }
+pre.plain::before { content: none }
+.mp.miss pre.mine { background: var(--accent-soft) }
+/* B6: what running a blank or a program here found. Its code wraps: an expected line can be long. */
+.mp .ran { color: var(--muted); font-size: 13.5px; margin: 4px 0 8px }
+.mp .ran code { white-space: pre-wrap; overflow-wrap: anywhere }
+.points { margin: 4px 0 8px; padding-left: 1.3em; font-size: 14px }
+.points li { margin: 3px 0 }
+.sittings { padding: 0; list-style: none; display: grid; gap: 8px; max-width: 72ch }
+.sittings li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-variant-numeric: tabular-nums }
+/* ui-tips 04, the undo toast: 6 s, a meter, paused while hovered or focused. */
+#mockUndo { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 14px 14px; margin-bottom: 16px; border: var(--bw) solid var(--line);
+  background: var(--surface-2); font: 700 14px/1.3 var(--mono); font-variant-numeric: tabular-nums }
+#mockUndo .meter { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--accent); transform-origin: left; transition: transform .1s linear }
 details.check { border: 2px solid var(--line); background: var(--surface); margin: 10px 0; max-width: 72ch }
 details.check summary { cursor: pointer; padding: 10px 14px; font-weight: 600; list-style: none }
 details.check summary::-webkit-details-marker { display: none }
@@ -458,6 +568,7 @@ pre.trace .ln.now { background: var(--accent-soft); border-left-color: var(--acc
   .fb, .bar i, .btn, .opt, .navbtn { transition: opacity .15s linear !important; transform: none !important }
   /* A plate's state changes at once: no lever swings, no train travels. */
   .plate *, pre.trace .ln { transition: none !important }
+  #mockUndo .meter { transition: none !important }
 }
 </style>
 </head>
@@ -465,7 +576,7 @@ pre.trace .ln.now { background: var(--accent-soft); border-left-color: var(--acc
 <div class="wrap">
   <header>
     <div>
-      <div class="eyebrow">__LANG__ from zero · learn, quiz, then spaced review</div>
+      <div class="eyebrow">__EYEBROW__ · learn, quiz, then spaced review</div>
       <h1><span>__LANG__</span> drill</h1>
     </div>
     <div class="meta" id="meta"></div>
@@ -475,6 +586,7 @@ pre.trace .ln.now { background: var(--accent-soft); border-left-color: var(--acc
     <nav aria-label="Drill">
       <div class="navgroup"><h4>Every day</h4><div class="navlist" id="nav-day"></div></div>
       <div class="navgroup"><h4>Learn → quiz rounds</h4><div class="navlist" id="nav-rounds"></div></div>
+      <div class="navgroup" id="navg-mocks" hidden><h4>Mock papers</h4><div class="navlist" id="nav-mocks"></div></div>
       <div class="foot">
 __THEMEUI__
         <span>Progress saves in this browser only.</span>
@@ -502,17 +614,29 @@ __THEMEUI__
   </div>
 </dialog>
 
+<dialog id="ideaDlg" aria-labelledby="ideaWhere">
+  <div class="sheet-head">
+    <div class="eyebrow" id="ideaWhere"></div>
+    <button class="btn ghost" id="ideaClose" type="button" autofocus>Close</button>
+  </div>
+  <div class="notes" id="ideaBody"></div>
+</dialog>
+
 <script type="application/json" id="data">__DATA__</script>
 <script>__SCHED__</script>
 <script>__MACHINES__</script>
+__CC__
 <script>
 /* ==========================================================================
    __BANNER__ · APP
    · storage    one key, __KEY__, migrated on every load; an
                 unreadable key is copied aside before anything can overwrite it
-   · nav        Today, Review, fourteen rounds
+   · nav        Today, Review, fourteen rounds, the mock papers
+   · mocks      a timed paper: cover, paper, marking; a sitting never moves a card
    · today      what is due, the week ahead, accuracy on reviews, stubborn cards
    · session    one engine for a round's quiz and for review
+   · code check a code card's answer spliced into its test and run with xcc
+                (Drill.cc, inlined above); self-marked when that cannot run
    · data       backup, restore, CSV, reset; restore and reset leave an undo
    Namespace: window.Drill (the scheduler is Drill.sched, inlined above).
    ========================================================================== */
@@ -520,7 +644,7 @@ __THEMEUI__
   "use strict";
   const D = JSON.parse(document.getElementById("data").textContent);
   const Sched = window.Drill.sched;
-  const KEY = "__KEY__", SCHEMA_VERSION = 1;
+  const KEY = "__KEY__", SCHEMA_VERSION = 2;
   // About 400 days at 25 reviews a day. Today reads only the last 30.
   const LOG_CAP = 10000;
   // A miss comes back three cards later, at most twice, inside the same session.
@@ -529,8 +653,16 @@ __THEMEUI__
   const MATURE = 21;
   // Days of review the accuracy table looks back over.
   const WINDOW = 30;
-  const KIND = { mcq: "Choose one", out: "Write the output", code: "Write code" };
-  const KIND_ROW = { mcq: "Choose one", out: "Write the output", code: "Write code (self-marked)" };
+  // An output card may end in a compile or run-time error (PLAN-ds-drill.md B1). When any card
+  // in the page does, every output card asks which of the three happens, so the box never gives it away.
+  const OUTCOMES = Object.values(D.items).some(it => it.t === "out" && it.fails);
+  const KIND = { mcq: "Choose one", multi: "Choose all that apply", out: OUTCOMES ? "Output or error" : "Write the output",
+    fixline: "Fix one line", code: "Write code" };
+  // The in-page C check is on when the build kept the cards' tests (COURSES cc).
+  const CC_ON = Object.values(D.items).some(it => it.test);
+  const KIND_ROW = Object.assign({}, KIND, { code: CC_ON ? "Write code" : "Write code (self-marked)" });
+  // Today's accuracy table has one row per kind this page asks, in this order.
+  const KINDS = ["mcq", "multi", "out", "fixline", "code"].filter(k => Object.values(D.items).some(it => it.t === k));
 
   const ALL = [];
   const ROUND_OF = {};
@@ -540,6 +672,13 @@ __THEMEUI__
   const $ = (s, el = document) => el.querySelector(s);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const codeBlock = (s, cls = "code") => `<pre class="${cls}"><code>${esc(s)}</code></pre>`;
+  // Code whose answer names a line: each line carries its number, as the exam prints them.
+  const numbered = s => `<pre class="code num"><code>${s.replace(/\n$/, "").split("\n").map((l, i) => `<span class="ln" data-n="${i + 1}">${esc(l)}</span>`).join("")}</code></pre>`;
+  // A picker of the code's lines, blank lines left out: naming a line is a choice, not typing.
+  const linePick = (s, id) => `<select id="${id}"><option value="">Pick a line</option>${s.split("\n").map((l, i) => l.trim()
+    ? `<option value="${i + 1}">Line ${i + 1}: ${esc(l.trim().length > 56 ? l.trim().slice(0, 55) + "…" : l.trim())}</option>` : "").join("")}</select>`;
+  // A fixed line is compared token by token: spacing never counts, a joined word does.
+  const toks = s => (String(s).match(/[A-Za-z_0-9]+|\S/g) || []).join(" ");
   const strip = s => String(s || "").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/&quot;/g, '"');
   const today = () => Sched.dayIndex(Date.now());
   const dayLabel = (d, opts) => new Date(d * 86400000).toLocaleDateString("en-IN", Object.assign({ timeZone: "UTC" }, opts));
@@ -547,7 +686,7 @@ __THEMEUI__
   const main = $("#main");
 
   /* ---- storage ------------------------------------------------------- */
-  function blank() { return { v: SCHEMA_VERSION, cards: {}, rounds: {}, log: [], streak: { count: 0, last: null, grace: 2 } }; }
+  function blank() { return { v: SCHEMA_VERSION, cards: {}, rounds: {}, log: [], streak: { count: 0, last: null, grace: 2 }, mocks: {} }; }
   function migrate(s) {
     if (!s || typeof s !== "object" || Array.isArray(s)) return blank();
     const b = blank();
@@ -557,7 +696,23 @@ __THEMEUI__
     if (!s.streak || typeof s.streak !== "object") s.streak = b.streak;
     // A card from an older build keeps every value it has; only missing fields are filled.
     for (const id in s.cards) s.cards[id] = Object.assign(Sched.card(), s.cards[id]);
-    if (typeof s.v !== "number") s.v = SCHEMA_VERSION;
+    // Schema 2 added mock sittings (PLAN-c-drill-exam.md B3). A schema-1 state gains an empty
+    // record and is marked 2, so a schema-1 copy of this page refuses to write over it.
+    if (!s.mocks || typeof s.mocks !== "object" || Array.isArray(s.mocks)) s.mocks = b.mocks;
+    for (const pid in s.mocks) {
+      const m = s.mocks[pid];
+      if (!m || typeof m !== "object") { s.mocks[pid] = { open: null, sittings: [] }; continue; }
+      if (!Array.isArray(m.sittings)) m.sittings = [];
+      if (!m.open || typeof m.open.started !== "number" || !m.open.answers) m.open = null;
+      // ran (B6) holds what running each blank and program found; a B3 sitting has none,
+      // and its boxes are run the next time its marking opens.
+      m.sittings.forEach(x => {
+        if (!Array.isArray(x.self)) x.self = [];
+        if (!x.answers || typeof x.answers !== "object") x.answers = {};
+        if (!x.ran || typeof x.ran !== "object" || Array.isArray(x.ran)) x.ran = {};
+      });
+    }
+    if (typeof s.v !== "number" || s.v < SCHEMA_VERSION) s.v = SCHEMA_VERSION;
     return s;
   }
   let storageOK = true, readOnly = false;
@@ -665,12 +820,20 @@ __THEMEUI__
   }
 
   /* ---- navigation ---------------------------------------------------- */
+  const MOCKS = D.mocks || [];
+  const MOCK_BY = Object.fromEntries(MOCKS.map(p => [p.id, p]));
   const VIEWS = [{ id: "today", label: "Today", group: "day", n: "—" }, { id: "review", label: "Review", group: "day", n: "↺" }]
-    .concat(D.rounds.map(r => ({ id: r.id, label: r.title, group: "rounds", n: String(r.n) })));
+    .concat(D.rounds.map(r => ({ id: r.id, label: r.title, group: "rounds", n: String(r.n) })))
+    .concat(MOCKS.map(p => ({ id: p.id, label: p.title, group: "mocks", n: p.id.toUpperCase() })));
 
   function chipFor(v) {
     if (v.id === "today") return "";
     if (v.id === "review") { const q = dueNow(), n = q.list.length + q.backlog; return `<span class="chip ${n ? "low" : ""}">${n} due</span>`; }
+    if (MOCK_BY[v.id]) {
+      const rec = recOf(v.id);
+      if (rec.open) return `<span class="chip low">open</span>`;
+      return rec.sittings.length ? `<span class="chip ok">${bestOf(rec)}/${MOCK_BY[v.id].marks}</span>` : `<span class="chip">to do</span>`;
+    }
     const r = roundById(v.id), k = r.items.filter(id => state.cards[id]).length, rec = state.rounds[r.id];
     if (k === r.items.length) return `<span class="chip ok">${k}/${k}</span>`;
     if (k) return `<span class="chip learned">${k}/${r.items.length}</span>`;
@@ -679,7 +842,7 @@ __THEMEUI__
   }
   let current = "today";
   function renderNav() {
-    for (const g of ["day", "rounds"]) {
+    for (const g of ["day", "rounds", "mocks"]) {
       $("#nav-" + g).innerHTML = VIEWS.filter(v => v.group === g).map(v =>
         `<button class="navbtn" type="button" data-view="${v.id}" ${v.id === current ? 'aria-current="page"' : ""}><span class="n">${v.n}</span><span>${esc(v.label)}</span>${chipFor(v)}</button>`).join("");
     }
@@ -691,15 +854,15 @@ __THEMEUI__
   });
 
   let session = null;
-  document.addEventListener("keydown", e => { if (session && session.key) session.key(e); });
+  // While an idea sheet is open its keys are its own: Enter, G or M must not answer the card under it.
+  document.addEventListener("keydown", e => { if (session && session.key && !$("#ideaDlg").open) session.key(e); });
   // An answer box grows with what you type, so only the page scrolls (ui.md). Its rows stay the
   // smallest height; the border is added back because scrollHeight leaves it out.
-  document.addEventListener("input", e => {
-    const t = e.target;
-    if (t.tagName !== "TEXTAREA") return;
+  function fit(t) {
     t.style.height = "auto";
     t.style.height = t.scrollHeight + (t.offsetHeight - t.clientHeight) + "px";
-  });
+  }
+  document.addEventListener("input", e => { if (e.target.tagName === "TEXTAREA") fit(e.target); });
 
   let booted = false;
   function go(id, tab) {
@@ -709,12 +872,16 @@ __THEMEUI__
     try { history.replaceState(null, "", "#" + id + (tab === "quiz" ? "/quiz" : "")); } catch (e) {}
     if (id === "today") renderToday();
     else if (id === "review") renderReview();
+    else if (MOCK_BY[id]) renderMock(MOCK_BY[id]);
     else renderRound(roundById(id), tab || "learn");
     renderNav();
-    main.focus({ preventScroll: true });
-    if (booted && window.innerWidth <= 860) main.scrollIntoView({ block: "start" });
-    else if (booted) window.scrollTo({ top: 0 });
+    if (booted) toTop(); else main.focus({ preventScroll: true });
     booted = true;
+  }
+  function toTop() {
+    main.focus({ preventScroll: true });
+    if (window.innerWidth <= 860) main.scrollIntoView({ block: "start" });
+    else window.scrollTo({ top: 0 });
   }
 
   /* ---- today --------------------------------------------------------- */
@@ -725,12 +892,17 @@ __THEMEUI__
     const sched = scheduled();
     const mature = sched.filter(id => state.cards[id].interval >= MATURE).length;
     const since = t - WINDOW + 1;
-    const acc = { mcq: [0, 0], out: [0, 0], code: [0, 0] };
-    state.log.forEach(([d, id, ok, isReview]) => {
+    const acc = Object.fromEntries(KINDS.map(k => [k, [0, 0]])), ran = [0, 0];
+    state.log.forEach(([d, id, ok, isReview, how]) => {
       const it = D.items[id];
       if (!it || !isReview || d < since) return;
-      acc[it.t][1] += 1; acc[it.t][0] += ok ? 1 : 0;
+      const a = it.t === "code" && how === "r" ? ran : acc[it.t];
+      a[1] += 1; a[0] += ok ? 1 : 0;
     });
+    const frac = a => a[1] ? `${a[0]} / ${a[1]}` : "—";
+    // A check by running and your own mark are two kinds of evidence, so the code row
+    // keeps them apart: "12 / 15 checked by running · 3 / 4 self-marked".
+    const cell = k => k === "code" && CC_ON ? `<b>${frac(ran)}</b> checked by running · <b>${frac(acc.code)}</b> self-marked` : frac(acc[k]);
     // Worst first, and only the first few: a wall of forty cards is not a reading list.
     const stub = Sched.stubborn(state.cards, ALL).sort((a, b) => state.cards[b].lapses - state.cards[a].lapses);
     const STUB_SHOW = 8;
@@ -740,7 +912,7 @@ __THEMEUI__
     main.innerHTML = `
       <div class="eyebrow">Today · ${esc(dayLabel(t, { weekday: "long", day: "numeric", month: "long" }))} · the day turns at 04:00</div>
       <h2>${due ? "Review first, then learn" : sched.length ? "Nothing due. Learn something new" : "Start with round 1"}</h2>
-      <div class="today"><div class="t-queue">
+      <div class="today${MOCKS.length ? " has-mock" : ""}"><div class="t-queue">
       <div class="big">${due}<small> due now</small></div>
       ${q.backlog ? `<p class="prose">That is more than one sitting. Review takes ${Sched.CAP} at a time, oldest first, so ${q.backlog} wait for the next session. Two sessions today clears it.</p>` : ""}
       <div class="row">
@@ -750,20 +922,22 @@ __THEMEUI__
       ${next ? `<p class="src">${due ? "Suggested: clear today's review, then" : "Next:"} round ${next.n}, ${esc(next.title)} — about ${esc(next.mins)} min. A suggestion, not a lock: any round opens any time.</p>` : `<p class="src">Every round is scheduled. From here on the drill is review only.</p>`}
       </div>
 
+      ${MOCKS.length ? `<div class="t-mock"><h3>Mock papers</h3>${MOCKS.map(todayMock).join("")}</div>` : ""}
+
       <div class="t-fore"><h3>The next 7 days</h3>
       <div class="forecast">${fc.map((n, i) => `<div class="${i ? "" : "now"}">${i ? esc(dayLabel(t + i, { weekday: "short" })) : "Today"}<b>${n}</b></div>`).join("")}</div>
       <p class="src">Cards already scheduled, by the day they fall due. New rounds add to these.</p></div>
 
       <div class="t-stats"><h3>How reviews are going</h3>
       <table class="stats"><tr><th>Kind</th><th>Right first time</th><th>Over</th></tr>
-        ${["mcq", "out", "code"].map(k => `<tr><td>${KIND_ROW[k]}</td><td>${acc[k][1] ? `${acc[k][0]} / ${acc[k][1]}` : "—"}</td><td>reviews, last ${WINDOW} days</td></tr>`).join("")}
+        ${KINDS.map(k => `<tr><td>${KIND_ROW[k]}</td><td${k === "code" && CC_ON ? ' class="mixed"' : ""}>${cell(k)}</td><td>reviews, last ${WINDOW} days</td></tr>`).join("")}
       </table>
-      <p class="prose">Recognising the right line, predicting output and writing code are three skills, so they are three rows and never one figure. Code cards are marked by you against the model answer. Only reviews count here: a round's first quiz comes straight after the lesson and would flatter the number.</p>
+      <p class="prose">Recognising the right line, predicting output and writing code are different skills, so each kind is its own row and never one figure. ${CC_ON ? "A code card is checked by running your answer in this page with xcc. One you mark yourself, by choice or because the compiler could not start, is counted apart" : "Code cards are marked by you against the model answer"}. Only reviews count here: a round's first quiz comes straight after the lesson and would flatter the number.</p>
       <p class="prose"><b>${sched.length}</b> of ${ALL.length} cards scheduled · <b>${mature}</b> mature (next review ${MATURE}+ days away) · streak <b>${liveStreak()}</b> day${liveStreak() === 1 ? "" : "s"}, ${state.streak.grace} grace day${state.streak.grace === 1 ? "" : "s"} left</p></div>
 
       ${stub.length ? `<div class="t-stub"><h3>Stubborn cards</h3>
-      <p class="prose">Missed ${Sched.STUBBORN} or more times. Repetition alone is not fixing these, so reread the lesson they came from before the next review.</p>
-      <ul class="missed">${stub.slice(0, STUB_SHOW).map(id => `<li>${esc(qLabel(id))} <span class="src">· missed ${state.cards[id].lapses}×</span> <button class="btn ghost small" data-view="${ROUND_OF[id].id}" type="button">Round ${ROUND_OF[id].n} lesson</button></li>`).join("")}</ul>
+      <p class="prose">Missed ${Sched.STUBBORN} or more times. Repetition alone is not fixing these, so reread ${D.ideas ? "the idea behind each one" : "the lesson they came from"} before the next review.</p>
+      <ul class="missed">${stub.slice(0, STUB_SHOW).map(id => `<li>${esc(qLabel(id))} <span class="src">· missed ${state.cards[id].lapses}×</span> ${D.items[id].see ? seeBtn(D.items[id].see, "btn ghost small") : `<button class="btn ghost small" data-view="${ROUND_OF[id].id}" type="button">Round ${ROUND_OF[id].n} lesson</button>`}</li>`).join("")}</ul>
       ${stubRest.length ? `<p class="src">${stubRest.length} more, from round${restRounds.length === 1 ? "" : "s"} ${restRounds.join(", ")}. The worst ${STUB_SHOW} are shown first.</p>` : ""}</div>` : ""}
 
       <details class="how t-how"><summary>How the schedule works</summary><div class="prose">
@@ -830,6 +1004,35 @@ __THEMEUI__
 
   /* ---- session engine ------------------------------------------------ */
   const normOut = s => String(s).replace(/\r/g, "").split("\n").map(l => l.replace(/\s+$/, "")).join("\n").replace(/\n+$/, "");
+
+  /* ---- code check (PLAN-c-drill-exam.md B5) -------------------------- */
+  // xcc's C library has no such function (B1 measured 11 of 105 common ones missing;
+  // no card uses one), so a compile error naming one is xcc's gap, not your miss.
+  const CC_LACKS = ["ferror", "rewind", "clearerr", "abort", "system", "div", "hypot", "trunc", "cbrt", "clock", "difftime"];
+  // Your answer goes where the test says {a}, indented to its column, as verify_drill.py
+  // splices the model answer: the check runs exactly the program the build proved.
+  // A mock blank's {a} sits inside a line (B6), and goes in as typed.
+  const splice = (test, a) => test.replace(/^([ \t]*)\{a\}|\{a\}/gm, (m, ind) => ind === undefined ? a : a.split("\n").map(l => l.trim() ? ind + l : l).join("\n"));
+  function firstDiff(want, got) {
+    const w = normOut(want).split("\n"), g = normOut(got).split("\n");
+    for (let i = 0; i < Math.max(w.length, g.length); i++)
+      if (w[i] !== g[i]) return { line: i + 1, want: w[i] === undefined ? "(no line)" : w[i], got: g[i] === undefined ? "(no line)" : g[i] };
+    return null;
+  }
+  // A match is the output card's rule: compiled, exited 0, and printed expect, trailing
+  // spaces and blank lines aside. Nothing here says "correct": only "matched".
+  async function checkCode(it, text) {
+    const src = splice(it.test, text);
+    const r = Object.assign({ src }, await window.Drill.cc.run({ src, stdin: it.stdin || "", args: it.args || [] }));
+    if (r.phase === "compile") {
+      const lacks = [...r.err.matchAll(/`(\w+)' undeclared/g)].map(m => m[1]).find(n => CC_LACKS.includes(n));
+      return Object.assign(r, lacks ? { verdict: "lacks", lacks } : { verdict: "compile" });
+    }
+    if (r.phase !== "ok") return Object.assign(r, { verdict: r.phase });
+    if (r.code === 0 && normOut(r.out) === normOut(it.expect)) return Object.assign(r, { verdict: "match" });
+    return Object.assign(r, { verdict: "mismatch", diff: firstDiff(it.expect, r.out) });
+  }
+  window.Drill.checkCode = checkCode;
   function optHtml(o) {
     if (o.includes("\n")) return `<pre><code>${esc(o)}</code></pre>`;
     return esc(o).replace(/`([^`]+)`/g, "<code>$1</code>");
@@ -848,7 +1051,9 @@ __THEMEUI__
     const me = { key: null };
     session = me;
 
-    function record(entry, ok) {
+    // how: "r" (checked by running) or "s" (self-marked), on code cards only. An entry
+    // without it reads as self-marked, as every code card was before B5.
+    function record(entry, ok, how) {
       if (entry.rep === 0) {
         st.first += 1;
         if (ok) st.firstOK += 1; else st.wrong.push(entry.id);
@@ -856,7 +1061,7 @@ __THEMEUI__
         if (mode === "review" || !state.cards[entry.id]) {
           const c = state.cards[entry.id] || (state.cards[entry.id] = Sched.card());
           Sched.review(c, ok, today());
-          state.log.push([today(), entry.id, ok ? 1 : 0, mode === "review" ? 1 : 0]);
+          state.log.push([today(), entry.id, ok ? 1 : 0, mode === "review" ? 1 : 0, ...(how ? [how] : [])]);
           if (state.log.length > LOG_CAP) state.log.splice(0, state.log.length - LOG_CAP);
           bumpStreak();
           st.wrote += 1;
@@ -882,16 +1087,16 @@ __THEMEUI__
         <div class="qhead"><span>Question ${st.i + 1} / ${q.length}${mode === "review" ? ` · round ${r.n}` : ""}</span><span>${st.firstOK} right first time</span></div>
         <div class="bar"><i style="width:${st.i / q.length * 100}%"></i></div>
         <div class="qa"><div class="qcol">${tags}
-        <div class="qtext">${it.q || (it.t === "out" ? "What does this print?" : "")}</div>
+        <div class="qtext">${it.q || (it.t === "out" ? (OUTCOMES ? "What happens when this is compiled and run?" : "What does this print?") : it.t === "fixline" ? "One line is wrong. Name it and write it corrected." : "")}</div>
         ${it.msg ? codeBlock(it.msg, "out msg") : ""}
-        ${it.code ? codeBlock(it.code) : ""}
+        ${it.code ? (it.t === "fixline" || (it.t === "out" && OUTCOMES) ? numbered(it.code) : codeBlock(it.code)) : ""}
         ${it.stdin ? `<p class="src">The user types: <code>${esc(it.stdin.replace(/\n$/, "").replace(/\n/g, " ⏎ "))}</code></p>` : ""}
         ${it.args ? `<p class="src">Run as: <code>./prog ${esc(it.args.join(" "))}</code></p>` : ""}
         </div><div class="acol"><div id="ans" data-item="${entry.id}" data-rep="${entry.rep}"></div><div id="fbHost" aria-live="polite"></div></div></div>`;
       requestAnimationFrame(() => { const b = $(".bar i", host); if (b) b.style.width = ((st.i + 1) / q.length * 100) + "%"; });
       const ans = $("#ans", host), fbHost = $("#fbHost", host);
       const proof = it.from ? `<div class="proof">${esc(it.from)}${it.warn ? ` · compiles with a warning: ${esc(it.warn)}` : ""}</div>` : "";
-      const why = (it.ex ? `<div class="ex">${it.ex}</div>` : "") + proof;
+      const why = (it.ex ? `<div class="ex">${it.ex}</div>` : "") + proof + seeRow(it.see);
       const advance = () => { st.i += 1; step(); };
 
       function feedback(cls, title, body, nextBtn = true) {
@@ -921,6 +1126,106 @@ __THEMEUI__
           const n = +e.key;
           if (!editing(e) && n >= 1 && n <= it.opts.length) { e.preventDefault(); pick(ans.querySelectorAll(".opt")[n - 1]); }
         };
+      } else if (it.t === "multi") {
+        // Right only when every box matches, as the exam marks it: no part marks.
+        const order = shuffled(it.opts.length), want = new Set(it.a);
+        ans.innerHTML = `<div class="opts">${order.map((j, pos) => `<button class="opt" type="button" aria-pressed="false" data-j="${j}"><span class="k">${pos + 1}</span><span>${optHtml(it.opts[j])}</span></button>`).join("")}</div>
+          <div class="row"><button class="btn" id="chk" type="button">Check <kbd>Enter</kbd></button><span class="src">Pick every right option. One box wrong is a miss.</span></div>`;
+        const opts = [...ans.querySelectorAll(".opt")];
+        const flip = b => { if (!b.disabled) b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true"); };
+        opts.forEach(b => b.onclick = () => flip(b));
+        const check = () => {
+          if ($("#chk", ans).disabled) return;
+          const on = opts.filter(b => b.getAttribute("aria-pressed") === "true").map(b => +b.dataset.j);
+          const ok = on.length === want.size && on.every(j => want.has(j));
+          opts.forEach(b => { b.disabled = true; if (want.has(+b.dataset.j)) b.classList.add("right"); else if (on.includes(+b.dataset.j)) b.classList.add("wrong"); });
+          $("#chk", ans).disabled = true;
+          record(entry, ok);
+          feedback(ok ? "good" : "bad", ok ? "Right." : `Not quite. ${want.size === 1 ? "One option is" : want.size + " options are"} right; every box has to match.`, why);
+        };
+        $("#chk", ans).onclick = check;
+        me.key = e => {
+          if ($("#nextQ", fbHost)) return enterNext(e);
+          const n = +e.key;
+          if (!editing(e) && n >= 1 && n <= opts.length) { e.preventDefault(); flip(opts[n - 1]); }
+          // Enter checks even on a focused option, which Space toggles: one key never does both.
+          if (e.key === "Enter" && !editing(e)) { e.preventDefault(); check(); }
+        };
+      } else if (it.t === "fixline") {
+        ans.innerHTML = `<label class="lbl" for="lineIn">The wrong line</label>${linePick(it.code, "lineIn")}
+          <label class="lbl" for="fixIn">The line, corrected</label><input id="fixIn" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Pick a line, then edit it here">
+          <div class="row"><button class="btn" id="chk" type="button">Check <kbd>Enter</kbd></button><span class="src">Spacing does not count.</span></div>`;
+        const sel = $("#lineIn", ans), inp = $("#fixIn", ans), lines = it.code.split("\n");
+        // Picking a line puts its text in the box to edit, unless you have typed your own.
+        let filled = "";
+        sel.onchange = () => { if (inp.value === filled) inp.value = filled = sel.value ? lines[sel.value - 1].trim() : ""; };
+        sel.focus({ preventScroll: true });
+        const check = () => {
+          if (inp.readOnly) return;
+          const lineOK = +sel.value === it.bad;
+          const fixOK = [it.fix].concat(it.alt || []).some(f => toks(f) === toks(inp.value));
+          inp.readOnly = true; sel.disabled = true; $("#chk", ans).disabled = true;
+          const model = `<p>Line ${it.bad}, corrected:</p>${codeBlock(it.fix)}${it.alt && it.alt.length ? `<p class="src">Also accepted: ${it.alt.map(a => `<code>${esc(a)}</code>`).join(", ")}</p>` : ""}`;
+          if (lineOK && fixOK) { record(entry, true); feedback("good", "Right.", model + why); return; }
+          if (!lineOK) { record(entry, false); feedback("bad", sel.value ? `Line ${sel.value} is not the wrong one.` : "No line picked.", model + why); return; }
+          // The right line with another fix may still be right: your call, as on an output card.
+          feedback("bad", "Right line. Your fix is not one the build proved:", model + why +
+            `<div class="row"><button class="btn ghost" id="override" type="button">Mine does the same</button></div>`);
+          let counted = false;
+          const commit = ok2 => { if (!counted) { counted = true; record(entry, ok2); } };
+          $("#override", fbHost).onclick = () => { commit(true); advance(); };
+          $("#nextQ", fbHost).onclick = () => { commit(false); advance(); };
+        };
+        $("#chk", ans).onclick = check;
+        me.key = e => {
+          if (inp.readOnly) return enterNext(e);
+          if (e.key === "Enter" && e.target === inp) { e.preventDefault(); check(); }
+        };
+      } else if (it.t === "out" && OUTCOMES) {
+        // Three outcomes, as the exam asks them: the output; COMPILE ERROR and its line;
+        // RUNTIME ERROR, its line and what printed before it.
+        const SAYS = { "": "It runs and prints", compile: "COMPILE ERROR", runtime: "RUNTIME ERROR" };
+        const want = it.fails || "";
+        ans.innerHTML = `<div class="opts outcome" role="group" aria-label="What happens">${Object.entries(SAYS).map(([o, t], i) =>
+            `<button class="opt" type="button" aria-pressed="false" data-o="${o}"><span class="k">${i + 1}</span><span>${t}</span></button>`).join("")}</div>
+          <div id="atLine" hidden><label class="lbl" for="lineIn">At line</label>${linePick(it.code, "lineIn")}</div>
+          <div id="printed" hidden><label class="lbl" for="outIn" id="outLbl">The output</label><textarea id="outIn" rows="4" spellcheck="false" placeholder="Type the exact output, one line per line"></textarea></div>
+          <div class="row"><button class="btn" id="chk" type="button" disabled>Check <kbd>Ctrl+Enter</kbd></button><span class="src">Spaces inside a line count. Trailing spaces do not.</span></div>`;
+        const opts = [...ans.querySelectorAll(".opt")], sel = $("#lineIn", ans), inp = $("#outIn", ans);
+        let pick = null;
+        const choose = b => {
+          if (b.disabled) return;
+          pick = b.dataset.o;
+          opts.forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+          $("#atLine", ans).hidden = !pick;
+          $("#printed", ans).hidden = pick === "compile";
+          $("#outLbl", ans).textContent = pick === "runtime" ? "What it printed before the error (blank if nothing)" : "The output";
+          $("#chk", ans).disabled = false;
+        };
+        opts.forEach(b => b.onclick = () => choose(b));
+        const check = () => {
+          if (pick === null || inp.readOnly) return;
+          const ok = pick === want && (!want || +sel.value === it.line) && (want === "compile" || normOut(inp.value) === normOut(it.a));
+          inp.readOnly = true; sel.disabled = true; $("#chk", ans).disabled = true; opts.forEach(x => x.disabled = true);
+          const real = (want ? `<p>${SAYS[want]} at line ${it.line}${want === "runtime" ? (it.a ? ", after printing:" : ", before printing anything.") : "."}</p>` : "") +
+            (want === "compile" || (want === "runtime" && !it.a) ? "" : codeBlock(it.a, "out"));
+          if (ok) { record(entry, true); feedback("good", "Right.", real + why); return; }
+          // The override is for spacing in an output, so it is offered only when the outcome and line were right.
+          const near = pick === want && (!want || +sel.value === it.line);
+          feedback("bad", "Does not match. What really happens:", real + why +
+            (near ? `<div class="row"><button class="btn ghost" id="override" type="button">Mine was right (spacing only)</button></div>` : ""));
+          let counted = false;
+          const commit = ok2 => { if (!counted) { counted = true; record(entry, ok2); } };
+          if (near) $("#override", fbHost).onclick = () => { commit(true); advance(); };
+          $("#nextQ", fbHost).onclick = () => { commit(false); advance(); };
+        };
+        $("#chk", ans).onclick = check;
+        me.key = e => {
+          if (inp.readOnly) return enterNext(e);
+          const n = +e.key;
+          if (!editing(e) && e.target.tagName !== "SELECT" && n >= 1 && n <= 3) { e.preventDefault(); choose(opts[n - 1]); }
+          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); check(); }
+        };
       } else if (it.t === "out") {
         const multi = it.a.includes("\n");
         ans.innerHTML = (multi
@@ -947,24 +1252,112 @@ __THEMEUI__
           if (e.key === "Enter" && (!multi || e.ctrlKey || e.metaKey)) { e.preventDefault(); check(); }
         };
       } else {
-        ans.innerHTML = `<textarea id="codeIn" rows="7" spellcheck="false" placeholder="Write your answer here or on paper, then show the model answer"></textarea>
-          <div class="row"><button class="btn" id="reveal" type="button">Show model answer <kbd>Ctrl+Enter</kbd></button></div>`;
-        const box = $("#codeIn", ans);
+        // A code card is checked by running your answer when the page carries its test
+        // and the compiler starts (PLAN-c-drill-exam.md B5); otherwise you mark it yourself.
+        const canRun = !!(it.test && window.Drill.cc);
+        ans.innerHTML = `<textarea id="codeIn" rows="7" spellcheck="false" autocapitalize="off" placeholder="${canRun ? "Write your answer here, then run it" : "Write your answer here or on paper, then show the model answer"}"></textarea>
+          <div class="row">${canRun ? `<button class="btn" id="runIt" type="button">Run my code <kbd>Ctrl+Enter</kbd></button>` : ""}<button class="btn${canRun ? " ghost" : ""}" id="reveal" type="button">Show model answer${canRun ? "" : " <kbd>Ctrl+Enter</kbd>"}</button></div>
+          ${it.ccSelf ? `<p class="src">Marked by you: ${esc(it.ccSelf)}.</p>` : ""}
+          <p class="src" id="ccStatus" role="status"></p>`;
+        const box = $("#codeIn", ans), runBtn = $("#runIt", ans), revealBtn = $("#reveal", ans), status = $("#ccStatus", ans);
         box.focus({ preventScroll: true });
-        let revealed = false;
-        const reveal = () => {
-          if (revealed) return;
-          revealed = true; box.readOnly = true; $("#reveal", ans).disabled = true;
-          feedback("neutral", "Model answer. Mark yourself honestly.", codeBlock(it.a) + why +
-            `<div class="row"><button class="btn good" id="gotIt" type="button">I got it <kbd>G</kbd></button><button class="btn bad" id="missIt" type="button">I missed parts <kbd>M</kbd></button></div>`, false);
-          $("#gotIt", fbHost).onclick = () => { record(entry, true); advance(); };
-          $("#missIt", fbHost).onclick = () => { record(entry, false); advance(); };
+        // write -> running -> verdict. self is set when the verdict is yours to give.
+        let phase = "write", self = false;
+        const live = () => session === me && box.isConnected;
+        const model = `<div class="fb neutral"><strong>Model answer</strong>${codeBlock(it.a)}${why}</div>`;
+        const ranIn = src => `<details class="check"><summary>The program your code ran in</summary>${codeBlock(src)}</details>`;
+        // The verdict and its buttons come first, the model answer under them (A7): at
+        // 1366 x 768 the old order put "I got it" 529 px below the screen.
+        // Then both are brought into view: under a 7-line box they start below a laptop's screen.
+        function show(html) {
+          fbHost.innerHTML = html;
+          const f = $(".fb", fbHost), row = $(".row", fbHost);
+          f.scrollIntoView({ block: "nearest" });
+          row.scrollIntoView({ block: "nearest" });
+          requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove("enter")));
+        }
+        function lock() { box.readOnly = true; revealBtn.disabled = true; if (runBtn) runBtn.disabled = true; }
+        // Once a verdict is given, the model answer is on screen, so its button goes.
+
+        function selfMark(note) {
+          phase = "verdict"; self = true; lock(); status.textContent = ""; revealBtn.hidden = true;
+          show(`<div class="fb neutral enter"><strong>Mark yourself honestly</strong>${note ? `<p>${note}</p>` : ""}<p>Compare yours with the model answer below.</p></div>
+            <div class="row"><button class="btn good" id="gotIt" type="button">I got it <kbd>G</kbd></button><button class="btn bad" id="missIt" type="button">I missed parts <kbd>M</kbd></button></div>${model}`);
+          $("#gotIt", fbHost).onclick = () => { record(entry, true, "s"); advance(); };
+          $("#missIt", fbHost).onclick = () => { record(entry, false, "s"); advance(); };
           $("#gotIt", fbHost).focus({ preventScroll: true });
-        };
-        $("#reveal", ans).onclick = reveal;
+        }
+
+        function verdict(r) {
+          phase = "verdict"; revealBtn.hidden = true;
+          const nextRow = extra => `<div class="row">${extra}<button class="btn" id="nextQ" type="button">${st.i + 1 < q.length ? "Next question" : "See score"} <kbd>Enter</kbd></button></div>`;
+          if (r.verdict === "match") {
+            record(entry, true, "r");
+            show(`<div class="fb good enter"><strong>Output matched.</strong><p>Compiled here with xcc and run against this card's test: the output matched, line for line. That holds for the test's inputs and says nothing beyond them.${it.ccBlind ? " " + esc(it.ccBlind) : ""}</p></div>${nextRow("")}${model}`);
+            $("#nextQ", fbHost).onclick = advance;
+          } else {
+            const detail = {
+              mismatch: () => r.diff
+                ? `<p>Line ${r.diff.line}: expected <code>${esc(r.diff.want)}</code>, got <code>${esc(r.diff.got)}</code>.</p>`
+                : `<p>The output matched, but the program exited with status ${esc(r.code)}.</p>`,
+              compile: () => `<p>xcc's first lines:</p>${codeBlock(r.err.split("\n").slice(0, 8).join("\n"), "out")}`,
+              timeout: () => `<p>Stopped after 3 s — an endless loop?</p>`,
+              run: () => `<p>It stopped with an error: <code>${esc(r.err.trim().split("\n").pop())}</code>. An index past the end of an array is the usual cause.</p>`,
+            }[r.verdict]();
+            const said = r.verdict === "mismatch" && r.code !== 0 && r.err.trim() ? `<p>It wrote: <code>${esc(r.err.trim().split("\n")[0])}</code></p>` : "";
+            const title = { mismatch: "Does not match.", compile: "Did not compile.", timeout: "Did not finish.", run: "Crashed." }[r.verdict];
+            // One rule with output cards (D2): a mismatch may be xcc's fault, so it gets the override, once.
+            // A compile error, a crash or an endless loop is a miss.
+            show(`<div class="fb bad enter"><strong>${title}</strong>${detail}${said}${ranIn(r.src)}</div>
+              ${nextRow(r.verdict === "mismatch" ? `<button class="btn ghost" id="override" type="button">Mine is right — the check is wrong</button>` : "")}${model}`);
+            let counted = false;
+            const commit = ok => { if (!counted) { counted = true; record(entry, ok, "r"); } };
+            if ($("#override", fbHost)) $("#override", fbHost).onclick = () => { commit(true); advance(); };
+            $("#nextQ", fbHost).onclick = () => { commit(false); advance(); };
+          }
+          // After the verdict a run is practice: it shows its result and moves nothing.
+          box.readOnly = false; runBtn.disabled = false;
+          runBtn.innerHTML = "Run again <kbd>Ctrl+Enter</kbd>";
+          $("#nextQ", fbHost).focus({ preventScroll: true });
+        }
+
+        async function runIt() {
+          if (phase === "running" || (phase === "verdict" && self)) return;
+          const practice = phase === "verdict";
+          const was = phase;
+          phase = "running"; lock();
+          status.textContent = "Compiling and running with xcc…";
+          const r = await checkCode(it, box.value);
+          if (!live()) return;
+          if (practice) {
+            phase = was; box.readOnly = false; runBtn.disabled = false;
+            status.textContent = "Practice run, nothing recorded: " + ({
+              match: "the output matched.",
+              mismatch: r.diff ? `line ${r.diff.line} expected ${r.diff.want}, got ${r.diff.got}.` : `the output matched, but it exited with status ${r.code}.`,
+              compile: "it did not compile: " + r.err.split("\n")[0],
+              timeout: "stopped after 3 s — an endless loop?",
+              run: "it crashed: " + r.err.trim().split("\n").pop(),
+              lacks: `xcc lacks ${r.lacks}().`,
+              unavailable: "the compiler could not start: " + r.err,
+            }[r.verdict]);
+            return;
+          }
+          status.textContent = "";
+          if (r.verdict === "unavailable") return selfMark(`The page could not start its C compiler here: ${esc(r.err)}. Mark yourself.`);
+          if (r.verdict === "lacks") return selfMark(`xcc lacks <code>${esc(r.lacks)}()</code> — mark yourself.`);
+          verdict(r);
+        }
+        if (runBtn) runBtn.onclick = runIt;
+        revealBtn.onclick = () => { if (phase === "write") selfMark(canRun ? "You showed the model answer without running yours." : ""); };
         me.key = e => {
-          if (!revealed) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); reveal(); } return; }
-          if (editing(e)) return;
+          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            if (phase === "write") canRun ? runIt() : revealBtn.click();
+            else if (phase === "verdict" && !self) runIt();
+            return;
+          }
+          if (phase !== "verdict" || editing(e)) return;
+          if (!self) return enterNext(e);
           if (e.key === "g" || e.key === "G") { e.preventDefault(); $("#gotIt", fbHost).click(); }
           if (e.key === "m" || e.key === "M") { e.preventDefault(); $("#missIt", fbHost).click(); }
         };
@@ -989,7 +1382,7 @@ __THEMEUI__
           ${mode === "round" ? (st.wrote ? `<p><b>${st.wrote}</b> new card${st.wrote === 1 ? "" : "s"} scheduled. They come back in Review tomorrow.</p>` : `<p>Practice only. Nothing was scheduled or moved.</p>`) : ""}
           <p>Next due: <b>${fc[1]}</b> tomorrow · <b>${week}</b> in the next 7 days.</p>
         </div>
-        ${uniqueWrong.length ? `<ul class="missed">${uniqueWrong.map(id => `<li>${esc(qLabel(id))}</li>`).join("")}</ul>` : ""}
+        ${uniqueWrong.length ? `<ul class="missed">${uniqueWrong.map(id => `<li>${esc(qLabel(id))}${D.items[id].see ? " " + seeBtn(D.items[id].see, "btn ghost small") : ""}</li>`).join("")}</ul>` : ""}
         <div class="row">
           ${mode === "review" && dueNow().list.length ? `<button class="btn" data-view="review" type="button">Next ${Math.min(Sched.CAP, dueNow().list.length + dueNow().backlog)}</button>` : ""}
           ${nextRound ? `<button class="btn ${mode === "review" ? "ghost" : ""}" data-view="${nextRound.id}" type="button">Round ${nextRound.n}: ${esc(nextRound.title)}</button>` : ""}
@@ -1059,7 +1452,8 @@ __THEMEUI__
   };
   const dlg = $("#resetDlg");
   $("#resetBtn").onclick = () => {
-    $("#resetText").textContent = `This clears ${Object.keys(state.cards).length} scheduled cards, ${state.log.length} logged answers and your streak in this browser.`;
+    const sat = Object.values(state.mocks).reduce((n, m) => n + m.sittings.length + (m.open ? 1 : 0), 0);
+    $("#resetText").textContent = `This clears ${Object.keys(state.cards).length} scheduled cards, ${state.log.length} logged answers${sat ? `, ${sat} mock sitting${sat === 1 ? "" : "s"}` : ""} and your streak in this browser.`;
     dlg.showModal();
   };
   $("#resetNo").onclick = () => dlg.close();
@@ -1072,8 +1466,413 @@ __THEMEUI__
     offerUndo("reset", "<b>Progress reset.</b> The state before it was kept.");
   };
 
+  /* ---- idea sheet (PLAN-c-drill-exam.md B2) ---------------------------- */
+  // One idea of a lesson, cloned from its round's notes into a dialog over whatever you
+  // are doing, so a review keeps its place and its in-session repeats. It saves nothing.
+  // Esc, the back gesture (a modal dialog's close request) and Close shut it, and the
+  // page goes back to where it stood.
+  const ideaDlg = $("#ideaDlg");
+  let ideaFrom = 0;
+  function openIdea(id) {
+    const meta = D.ideas && D.ideas[id], r = meta && roundById(meta.round);
+    if (!r) return false;
+    const t = document.createElement("template");
+    t.innerHTML = r.notes;
+    const sec = t.content.querySelector(`section.idea[data-idea="${CSS.escape(id)}"]`);
+    if (!sec) return false;
+    sec.removeAttribute("tabindex");
+    $("#ideaWhere").textContent = `Idea ${r.n}.${meta.n} · Round ${r.n}, ${r.title}`;
+    $("#ideaBody").replaceChildren(sec);
+    Machines.init($("#ideaBody"));
+    if (!ideaDlg.open) {
+      ideaFrom = window.scrollY;
+      ideaDlg.style.setProperty("--sheet-top", ideaFrom + 16 + "px");
+      ideaDlg.showModal();
+    }
+    return true;
+  }
+  $("#ideaClose").onclick = () => ideaDlg.close();
+  ideaDlg.addEventListener("close", () => { $("#ideaBody").replaceChildren(); window.scrollTo(0, ideaFrom); });
+  // A lesson map's item scrolls to its idea and moves focus there; the address names views only.
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-goto]"), notes = b && b.closest(".notes");
+    const sec = notes && notes.querySelector(`section.idea[data-idea="${CSS.escape(b.dataset.goto)}"]`);
+    if (!sec) return;
+    sec.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    sec.focus({ preventScroll: true });
+  });
+  window.Drill.openIdea = openIdea;
+
+  /* ---- mock papers (PLAN-c-drill-exam.md B3) ---------------------------- */
+  // A paper is sat as a printed one is: every question on one page, against a clock that
+  // counts from the saved start, so a reload or a closed tab keeps time. Answers save on
+  // every keystroke. A sitting never touches cards or the log: a mock measures, and only
+  // Review moves the schedule. Its record: {open: {started, answers}, sittings: [{started,
+  // submitted, answers, marks, self}]}, answers keyed by part ("m1.leap#0"), self the parts
+  // you marked right yourself, marks the total with them, ran what running each blank and
+  // program here found (B6).
+  const UNDO_MS = 6000;          // ui-tips 04: long enough to notice and reach Undo; paused while held
+  const LOW_MS = 10 * 60000;     // the clock turns to the accent with 10 minutes left
+  const recOf = pid => state.mocks[pid] || { open: null, sittings: [] };
+  const bestOf = rec => Math.max(...rec.sittings.map(x => x.marks));
+  const partKey = (q, n) => `${q.id}#${n}`;
+  const squash = t => String(t).replace(/\s+/g, "");
+  const deadline = (p, open) => open.started + p.mins * 60000;
+  const clockText = ms => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
+  const plural = (n, w, many = w + "s") => `${n} ${n === 1 ? w : many}`;
+  const roundsOf = p => p.rounds.map(roundById);
+  const BOX_NAME = { out: "Output", blank: "Blank", code: "Program", mcq: "Choose one", multi: "Choose all that apply", line: "The wrong line", fix: "The line, corrected" };
+  const PICK = { mcq: "radio", multi: "checkbox" }, LETTER = "ABCDEFGH";
+  // A choice box stores the ticked indices, ascending, joined by commas; a line box the line's number.
+  const picks = v => String(v || "").split(",").filter(x => x !== "").map(Number).sort((x, y) => x - y);
+  const spanOf = p => { const rs = roundsOf(p); return rs.length > 1 ? `${rs[0].n}–${rs[rs.length - 1].n}` : String(rs[0].n); };
+  const learnedOf = p => roundsOf(p).filter(r => r.items.every(id => state.cards[id])).length;
+  const ideaNo = id => `${roundById(D.ideas[id].round).n}.${D.ideas[id].n}`;
+  // One way to point at an idea, everywhere (B4): a card's feedback, the stubborn list, a
+  // session's missed list and a paper's marking. Any [data-see] opens the sheet.
+  const seeBtn = (id, cls = "btn ghost") => `<button class="${cls}" type="button" data-see="${id}">See idea ${ideaNo(id)}</button>`;
+  const seeRow = id => id && D.ideas && D.ideas[id] ? `<div class="row">${seeBtn(id)}<span class="src">${esc(D.ideas[id].title)}</span></div>` : "";
+
+  // An output box by normOut, as the quiz marks one. A blank by its accepted forms, spaces
+  // ignored, or by running it (B6): an equivalent form no list foresaw scores when its test
+  // prints what the key's does. A program only by running it, or by your own mark.
+  const formRight = (part, ans) => part.t === "blank" && [part.a].concat(part.alt || []).some(f => squash(f) === squash(ans));
+  // A choice box is right only when the ticked set is exactly the key: one box off is 0,
+  // as the exam marks it (PLAN-ds-drill.md A2). A corrected line counts only under the right
+  // line (sib, the line box before it), token by token, as on a card.
+  function rightPart(part, ans, ran, sib) {
+    if (!ans || !ans.trim()) return false;
+    if (PICK[part.t]) return picks(ans).join(",") === [].concat(part.a).sort((x, y) => x - y).join(",");
+    if (part.t === "line") return +ans === part.a;
+    if (part.t === "fix") return +sib === part.bad && [part.a].concat(part.alt || []).some(f => toks(f) === toks(ans));
+    if (part.t === "out") return normOut(ans) === normOut(part.a);
+    return formRight(part, ans) || !!(ran && ran.v === "match");
+  }
+  const sibOf = (sit, q, n, part) => part.t === "fix" ? sit.answers[partKey(q, n - 1)] : undefined;
+  const autoRight = (sit, q, n, part) => rightPart(part, sit.answers[partKey(q, n)], (sit.ran || {})[partKey(q, n)], sibOf(sit, q, n, part));
+  function scoreOf(p, sit) {
+    let total = 0, self = 0;
+    const lost = {};
+    p.questions.forEach(q => q.parts.forEach((part, n) => {
+      const k = partKey(q, n), auto = autoRight(sit, q, n, part), mine = !auto && sit.self.includes(k);
+      const got = auto || mine ? part.marks : 0, rid = D.ideas[q.see].round, l = lost[rid] || (lost[rid] = [0, 0]);
+      total += got; if (mine) self += part.marks;
+      l[0] += part.marks - got; l[1] += part.marks;
+    }));
+    return { total, self, lost };
+  }
+
+  function todayMock(p) {
+    const rec = recOf(p.id), P = p.id.toUpperCase(), n = rec.sittings.length, last = rec.sittings[n - 1];
+    const act = rec.open ? `Continue ${P} · ${Math.max(0, Math.ceil((deadline(p, rec.open) - Date.now()) / 60000))} min left` : `Sit ${P} · ${p.mins} min`;
+    return `<p class="prose"><b>${P}, ${esc(p.title)}:</b> ${p.marks} marks in ${p.mins} minutes. Covers rounds ${spanOf(p)}; you have learned ${learnedOf(p)} of them.</p>
+      <p class="src">${n ? `Best ${bestOf(rec)} / ${p.marks} · last ${last.marks} / ${p.marks}, ${plural(n, "sitting")}.` : "Not sat yet."} A suggestion, not a lock: a paper opens any time.</p>
+      <div class="row"><button class="btn ghost" data-view="${p.id}" type="button">${act}</button></div>`;
+  }
+
+  function renderMock(p) {
+    if (recOf(p.id).open) renderPaper(p); else renderCover(p);
+  }
+  function renderCover(p) {
+    const rec = recOf(p.id), n = rec.sittings.length, P = p.id.toUpperCase();
+    const per = roundsOf(p).map(r => {
+      const qs = p.questions.filter(q => D.ideas[q.see].round === r.id);
+      return `<tr><td>${r.n} · ${esc(r.title)}</td><td>${qs.length}</td><td>${qs.reduce((t, q) => t + q.parts.reduce((u, x) => u + x.marks, 0), 0)}</td></tr>`;
+    }).join("");
+    main.innerHTML = `<div class="paper"><div class="eyebrow">Mock paper ${P} · ${esc(p.model)}</div>
+      <h2>${esc(p.title)}</h2>
+      <div class="cover"><div>
+      <ol class="prose rules">
+        <li>${p.marks} marks in ${p.mins} minutes: ${p.questions.length} questions from rounds ${spanOf(p)}, all on one page.</li>
+        <li>The clock starts at Start and keeps running if you leave this page or close the tab.</li>
+        <li>Answers save as you type. At 0:00, what was saved is submitted.</li>
+        ${p.questions.some(q => q.parts.some(x => PICK[x.t])) ? `<li>A choose-all question earns its marks only when the boxes you tick are exactly the right set; one box off is 0. No part marks inside a box.</li>` : ""}
+        ${OUTCOMES && p.questions.some(q => q.parts.some(x => x.t === "out")) ? `<li>For a program that does not compile, write <code>COMPILE ERROR</code> and the line, as <code>COMPILE ERROR 7</code>. For one that crashes, write <code>RUNTIME ERROR</code> and the line on the first line, then what it printed before the crash.</li>` : ""}
+        <li>Write output exactly as printed.${p.questions.some(q => q.parts.some(runnable)) ? " Blanks and programs are marked by running them here." : ""} You can overrule a box marked wrong, and the score says how many marks you gave yourself.</li>
+      </ol>
+      <p class="src">Covers rounds ${spanOf(p)}; you have learned ${learnedOf(p)} of them. A sitting moves no card's schedule.</p>
+      ${n ? `<p class="prose"><b>Sitting ${n + 1}:</b> you have seen these questions, so its score will flatter you.</p>` : ""}
+      <div class="row"><button class="btn" id="mockStart" type="button">${n ? `Start sitting ${n + 1}` : "Start"} · ${p.mins} min</button></div></div>
+      <div><h3>What it asks</h3>
+      <table class="stats"><tr><th>Round</th><th>Questions</th><th>Marks</th></tr>${per}</table>
+      <p class="src">Each question counts under the round of the idea it tests.</p>
+      ${n ? `<h3>Past sittings</h3><ul class="sittings">${rec.sittings.map((x, i) => `<li><span>Sitting ${i + 1} · ${esc(dayLabel(Sched.dayIndex(x.submitted), { day: "numeric", month: "short" }))} · <b>${x.marks} / ${p.marks}</b></span><button class="btn ghost" type="button" data-result="${i}">See its marking</button></li>`).reverse().join("")}</ul>` : ""}</div></div></div>`;
+    $("#mockStart").onclick = () => {
+      const r = state.mocks[p.id] || (state.mocks[p.id] = { open: null, sittings: [] });
+      r.open = { started: Date.now(), answers: {} };
+      save(); go(p.id);
+    };
+    main.querySelectorAll("[data-result]").forEach(b => b.onclick = () => { renderResult(p, +b.dataset.result, false); toTop(); });
+  }
+
+  function box(q, n, part, val) {
+    const id = `a-${q.id}-${n}`, label = `${part.label || BOX_NAME[part.t]} · ${plural(part.marks, "mark")}`;
+    if (PICK[part.t]) {
+      const on = new Set(String(val).split(","));
+      return `<fieldset class="box-pick"><legend class="box">${esc(label)}</legend><div class="opts">${part.opts.map((o, j) =>
+        `<label class="opt pick"><input type="${PICK[part.t]}" name="${id}" value="${j}" data-part="${partKey(q, n)}"${on.has(String(j)) ? " checked" : ""}><span class="k">${LETTER[j]}</span><span>${optHtml(o)}</span></label>`).join("")}</div></fieldset>`;
+    }
+    if (part.t === "line")
+      return `<label class="box" for="${id}">${esc(label)}</label><select id="${id}" data-part="${partKey(q, n)}"><option value="">Pick a line</option>${q.code.split("\n").map((l, i) => l.trim()
+        ? `<option value="${i + 1}"${String(val) === String(i + 1) ? " selected" : ""}>Line ${i + 1}</option>` : "").join("")}</select>`;
+    // An output box never shows its answer's line count on a page with error outcomes: the count would give the outcome away.
+    const lines = part.t === "fix" ? 1 : part.a.split("\n").length;
+    const rows = part.t === "code" ? Math.max(8, lines) : part.t === "out" && OUTCOMES ? Math.max(3, lines) : lines;
+    const attrs = `id="${id}" data-part="${partKey(q, n)}" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"`;
+    return `<label class="box" for="${id}">${esc(label)}</label>` +
+      (rows > 1 ? `<textarea ${attrs} rows="${rows + 1}">${esc(val)}</textarea>` : `<input type="text" ${attrs} value="${esc(val)}">`);
+  }
+  // A question names its line by number when it has a line box, or asks for an outcome.
+  const qCode = q => !q.code ? "" : q.parts.some(x => x.t === "line" || (x.t === "out" && OUTCOMES)) ? numbered(q.code) : codeBlock(q.code);
+  // A section's head, printed where the section changes, with its marking rule.
+  const secHead = (q, i, qs) => q.sec && (!i || qs[i - 1].sec !== q.sec) ? `<h3 class="sec">${esc(q.sec)}</h3>` : "";
+  // A paper with a code bank prints its programs once, before the questions, under the
+  // snippet numbers the questions name, as the end-semester paper does.
+  const bankOf = p => p.questions.filter(q => q.bank).sort((x, y) => x.bank.localeCompare(y.bank));
+  const bankRef = q => `<div class="row"><button class="btn ghost" type="button" data-snip="${q.bank}">Snippet ${q.bank}</button><span class="src">in the code bank</span></div>`;
+  function renderPaper(p) {
+    const rec = recOf(p.id), open = rec.open, P = p.id.toUpperCase();
+    main.innerHTML = `<div class="paper"><div class="eyebrow">Mock paper ${P} · sitting ${rec.sittings.length + 1}</div>
+      <h2>${esc(p.title)}</h2>
+      <div class="paper-bar"><span class="clock" id="mockClock" role="timer" aria-label="Time left"></span><span id="mockCount"></span></div>
+      ${p.bank ? `<section class="bank"><h3 class="sec">Code bank</h3><p class="src">Each question names its snippet. The line numbers are the ones the answers use.</p>
+        ${bankOf(p).map(q => `<div class="snip" id="snip-${q.bank}"><b class="box">Snippet ${q.bank}</b>${qCode(q)}</div>`).join("")}</section>` : ""}
+      ${p.questions.map((q, i, qs) => `${secHead(q, i, qs)}<section class="mq"><div class="qa"><div class="qcol">
+        <span class="kind">Q${i + 1} · ${plural(q.parts.reduce((t, x) => t + x.marks, 0), "mark")}</span>
+        <div class="qtext">${q.q}</div>${q.bank ? bankRef(q) : qCode(q)}</div>
+        <div class="acol">${q.parts.map((part, n) => box(q, n, part, open.answers[partKey(q, n)] || "")).join("")}</div></div></section>`).join("")}
+      <div class="row"><button class="btn" id="mockSubmit" type="button">Submit</button><span class="src">Marks the paper at once. Undo stays for 6 seconds.</span></div></div>`;
+    main.querySelectorAll(".paper textarea").forEach(fit);
+    $("#mockSubmit").onclick = () => submitMock(p, false);
+    tickMocks();
+  }
+  function countAnswered(p) {
+    const el = $("#mockCount"), open = recOf(p.id).open;
+    if (!el || !open) return;
+    const all = p.questions.reduce((t, q) => t + q.parts.length, 0);
+    el.textContent = `${Object.values(open.answers).filter(v => v.trim()).length} of ${all} boxes answered`;
+  }
+  const PICK_TYPES = new Set(["radio", "checkbox"]);
+  main.addEventListener("click", e => {
+    const b = e.target.closest("[data-snip]"), t = b && document.getElementById("snip-" + b.dataset.snip);
+    if (t) t.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
+  main.addEventListener("input", e => {
+    const k = e.target.dataset && e.target.dataset.part, p = MOCK_BY[current], open = p && recOf(p.id).open;
+    if (!k || !open) return;
+    open.answers[k] = PICK_TYPES.has(e.target.type)
+      ? [...main.querySelectorAll(`[data-part="${CSS.escape(k)}"]:checked`)].map(x => x.value).join(",") : e.target.value;
+    save(); countAnswered(p);
+  });
+
+  // One tick for every open paper, on whatever view: time-up submits what was saved.
+  function tickMocks() {
+    const now = Date.now();
+    for (const p of MOCKS) {
+      const open = recOf(p.id).open;
+      if (!open || now < deadline(p, open)) continue;
+      submitMock(p, true);
+      if (current !== p.id || !booted) banner(`<b>Time is up on ${p.id.toUpperCase()}.</b> What was saved was submitted.`, { actions: `<button class="btn ghost small" type="button" data-view="${p.id}">Open ${p.id.toUpperCase()}</button>`, dismiss: true });
+    }
+    const c = $("#mockClock"), p = MOCK_BY[current], open = p && recOf(p.id).open;
+    if (!c || !open) return;
+    const left = deadline(p, open) - now;
+    c.textContent = `${clockText(left)} left`;
+    c.classList.toggle("low", left <= LOW_MS);
+    countAnswered(p);
+  }
+  function submitMock(p, timeUp) {
+    const rec = state.mocks[p.id], open = rec && rec.open;
+    if (!open) return;
+    const sit = { started: open.started, submitted: timeUp ? deadline(p, open) : Date.now(), answers: open.answers, marks: 0, self: [], ran: {} };
+    sit.marks = scoreOf(p, sit).total;
+    rec.sittings.push(sit);
+    rec.open = null;
+    save(); renderNav();
+    if (current !== p.id || !booted) return checkSitting(p, sit);
+    if (!timeUp) pendingUndo = { pid: p.id, sit, open, remaining: UNDO_MS, paused: false, last: performance.now(), timer: setInterval(tickUndo, 100) };
+    renderResult(p, rec.sittings.length - 1, !timeUp);
+    toTop();
+  }
+
+  /* ---- running a paper's blanks and programs (PLAN-c-drill-exam.md B6) ---- */
+  // On submit, each blank or program that is answered and not already right by an accepted
+  // form is run here, one at a time, through the code card's own check (checkCode). What
+  // each run found is kept on the sitting, so a mark never rests on running it again. If the
+  // compiler cannot start, nothing is kept: blanks fall back to their accepted forms, a
+  // program to your own mark, and the marking says why.
+  const runnable = part => part.t !== "out" && !!part.test && !!window.Drill.cc;
+  const checking = new Set();     // sittings whose boxes are being run
+  let ccDown = null;              // why the compiler could not start, in this page load
+  function toRun(p, sit) {
+    const out = [];
+    p.questions.forEach(q => q.parts.forEach((part, n) => {
+      const k = partKey(q, n), ans = sit.answers[k] || "";
+      if (runnable(part) && ans.trim() && !formRight(part, ans) && !(sit.ran && sit.ran[k])) out.push([k, part]);
+    }));
+    return ccDown ? [] : out;
+  }
+  function ranRecord(r) {
+    if (r.verdict === "mismatch") return r.diff ? { v: "mismatch", line: r.diff.line, want: r.diff.want, got: r.diff.got } : { v: "mismatch", code: r.code };
+    if (r.verdict === "compile") return { v: "compile", err: r.err.split("\n").slice(0, 8).join("\n") };
+    if (r.verdict === "run") return { v: "run", err: r.err.trim().split("\n").pop() };
+    if (r.verdict === "lacks") return { v: "lacks", lacks: r.lacks };
+    return { v: r.verdict };
+  }
+  function checkSitting(p, sit) {
+    if (checking.has(sit) || !toRun(p, sit).length) return;
+    checking.add(sit);
+    refreshResult(p, sit);
+    (async () => {
+      for (const [k, part] of toRun(p, sit)) {
+        const r = await checkCode(part, sit.answers[k]);
+        if (r.verdict === "unavailable") { ccDown = r.err; break; }
+        (sit.ran || (sit.ran = {}))[k] = ranRecord(r);
+      }
+    })().finally(() => {
+      checking.delete(sit);
+      const rec = state.mocks[p.id];
+      if (rec && rec.sittings.includes(sit)) { sit.marks = scoreOf(p, sit).total; save(); renderNav(); }
+      refreshResult(p, sit);
+    });
+  }
+  // Redraw a sitting's marking if it is the one on screen, keeping the undo toast and focus.
+  function refreshResult(p, sit) {
+    const host = main.querySelector(".paper[data-sit]"), rec = state.mocks[p.id];
+    if (current !== p.id || !host || !rec || rec.sittings[+host.dataset.sit] !== sit) return;
+    const f = document.activeElement, sel = f && f.dataset && f.dataset.self ? `[data-self="${CSS.escape(f.dataset.self)}"]` : f && f.id && host.contains(f) ? "#" + CSS.escape(f.id) : null;
+    renderResult(p, +host.dataset.sit, !!(pendingUndo && pendingUndo.sit === sit));
+    const again = sel && main.querySelector(sel);
+    if (again) again.focus({ preventScroll: true });
+  }
+  // One line on what running the box found; nothing for a box no run was needed for.
+  function ranLine(part, ran, pending, ans) {
+    if (part.t === "out" || !ans.trim() || formRight(part, ans)) return "";
+    if (pending) return `<p class="ran">Running it here with xcc…</p>`;
+    if (!ran) {
+      if (!part.test) return "";
+      const why = ccDown ? `the page could not start its C compiler here: ${esc(ccDown)}` : "the C compiler is not in this page";
+      return `<p class="ran">Not run: ${why}. ${part.t === "blank" ? "Marked by its accepted forms." : "Mark it yourself against the model answer and its points."}</p>`;
+    }
+    return `<p class="ran">${{
+      match: () => "Ran here with xcc against this question's test: the output matched. That holds for the test's inputs only." + (part.blind ? " " + part.blind : ""),
+      mismatch: () => ran.line ? `Ran here with xcc: line ${ran.line} expected <code>${esc(ran.want)}</code>, got <code>${esc(ran.got)}</code>.` : `Ran here with xcc: the output matched, but the program exited with status ${esc(ran.code)}.`,
+      compile: () => "Ran here with xcc: it did not compile.",
+      timeout: () => "Ran here with xcc: stopped after 3 s — an endless loop?",
+      run: () => `Ran here with xcc: it crashed, <code>${esc(ran.err)}</code>. An index past the end of an array is the usual cause.`,
+      lacks: () => `Not run: xcc lacks <code>${esc(ran.lacks)}()</code>. Mark it yourself.`,
+    }[ran.v]()}</p>${ran.v === "compile" ? codeBlock(ran.err, "out") : ""}`;
+  }
+  // Which override a wrong box offers. As on a code card (D2), a run that compiled and
+  // printed something else may be xcc's fault, so it gets one; a compile error, a crash or
+  // an endless loop is a miss.
+  function overrideLabel(part, ran, sib) {
+    if (PICK[part.t] || part.t === "line") return null;
+    if (part.t === "fix") return +sib === part.bad ? "Mine does the same" : null;
+    if (part.t === "out") return "Mine was right (spacing only)";
+    if (!ran || ran.v === "lacks") return part.t === "code" ? (part.points ? "Mine meets the marking points" : "Mine does what the model answer does") : "Mine is right";
+    return ran.v === "mismatch" ? "Mine is right — the check is wrong" : null;
+  }
+  // An answer as the marking shows it: a choice by its letters and text, a line by its number.
+  function shown(part, v, cls) {
+    if (PICK[part.t]) return `<ul class="picked">${picks([].concat(v).join(",")).map(j => `<li><b>${LETTER[j]}</b> ${optHtml(part.opts[j])}</li>`).join("")}</ul>`;
+    return codeBlock(part.t === "line" ? `Line ${v}` : String(v), cls);
+  }
+  function partResult(q, n, part, sit) {
+    const k = partKey(q, n), ans = sit.answers[k] || "", ran = (sit.ran || {})[k], auto = autoRight(sit, q, n, part), mine = !auto && sit.self.includes(k);
+    const label = part.label || BOX_NAME[part.t], over = !auto && ans.trim() ? (mine ? "Undo my mark" : overrideLabel(part, ran, sibOf(sit, q, n, part))) : null;
+    return `<div class="mp ${auto || mine ? "ok" : "miss"}" data-k="${k}"><div class="box">${esc(label)} · ${auto || mine ? part.marks : 0} of ${plural(part.marks, "mark")}${mine ? " · marked right by you" : ""}</div>
+      <div class="mp-pair"><div><b>Yours</b>${ans.trim() ? shown(part, ans, "plain mine") : `<p class="src">Left empty.</p>`}</div>
+      <div><b>${part.t === "code" ? "Model answer" : "Answer"}</b>${shown(part, part.a, "plain")}${part.alt && part.alt.length ? `<p class="src">Also right: ${part.alt.map(a => `<code>${esc(a)}</code>`).join(", ")}</p>` : ""}</div></div>
+      ${ranLine(part, ran, checking.has(sit) && !ran, ans)}
+      ${part.points ? `<b class="box">Marking points</b><ul class="points">${part.points.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}
+      ${over ? `<button class="btn ghost" type="button" data-self="${k}" aria-pressed="${mine}">${over}</button>` : ""}</div>`;
+  }
+  function renderResult(p, i, withUndo) {
+    const sit = recOf(p.id).sittings[i], sc = scoreOf(p, sit), P = p.id.toUpperCase();
+    const ranN = Object.values(sit.ran || {}).filter(r => r.v !== "lacks").length;
+    const used = Math.round((sit.submitted - sit.started) / 60000), timeUp = sit.submitted >= deadline(p, sit);
+    main.innerHTML = `<div class="paper" data-sit="${i}">
+      ${withUndo ? `<div id="mockUndo" role="status"><span>Submitted · <span id="undoSecs">6 s</span></span><button class="btn ghost" type="button" id="undoBtn">Undo <kbd>Ctrl Z</kbd></button><i class="meter" id="undoMeter" aria-hidden="true"></i></div>` : ""}
+      <div class="eyebrow">Mock paper ${P} · sitting ${i + 1} · ${esc(dayLabel(Sched.dayIndex(sit.submitted), { weekday: "long", day: "numeric", month: "long" }))}</div>
+      <h2>${esc(p.title)}: the marking</h2>
+      <div class="score">${sc.total}<small> / ${p.marks}</small></div>
+      <p class="prose">${sc.total} of ${p.marks} on ${P}, ${esc(p.model)}, from one sitting${ranN ? `; ${plural(ranN, "box", "boxes")} ${ranN === 1 ? "was" : "were"} marked by running ${ranN === 1 ? "it" : "them"} here, exact for each test's inputs only` : ""}${sc.self ? `; ${plural(sc.self, "mark")} of those ${sc.self === 1 ? "is" : "are"} yours to mark` : ""}.${i ? ` Sitting ${i + 1}: you have seen these questions.` : ""}</p>
+      ${checking.has(sit) ? `<p class="src" data-checking>Running ${plural(toRun(p, sit).length, "box", "boxes")} here with xcc; the score can only rise.</p>` : ""}
+      <p class="src">${timeUp ? `Time ran out at ${p.mins}:00, and what was saved was submitted.` : `Submitted after ${used} of ${p.mins} minutes.`}</p>
+      <h3>Marks lost by round</h3>
+      <table class="stats"><tr><th>Round</th><th>Lost</th></tr>
+        ${roundsOf(p).filter(r => sc.lost[r.id]).map(r => `<tr><td>${r.n} · ${esc(r.title)}</td><td>${sc.lost[r.id][0]} of ${sc.lost[r.id][1]}</td></tr>`).join("")}</table>
+      ${p.questions.map((q, qi) => {
+        const of = q.parts.reduce((t, x) => t + x.marks, 0);
+        const got = q.parts.reduce((t, x, n) => t + (autoRight(sit, q, n, x) || sit.self.includes(partKey(q, n)) ? x.marks : 0), 0);
+        return `<section class="mq"><div class="qa"><div class="qcol">
+          <span class="kind${got < of ? " miss" : ""}">Q${qi + 1} · ${got} of ${of}</span>
+          <div class="qtext">${q.q}</div>${q.bank ? `<p class="src">Snippet ${q.bank}</p>` : ""}${qCode(q)}</div>
+          <div class="acol">${q.parts.map((x, n) => partResult(q, n, x, sit)).join("")}
+          <div class="ex">${q.ex}</div>
+          ${seeRow(q.see)}</div></div></section>`;
+      }).join("")}
+      <div class="row"><button class="btn" type="button" data-view="${p.id}">Back to ${P}'s cover</button></div></div>`;
+    if (withUndo) renderUndo();
+    checkSitting(p, sit);
+  }
+  main.addEventListener("click", e => {
+    const t = e.target.closest("[data-self]"), host = t && t.closest("[data-sit]"), p = MOCK_BY[current];
+    if (!t || !host || !p) return;
+    const i = +host.dataset.sit, sit = recOf(p.id).sittings[i], k = t.dataset.self;
+    sit.self = sit.self.includes(k) ? sit.self.filter(x => x !== k) : sit.self.concat(k);
+    sit.marks = scoreOf(p, sit).total;
+    save(); renderNav();
+    renderResult(p, i, !!(pendingUndo && pendingUndo.sit === sit));
+    const again = main.querySelector(`[data-self="${CSS.escape(k)}"]`);
+    if (again) again.focus({ preventScroll: true });
+  });
+  document.addEventListener("click", e => { const b = e.target.closest("[data-see]"); if (b) openIdea(b.dataset.see); });
+
+  // The undo toast, ui-tips 04's timer: it counts only while neither hovered nor focused.
+  let pendingUndo = null;
+  function renderUndo() {
+    const u = pendingUndo, meter = $("#undoMeter"), secs = $("#undoSecs");
+    if (!u || !meter) return;
+    meter.style.transform = `scaleX(${u.remaining / UNDO_MS})`;
+    secs.textContent = u.paused ? "paused" : Math.ceil(u.remaining / 1000) + " s";
+  }
+  function tickUndo() {
+    const u = pendingUndo, now = performance.now();
+    if (!$("#mockUndo")) return endUndo();          // you left the marking: the submission stands
+    if (!u.paused) u.remaining -= now - u.last;
+    u.last = now;
+    if (u.remaining <= 0) endUndo(); else renderUndo();
+  }
+  function endUndo() {
+    if (!pendingUndo) return;
+    clearInterval(pendingUndo.timer);
+    pendingUndo = null;
+    const t = $("#mockUndo");
+    if (t) t.remove();
+  }
+  function undoSubmit() {
+    const u = pendingUndo, rec = u && state.mocks[u.pid];
+    endUndo();
+    if (!rec || rec.sittings[rec.sittings.length - 1] !== u.sit) return;
+    rec.sittings.pop();
+    rec.open = u.open;
+    save(); go(u.pid);
+    $("#mockSubmit").focus();
+  }
+  const held = () => { const t = $("#mockUndo"); return !!t && (t.matches(":hover") || t.contains(document.activeElement)); };
+  const pauseUndo = () => { if (pendingUndo) { pendingUndo.paused = held(); renderUndo(); } };
+  ["pointerover", "pointerout", "focusin", "focusout"].forEach(ev => main.addEventListener(ev, () => setTimeout(pauseUndo, 0)));
+  main.addEventListener("click", e => { if (e.target.closest("#undoBtn")) undoSubmit(); });
+  document.addEventListener("keydown", e => {
+    if (pendingUndo && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !editing(e)) { e.preventDefault(); undoSubmit(); }
+  });
+
   window.Drill.version = SCHEMA_VERSION;
   applyTheme();
+  $("#navg-mocks").hidden = !MOCKS.length;
+  if (MOCKS.length) { tickMocks(); setInterval(tickMocks, 1000); }
   const [startId, startTab] = (location.hash || "").slice(1).split("/");
   go(startId || "today", startTab);
 })();

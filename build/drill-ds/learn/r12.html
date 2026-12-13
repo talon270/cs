@@ -1,0 +1,240 @@
+<div class="lesson-map"><b>What you need first:</b> arrays and the <code>%</code> operator from CSD101 (the <a href="c-drill.html">C drill</a>, rounds 3 and 6), and the linked list from round 3 here. A <b>hash table</b> finds a key without searching for it: it works out from the key where the key must be. Everything in this round is about the two things that go wrong with that plan, two keys that work out to the same place, and a table that fills up.<ol><li>Hashing in one picture</li><li>The hash function and the slot</li><li>Separate chaining</li><li>Load factor and resizing</li><li>Open addressing and the probe sequence</li><li>Linear probing</li><li>Quadratic probing</li><li>Double hashing</li><li>Deleting from an open table</li><li>Which scheme, and what it costs</li></ol></div>
+
+<h3 data-id="r12.why">1. Hashing in one picture</h3>
+<p>An eight-digit student ID has 100 million possible values, and a class holds 40. An array indexed by the ID needs 100 million cells; a search through 40 unsorted records costs up to 40 comparisons. A <b>hash table</b> sits between: <b>compute the slot from the key</b>. The table has <b>M slots</b> and holds <b>n keys</b>, and a key's slot is <code>hash(key) % M</code>. A lookup is one calculation and, at worst, a short walk.</p>
+<p>The price is the <b>collision</b>: two different keys that work out to the same slot. If n &gt; M, a collision is certain (the pigeonhole rule). It is also likely well before the table is full, as the cell shows.</p>
+<pre class="code"><code>double clear = 1.0;
+int m = 100;
+for (int n = 1; n &lt;= 20; n++) {
+    clear *= (double)(m - (n - 1)) / m;
+    if (n == 5 || n == 12 || n == 20)
+        printf("%2d keys, %d slots: no collision with chance %.2f\n", n, m, clear);
+}</code></pre><pre class="out"><code> 5 keys, 100 slots: no collision with chance 0.90
+12 keys, 100 slots: no collision with chance 0.50
+20 keys, 100 slots: no collision with chance 0.13</code></pre><div class="warn"><b>The chance assumes every slot is equally likely for every key.</b> That is the best case for a hash function. Real keys are not random, so a poor function collides more than this. The numbers say how soon collisions arrive even then: 12 keys in a table of 100 slots already collide about as often as not.</div><p>What a hash table aims for: insert, search and delete in <b>O(1) on average</b>, in O(n) memory. The worst case is <b>O(n)</b>, when every key lands in one slot. The rest of the round is how to keep that worst case away.</p>
+<details class="check"><summary>A table has 50 slots and 51 keys. Can every key have its own slot?</summary><p>No. 51 keys in 50 slots force at least one slot to hold two keys, whatever the hash function is.</p></details>
+<h3 data-id="r12.func">2. The hash function and the slot</h3>
+<p>A <b>hash function</b> turns a key into a whole number; the slot is that number mod M. Three demands, in order of importance: <b>the same key always gives the same number</b> (otherwise a stored key is never found again, because the search looks in a different slot), <b>an even spread</b> over 0 to M − 1, and <b>cheap to compute</b>.</p>
+<p>For a string, adding the character codes ignores order, so any two anagrams collide for every M. A <b>rolling</b> hash multiplies the running value by a constant (31 here) before it adds the next code, so position matters.</p>
+<pre class="code"><code>const char *w[] = {"tape", "pate", "tapes"};
+for (int word = 0; word &lt; 3; word++) {
+    unsigned sum = 0, rolled = 0;
+    for (const char *ch = w[word]; *ch != '\0'; ch++) {
+        sum += (unsigned char)*ch;
+        rolled = rolled * 31 + (unsigned char)*ch;
+    }
+    printf("%-6s sum %u -&gt; slot %2u, rolled %u -&gt; slot %2u\n", w[word], sum, sum % 11, rolled, rolled % 11);
+}</code></pre><pre class="out"><code>tape   sum 426 -&gt; slot  8, rolled 3552546 -&gt; slot  8
+pate   sum 426 -&gt; slot  8, rolled 3433506 -&gt; slot 10
+tapes  sum 541 -&gt; slot  2, rolled 110129041 -&gt; slot  0</code></pre><p><code>tape</code> and <code>pate</code> have one sum, so one slot in a table of any size; the rolled values differ. A different value does not guarantee a different slot, only that the two can be told apart.</p>
+<div class="warn"><b>C's <code>%</code> can give a negative number.</b> The result takes the sign of the left side, so <code>-7 % 5</code> is −2, and a negative slot is an index before the array. Hash an <code>unsigned</code> value, or write <code>((h % M) + M) % M</code>. And M must not be 0: <code>key % 0</code> divides by zero.</div><pre class="code"><code>printf("%d %d %d\n", -7 % 5, 7 % 5, ((-7 % 5) + 5) % 5);</code></pre><pre class="out"><code>-2 2 3</code></pre><details class="check"><summary>Why must <code>hash("tape")</code> give the same number every time the program asks?</summary><p>A key is stored in the slot its hash picks. If a later lookup computed another number, it would search another slot and report the key absent although it is in the table.</p></details>
+<h3 data-id="r12.chain">3. Separate chaining</h3>
+<p>In <b>separate chaining</b> each slot holds the head of a linked list, a <b>chain</b>, of the keys that work out to that slot. <b>Insert</b> computes the slot and links the new node at the front of the chain: O(1), with no walking. <b>Search</b> computes the slot and walks that one chain. <b>Delete</b> unlinks one node from it. The table is an array of pointers, and every slot starts as NULL.</p>
+<p>This round inserts at the front. A question states which end it uses, because the order inside a chain changes what you write for a trace, not any count.</p>
+<pre class="code"><code>struct entry { int key; struct entry *next; };
+struct entry pool[8];
+struct entry *table[5] = {NULL};
+int keys[] = {18, 41, 23, 9, 36, 14};
+for (int item = 0; item &lt; 6; item++) {
+    struct entry *e = &amp;pool[item];
+    e-&gt;key = keys[item];
+    e-&gt;next = table[keys[item] % 5];
+    table[keys[item] % 5] = e;
+}
+for (int bin = 0; bin &lt; 5; bin++) {
+    printf("%d:", bin);
+    for (struct entry *e = table[bin]; e != NULL; e = e-&gt;next)
+        printf(" %d", e-&gt;key);
+    printf("\n");
+}
+int compared = 0;
+for (struct entry *e = table[19 % 5]; e != NULL; e = e-&gt;next)
+    compared++;
+printf("search 19: %d comparisons, no match\n", compared);</code></pre><pre class="out"><code>0:
+1: 36 41
+2:
+3: 23 18
+4: 14 9
+search 19: 2 comparisons, no match</code></pre><ol><li>The newest key of a slot is at the head, so a front insert reverses arrival order inside each chain: 23 came after 18 and is listed first.</li><li>A search for an <b>absent</b> key walks its whole chain (2 comparisons here); an empty slot costs none. A search for a present key stops at the key.</li></ol>
+<div class="warn"><b>An empty bucket is NULL, and the walk must test for it.</b> A loop <code>while (at-&gt;key != key)</code> reads through NULL when the key is absent and the chain ends, or when the bucket is empty. Test the pointer first: <code>while (at != NULL &amp;&amp; at-&gt;key != key)</code>.</div><details class="check"><summary>Keys 4, 11 and 18 go into a table of 7 slots, in that order, each at the front. What is the chain of slot 4?</summary><p>All three have <code>key % 7 == 4</code>. The last inserted is first: 18, 11, 4.</p></details>
+<h3 data-id="r12.load">4. Load factor and resizing</h3>
+<p>The <b>load factor</b> is <b>L = n / M</b>, keys per slot (many texts write it with the Greek letter lambda). With a good spread a chain holds L keys on average, so a search costs about 1 + L steps: <b>O(1) while L stays bounded</b>, O(L) if the table never grows, and O(n) if every key shares a slot. Chaining has no hard limit, so L can pass 1.</p>
+<p>To keep L bounded the table <b>resizes</b>: allocate about twice as many slots, and put every key in again. Each key must be re-slotted, because <code>key % M</code> changes with M. One resize costs O(n), but it happens after about n/2 or more inserts, so spread over them it adds O(1) each: <b>amortised O(1)</b>. A rule of thumb for chaining is to grow near L = 0.75 to 1; open addressing grows earlier (idea 5 on).</p>
+<pre class="code"><code>int keys[] = {17, 33, 48, 52, 61, 74, 85, 96};
+int sizes[] = {5, 10};
+for (int pass = 0; pass &lt; 2; pass++) {
+    int m = sizes[pass], longest = 0;
+    int count[10] = {0};
+    for (int item = 0; item &lt; 8; item++)
+        if (++count[keys[item] % m] &gt; longest)
+            longest = count[keys[item] % m];
+    printf("M = %2d: load %.2f, longest chain %d\n", m, 8.0 / m, longest);
+}
+printf("key 17 moves from slot %d to slot %d\n", 17 % 5, 17 % 10);</code></pre><pre class="out"><code>M =  5: load 1.60, longest chain 2
+M = 10: load 0.80, longest chain 1
+key 17 moves from slot 2 to slot 7</code></pre><div class="warn"><b>Copying the old array into a bigger one is not a resize.</b> Key 17 sits in slot 2 of the old table; in the new table a lookup for 17 computes slot 7 and finds nothing. Every key has to be inserted again with the new M.</div><details class="check"><summary>A table of 8 slots holds 6 keys. What is L, and what is it after the table grows to 16 slots?</summary><p>6 / 8 = 0.75, then 6 / 16 = 0.375.</p></details>
+<h3 data-id="r12.open">5. Open addressing and the probe sequence</h3>
+<p><b>Open addressing</b> keeps every key in the table array itself: no lists, no extra memory per key. So n can never exceed M, and <b>L ≤ 1</b>. A key gets a <b>probe sequence</b>: the cells <code>(home + F(i)) % M</code> for i = 0, 1, 2, …, with F(0) = 0, where home is <code>key % M</code>.</p>
+<ol><li><b>Insert</b> takes the first empty cell on the key's sequence.</li><li><b>Search</b> follows the same sequence until it finds the key, or reaches an empty cell (the key is absent).</li><li>In a table with no empty cell the search would never meet one: stop after M probes.</li></ol>
+<table><tr><th>Scheme</th><th>F(i)</th><th>Next cell is</th></tr>
+<tr><td>Linear probing</td><td>i</td><td>the neighbour</td></tr>
+<tr><td>Quadratic probing</td><td>i²</td><td>1, 4, 9, … cells away from home</td></tr>
+<tr><td>Double hashing</td><td>i × step(key)</td><td>a key-specific step away</td></tr></table>
+<p>The cell prints the first five cells that the three schemes try for key 38 in a table of 7. The step for double hashing is <code>5 − key % 5</code>.</p>
+<pre class="code"><code>int m = 7, key = 38, r = 5;
+int home = key % m, step = r - key % r;
+printf("linear:    ");
+for (int probe = 0; probe &lt; 5; probe++)
+    printf("%d ", (home + probe) % m);
+printf("\nquadratic: ");
+for (int probe = 0; probe &lt; 5; probe++)
+    printf("%d ", (home + probe * probe) % m);
+printf("\ndouble:    ");
+for (int probe = 0; probe &lt; 5; probe++)
+    printf("%d ", (home + probe * step) % m);
+printf("\n");</code></pre><pre class="out"><code>linear:    3 4 5 6 0
+quadratic: 3 4 0 5 5
+double:    3 5 0 2 4</code></pre><p>All three start at the home cell 3, and then they part. Quadratic tries cell 5 twice in a row; the other two walk on without a repeat in these five probes.</p>
+<details class="check"><summary>In an open table of 10 cells, 10 keys are stored. What can the search for an absent key do?</summary><p>Nothing ends it at an empty cell, because there is none. The code must stop after M = 10 probes and report absent.</p></details>
+<h3 data-id="r12.linear">6. Linear probing</h3>
+<p>In <b>linear probing</b> F(i) = i: try the next cell, and wrap past the last cell to 0 with <code>(at + 1) % M</code>. It is the simplest scheme, and the cells it tries are neighbours.</p>
+<p>The cost is <b>primary clustering</b>. Occupied cells form runs; a key whose home lies anywhere inside a run walks to the run's end and extends it. A longer run catches more homes, so long runs grow fastest. The cell inserts five keys into 10 cells and prints the table after each.</p>
+<pre class="code"><code>int keys[] = {30, 40, 51, 61, 57, 20};
+int cells[10];
+for (int cell = 0; cell &lt; 10; cell++)
+    cells[cell] = -1;
+for (int turn = 0; turn &lt; 6; turn++) {
+    int at = keys[turn] % 10;
+    while (cells[at] != -1)
+        at = (at + 1) % 10;
+    cells[at] = keys[turn];
+    printf("%2d:", keys[turn]);
+    for (int cell = 0; cell &lt; 10; cell++) {
+        if (cells[cell] == -1)
+            printf("  _");
+        else
+            printf(" %2d", cells[cell]);
+    }
+    printf("\n");
+}</code></pre><pre class="out"><code>30: 30  _  _  _  _  _  _  _  _  _
+40: 30 40  _  _  _  _  _  _  _  _
+51: 30 40 51  _  _  _  _  _  _  _
+61: 30 40 51 61  _  _  _  _  _  _
+57: 30 40 51 61  _  _  _ 57  _  _
+20: 30 40 51 61 20  _  _ 57  _  _</code></pre><ol><li>30 and 40 share home 0, and 51 and 61 share home 1, yet the four fill cells 0 to 3 as one run.</li><li>57 has home 7, outside the run, so it sits alone.</li><li>20 has home 0, the start of the run, and must walk past all four keys: 5 probes for one insert.</li></ol>
+<div class="warn"><b>The wrap uses M.</b> After cell M − 1 the next cell is 0. A step written <code>(at + 1) % (M - 1)</code> jumps from cell M − 2 to 0 and skips cell M − 1, so keys land in other cells than the rule gives, and a trace answer comes out wrong.</div><details class="check"><summary>Table of 5 cells, keys 12, 7, 22 inserted in that order. Where is 22?</summary><p>12 goes to cell 2. 7 has home 2, so it takes cell 3. 22 has home 2, tries 2 and 3, and takes cell 4.</p></details>
+<h3 data-id="r12.quad">7. Quadratic probing</h3>
+<p>In <b>quadratic probing</b> F(i) = i²: the cells at home + 0, + 1, + 4, + 9, … (mod M). The jumps grow, so runs are broken up and primary clustering goes. Two keys with the <b>same home</b> still follow the same cells: that is <b>secondary clustering</b>.</p>
+<p>The danger is that the sequence <b>reaches only some cells</b>. With M = 7 and home 0 the cells are 0, 1, 4, 2, then 2, 4, 1 …; cells 3, 5 and 6 are never tried, however empty they are. The guarantee is narrow: <b>M prime and L ≤ ½</b>. For a prime M the first (M + 1) / 2 probes visit different cells, so a table with fewer keys than that has an empty cell on every key's path. The cell counts the cells a sequence can reach.</p>
+<pre class="code"><code>int sizes[] = {7, 8, 11, 13};
+for (int pick = 0; pick &lt; 4; pick++) {
+    int m = sizes[pick], seen[16] = {0}, reach = 0;
+    for (int probe = 0; probe &lt; m; probe++)
+        if (!seen[probe * probe % m]) {
+            seen[probe * probe % m] = 1;
+            reach++;
+        }
+    printf("M = %2d: %d of %d cells reachable\n", m, reach, m);
+}</code></pre><pre class="out"><code>M =  7: 4 of 7 cells reachable
+M =  8: 3 of 8 cells reachable
+M = 11: 6 of 11 cells reachable
+M = 13: 7 of 13 cells reachable</code></pre><p>M = 7, 11 and 13 reach (M + 1) / 2 cells. M = 8 reaches 3 of 8: a composite size is worse.</p>
+<div class="warn"><b>A free cell is not a reachable cell.</b> A quadratic insert that fails after M probes does not mean the table is full. It means every cell on that key's sequence was taken. A program must stop after M probes, as the linear one does, or it loops.</div><details class="check"><summary>In a table of 11 cells, how many keys can quadratic probing always place?</summary><p>The guarantee holds for L ≤ 0.5, so up to 5 keys (5 / 11 is below one half). With 6 keys or more an insert can fail although empty cells remain.</p></details>
+<h3 data-id="r12.double">8. Double hashing</h3>
+<p><b>Double hashing</b> takes a second hash for the step: F(i) = i × step(key), where <code>step(key) = R − key % R</code> and R is a prime below M. The step is between 1 and R, <b>never 0</b>, so the sequence moves. Keys with the same home get different steps (unless their remainders agree mod R), so neither clustering forms. If M is prime, every step is coprime with M and the sequence reaches <b>all M cells</b>.</p>
+<pre class="code"><code>int keys[] = {32, 54, 87, 14};
+int cells[11];
+for (int cell = 0; cell &lt; 11; cell++)
+    cells[cell] = -1;
+for (int turn = 0; turn &lt; 4; turn++) {
+    int home = keys[turn] % 11, step = 7 - keys[turn] % 7, at = home, probes = 1;
+    while (cells[at] != -1) {
+        at = (at + step) % 11;
+        probes++;
+    }
+    cells[at] = keys[turn];
+    printf("%d: home %2d, step %d, cell %2d after %d probe(s)\n", keys[turn], home, step, at, probes);
+}</code></pre><pre class="out"><code>32: home 10, step 3, cell 10 after 1 probe(s)
+54: home 10, step 2, cell  1 after 2 probe(s)
+87: home 10, step 4, cell  3 after 2 probe(s)
+14: home  3, step 7, cell  6 after 3 probe(s)</code></pre><p>32, 54 and 87 share home 10 but have steps 3, 2 and 4, so they leave it in three directions. 14 has home 3, which 87 took, and its step is 7: it tries 3, then 10 (taken by 32), then 6.</p>
+<div class="warn"><b>Step 0 is the bug.</b> A step written <code>key % R</code> is 0 when the key is a multiple of R, and the probe sequence stays on one cell for ever. <code>R − key % R</code> is never 0.</div><details class="check"><summary><code>step = 5 - key % 5</code>. What are the steps for keys 30 and 33?</summary><p>30 % 5 = 0, so the step is 5. 33 % 5 = 3, so the step is 2.</p></details>
+<h3 data-id="r12.delete">9. Deleting from an open table</h3>
+<p>In a chained table a delete unlinks one node. In an open table it is harder: a key can sit <b>past</b> another key's cell on its probe sequence, and the search for it only goes on while the cells before it are not EMPTY. If you empty the cell of a deleted key, a search for any key behind it stops there and says <b>absent</b>.</p>
+<p>The fix is the <b>tombstone</b>: mark the cell as <i>deleted</i>, a third state besides EMPTY and holding a key. A search <b>goes on</b> past a tombstone; an insert may <b>reuse</b> it. The cell below deletes 40 from a run and then searches for the key behind it, once with the cell marked EMPTY and once with a tombstone.</p>
+<pre class="code"><code>int keys[] = {33, 40, 54};
+int cells[7];
+for (int mode = 0; mode &lt; 2; mode++) {
+    for (int cell = 0; cell &lt; 7; cell++)
+        cells[cell] = -1;
+    for (int turn = 0; turn &lt; 3; turn++) {
+        int at = keys[turn] % 7;
+        while (cells[at] != -1)
+            at = (at + 1) % 7;
+        cells[at] = keys[turn];
+    }
+    cells[6] = mode == 0 ? -1 : -2;
+    int at = 54 % 7, found = -1;
+    for (int tried = 0; tried &lt; 7 &amp;&amp; cells[at] != -1; tried++) {
+        if (cells[at] == 54) {
+            found = at;
+            break;
+        }
+        at = (at + 1) % 7;
+    }
+    printf("%s: search for 54 gives %d\n", mode == 0 ? "marked EMPTY" : "tombstone   ", found);
+}</code></pre><pre class="out"><code>marked EMPTY: search for 54 gives -1
+tombstone   : search for 54 gives 0</code></pre><ol><li>33, 40 and 54 all have home 5, so they fill cells 5, 6 and 0.</li><li>After cell 6 is marked EMPTY the search for 54 stops at it and gives −1, though 54 is in cell 0. With a tombstone the search goes on and finds it.</li><li>Tombstones are not free: they lengthen later searches, and a rehash into a fresh table is what removes them.</li></ol>
+<div class="warn"><b>EMPTY is safe only when the next cell is EMPTY too.</b> No key can lie behind a cell whose neighbour in the sequence is empty, so marking it EMPTY loses nothing. Otherwise write a tombstone.</div><details class="check"><summary>A search loop stops at the first cell that is not holding the key. What does it do wrong in a table with tombstones?</summary><p>It stops at a tombstone. The loop must stop only at the key itself or at an EMPTY cell, and walk on past a tombstone.</p></details>
+<h3 data-id="r12.choose">10. Which scheme, and what it costs</h3>
+<p>Every scheme gives <b>O(1) on average</b> and <b>O(n) in the worst case</b>, when all keys collide. They differ in what they cost to get there. The table is the lecture's comparison, as a rule of thumb, not a measurement of any one machine.</p>
+<table><tr><th>Scheme</th><th>Extra memory</th><th>Works up to</th><th>Clustering</th><th>Deleting</th></tr>
+<tr><td>Chaining</td><td>a pointer in every node</td><td>any L, even above 1</td><td>none</td><td>unlink one node</td></tr>
+<tr><td>Linear probing</td><td>none</td><td>below 1; resize near 0.7</td><td>primary</td><td>tombstone</td></tr>
+<tr><td>Quadratic probing</td><td>none</td><td>½ (the guarantee)</td><td>secondary</td><td>tombstone</td></tr>
+<tr><td>Double hashing</td><td>none</td><td>below 1; resize near ½</td><td>least</td><td>tombstone</td></tr></table>
+<p>The number that sets the price of linear probing is L. For random keys the average probes are about ½ (1 + 1 / (1 − L)) for a key that is present and ½ (1 + 1 / (1 − L)²) for one that is absent. The cell fills a table of 1,009 cells with pseudo-random keys and counts, at two loads.</p>
+<pre class="code"><code>static int cells[1009];
+unsigned state = 2024;
+double loads[] = {0.5, 0.9};
+for (int pick = 0; pick &lt; 2; pick++) {
+    int m = 1009, n = (int)(loads[pick] * m), placed = 0;
+    int mine[1000];
+    long hit = 0, miss = 0;
+    for (int cell = 0; cell &lt; m; cell++)
+        cells[cell] = -1;
+    while (placed &lt; n) {
+        state = state * 1103515245u + 12345u;
+        int key = (int)((state &gt;&gt; 8) % 100000);
+        int at = key % m;
+        while (cells[at] != -1 &amp;&amp; cells[at] != key)
+            at = (at + 1) % m;
+        if (cells[at] == -1) {
+            cells[at] = key;
+            mine[placed++] = key;
+        }
+    }
+    for (int turn = 0; turn &lt; n; turn++) {
+        int at = mine[turn] % m;
+        hit++;
+        while (cells[at] != mine[turn]) {
+            at = (at + 1) % m;
+            hit++;
+        }
+    }
+    for (int turn = 0; turn &lt; 2000; turn++) {
+        state = state * 1103515245u + 12345u;
+        int at = (int)(100000 + (state &gt;&gt; 8) % 900000) % m;
+        miss++;
+        while (cells[at] != -1) {
+            at = (at + 1) % m;
+            miss++;
+        }
+    }
+    double lam = loads[pick];
+    printf("load %.1f: present %.1f probes, absent %.1f probes (formulas %.1f and %.1f)\n", lam,
+           (double)hit / n, (double)miss / 2000, 0.5 * (1 + 1 / (1 - lam)), 0.5 * (1 + 1 / ((1 - lam) * (1 - lam))));
+}</code></pre><pre class="out"><code>load 0.5: present 1.4 probes, absent 2.3 probes (formulas 1.5 and 2.5)
+load 0.9: present 4.3 probes, absent 28.3 probes (formulas 5.5 and 50.5)</code></pre><p>Going from a half-full to a nine-tenths-full table multiplies the cost of a miss by 12 in this run, which is why open addressing resizes early. This is <b>one fill of one table</b>: at load 0.5 it lands near the formulas, and at load 0.9 the absent-key figure, 28.3, is well under the formula's 50.5. Read it as "the cost climbs steeply", not as a check of the formula.</p>
+<p>A hash table does <b>not keep keys in order</b>. A binary search tree (round 7) lists its keys in ascending order by an in-order walk; a hash table lists them in slot order, which looks random, and finding the smallest key means looking at every slot.</p>
+<div class="warn"><b>No card here asks which scheme a given language's library uses.</b> The course files name two such designs and give no way to check either, so answer from the schemes above.</div><details class="check"><summary>A table must support frequent deletes, and its size cannot be predicted. Which scheme fits best, and why?</summary><p>Chaining. A delete unlinks one node with no tombstone to clean, and L may pass 1 without any key being refused.</p></details>

@@ -1,0 +1,88 @@
+<section data-id="r12.string-pair">
+<p><b>The idea.</b> A sum of character codes ignores order, so two anagrams get one sum and one slot in a table of any size.</p>
+<p><code>tape</code> and <code>pate</code> hold the same four letters, so both sum to 426, and 426 mod M is one slot whatever M is. <code>Tape</code> swaps <code>t</code> (116) for <code>T</code> (84), a difference of 32, so a table of 2, 4, 8, 16 or 32 slots would still match but a table of 11 would not. <code>tap</code> lacks the <code>e</code>, and <code>tapa</code> trades <code>e</code> (101) for <code>a</code> (97), a difference of 4: both can collide for some M, not for every M.</p>
+</section>
+<section data-id="r12.slot-linear">
+<p><b>The idea.</b> Linear probing takes the next free cell, and past cell 10 the next cell is cell 0.</p>
+<p>63 has home 8 and takes it. 56 takes cell 1. 85 has home 8, taken, so it goes to 9. 12 has home 1, taken, so it goes to 2. 96 has home 8, then 9 is taken, so it goes to 10. 76 has home 10, taken, so the walk wraps to cell 0, which is free. 10 is where 76 starts, not where it ends; cells 1 and 2 are the homes of other keys.</p>
+</section>
+<section data-id="r12.chain-stats">
+<p><b>The idea.</b> A bucket's chain holds every key with that remainder, so count keys by remainder.</p>
+<p>Mod 7: 77, 91 and 119 give 0; 85 gives 1; 79 and 44 give 2; 129 gives 3; 95 gives 4. Nothing gives 5 or 6. The longest chain is bucket 0 with 3 keys, and 2 buckets are empty. 8 keys in 7 buckets give L = 8 / 7 ≈ 1.14, yet 2 buckets hold nothing: the spread is uneven even though the load is above 1.</p>
+</section>
+<section data-id="r12.true-stmt">
+<p><b>The idea.</b> Chaining stores keys in lists outside the table, so it is the only scheme here whose load factor can pass 1.</p>
+<p>Nine keys went into 4 buckets and all nine stayed in their chains: L = 2.25. Open addressing stores every key in a cell, so n cannot exceed M. Marking a deleted cell EMPTY hides every key that was placed behind it: in the check, searching for 40 after cell 6 was emptied gave −1 although 40 is in the table. Quadratic probing removes primary clustering and keeps secondary clustering, because keys with one home follow one sequence.</p>
+</section>
+<section data-id="r12.hash-basics">
+<p><b>The idea.</b> A collision is two keys in one slot. It can happen in a roomy table, it is certain in a crowded one, and a hash function never gives one key two slots.</p>
+<p>7 and 11 both leave slot 3 under mod 4: the first statement is true. 21 keys cannot fit 20 slots one each, so one slot holds two (the count in the check reached 2). 6 and 26 share slot 6 in a table of 10 slots and 2 keys, so spare slots do not prevent a collision. A good hash function is deterministic: <code>slot_of(47)</code> gave 10 both times, and a function that moved a key between lookups would lose it. In C, <code>-17 % 6</code> is −5, so a negative key gives a negative remainder.</p>
+</section>
+<section data-id="r12.probe-claims">
+<p><b>The idea.</b> Work each scheme through the keys in order, then test each statement against the table it makes.</p>
+<p>Linear: 17 takes cell 6, 60 cell 5, 87 cell 10. 54 has home 10, so it wraps to 0. 82 has home 5 and walks 5, 6, 7: it ends in 7. The occupied cells are 0, 5, 6, 7 and 10, and the search for 82 examines 5, 6 and 7, not 8. Quadratic: 82 tries 5, 6, then 5 + 4 = 9, which is free: cell 9. Double hashing: the step of 82 is 5 − 82 % 5 = 3, so 82 tries 5 and then 8: cell 8, not 7. Mark cell 10 (the cell of 87) EMPTY, and a search for 54 starts at its home 10, meets EMPTY at once and reports absent, although 54 is in cell 0.</p>
+</section>
+<section data-id="r12.chain-claims">
+<p><b>The idea.</b> Chaining costs by the length of one chain, so insert at the front never walks, a miss walks one chain, and a resize touches every key.</p>
+<p>A front insert changes the head only: inserting 71 into a bucket holding 53 and four others made 71 the head with 53 behind it, whatever the length. A search for 20 in 4 buckets held by 8 keys walked 5 keys, all of bucket 0, and none of the other 3. Doubling 5 buckets to 10 moves 17 from slot 2 to slot 7, while 33 stays in slot 3: the work is to compute every slot again, and some keys end where they began. The longest chain is not n / M: 6 keys in 3 buckets all landed in one, a chain of 6 where n / M is 2. A load factor above 1 stores every key: 6 keys in 3 buckets gave L = 2.00 with nothing refused.</p>
+</section>
+<section data-id="r12.delete-claims">
+<p><b>The idea.</b> A search goes on until the key or an EMPTY cell, so a deleted cell must not look EMPTY, and may look free to an insert.</p>
+<p>19, 26, 40 and 12 all have home 5, so they take cells 5, 6, 0 and 1. Delete 26, in cell 6. Mark it EMPTY: the search for 40 reads cell 5, then cell 6, stops, and reports absent. Mark it a tombstone: the search reads 5, 6, 0 and finds 40 in cell 0. It does not stop at the tombstone. An insert of 54 (home 5) finds 5 taken and the tombstone in 6, and may take 6.</p>
+</section>
+<section data-id="r12.chain-trace">
+<p><b>The idea.</b> Work out each key's remainder, and put the key at the head of that bucket's list.</p>
+<p>Mod 6: 67 gives 1, 93 gives 3, 88 gives 4, 30 gives 0, 89 gives 5, 11 gives 5, 77 gives 5, 18 gives 0. Bucket 5 receives 89, then 11, then 77, each at the front, so it reads 77 11 89. Bucket 0 receives 30, then 18, so it reads 18 30. Bucket 2 got nothing: its line is <code>2:</code> and the output keeps it.</p>
+</section>
+<section data-id="r12.linear-trace">
+<p><b>The idea.</b> Each key goes to the first empty cell at or after its home, wrapping past cell 7.</p>
+<p>20 and 68 have home 4, so they take cells 4 and 5. 93 has home 5, taken, so cell 6. 45 has home 5, so it walks 5, 6 and takes 7. 62 has home 6, then 7 is taken, so it wraps to cell 0. 80 has home 0, taken, so it takes cell 1. The empty cells are 2 and 3.</p>
+</section>
+<section data-id="r12.double-trace">
+<p><b>The idea.</b> The step is 7 − key % 7, and a taken cell sends the key on by that step, not by 1.</p>
+<p>25 (step 3), 27 (step 1), 41 (step 1) and 22 (step 6) all find their home free: cells 3, 5, 8 and 0. 11 has home 0, taken by 22, so it moves by its step 3 to cell 3, taken by 25, then to cell 6, which is free. 17 has home 6, taken by 11, and its step is 4, so it moves to cell 10. Linear probing would have put 11 in cell 1.</p>
+</section>
+<section data-id="r12.quad-fail">
+<p><b>The idea.</b> A quadratic sequence from home 0 reaches only cells 0, 1, 4 and 2 when M is 7, so a free cell elsewhere does not help.</p>
+<p>9, 15, 11 and 14 take cells 2, 1, 4 and 0. 35 has home 0, and the probes go to cells 0, 1, 4, 2, 2, 4 and 1: all taken. The insert gives up after 7 probes and returns −1. Cells 3, 5 and 6 are empty, 3 cells in all, and no probe of 35 reaches them.</p>
+</section>
+<section data-id="r12.table-arrow">
+<p><b>The idea.</b> A pointer to a struct reaches its members with <code>-&gt;</code>; the dot is for the struct itself.</p>
+<p><code>t</code> is a <code>struct table *</code>. The line <code>t.used++</code> uses the dot on a pointer, and the compiler refuses it: that is the error line. The line above, <code>t-&gt;cells[at] = key;</code>, is right.</p>
+</section>
+<section data-id="r12.null-bucket">
+<p><b>The idea.</b> The search walks until it meets the key, and it never checks for the end of the chain.</p>
+<p>32, 17 and 42 share slot 2 and are listed 42, 17, 32. Searching 32 takes 3 steps and 17 takes 2: the first two lines print. 14 has slot 4, where the chain is just 9. The test <code>at-&gt;key != key</code> is true, <code>at</code> moves to NULL, and the next test reads <code>key</code> through NULL. The crash is on the <code>while</code> line. Test <code>at != NULL</code> first.</p>
+</section>
+<section data-id="r12.empty-table">
+<p><b>The idea.</b> A remainder by 0 is a division by zero, so a table must have at least one slot before it hashes.</p>
+<p>The first table has 8 slots and 29 % 8 is 5: the first line prints. The second table has <code>size</code> 0, and <code>key % t-&gt;size</code> divides by zero on the <code>return</code> line. A table that starts empty and grows on its first insert must check the size first.</p>
+</section>
+<section data-id="r12.fix-chain-front">
+<p><b>The idea.</b> Linking at the front needs the old head behind the new node.</p>
+<p>The wrong line sets <code>e-&gt;next</code> to NULL, so each new node replaces the whole chain: the bucket keeps the last key only, which is why 1 shows 17 and 2 shows 6. The right line sets <code>e-&gt;next</code> to the old head, <code>table[key % M]</code>, before the table points at <code>e</code>. Then bucket 1 reads 17 9 13 and bucket 2 reads 6 30 22.</p>
+</section>
+<section data-id="r12.fix-probe-wrap">
+<p><b>The idea.</b> The wrap is mod M, so the last cell is visited like any other.</p>
+<p>With <code>% (M - 1)</code> the walk after cell 6 goes to cell (6 + 1) mod 6 = 1, not 0. 13 lands in cell 1, 27 in 2 and 6 in 3. With <code>% M</code> the walk after cell 6 goes to 0: 13 in cell 0, 27 in 1, 6 in 2, and 20 stays in cell 6.</p>
+</section>
+<section data-id="r12.fix-tombstone">
+<p><b>The idea.</b> A deleted cell is a tombstone, so that a search for a key placed behind it does not stop there.</p>
+<p>19, 26 and 40 all have home 5, so they sit in cells 5, 6 and 0. Marking cell 6 EMPTY makes the search for 40 stop at cell 6 and print −1. Marking it <code>TOMB</code> keeps the search going: it passes cell 6 and finds 40 in cell 0. <code>find</code> already skips a tombstone, because it stops only on EMPTY or on the key.</p>
+</section>
+<section data-id="r12.code-slot-of">
+<p><b>The idea.</b> A rolling hash multiplies the running value before it adds the next code, so position counts, and one final mod gives the slot.</p>
+<p>The running value is <code>unsigned</code>, so it wraps around on overflow by the rules of C, with no undefined behaviour. The mod comes once, at the end. <code>tape</code> and <code>pate</code> give slots 8 and 10: the same letters, a different order, a different slot. Reducing mod 11 inside the loop would also work for small words, but would give a different value from the one the question describes.</p>
+</section>
+<section data-id="r12.code-put-front">
+<p><b>The idea.</b> Link the node ahead of the old head, then make the node the new head.</p>
+<p>Point <code>e-&gt;next</code> at the current head first. If the table slot were set to <code>e</code> first, the old head would be lost. No allocation is needed: the node arrives already made. For 6 nodes in 5 buckets, 26 and 31 share slot 1 and list as 31 26, and 13 and 8 share slot 3 and list as 8 13.</p>
+</section>
+<section data-id="r12.code-put-lin">
+<p><b>The idea.</b> Walk from the home cell, wrap with mod m, and give up after m probes, because a full table has no empty cell to stop at.</p>
+<p>The test uses <code>tried &lt; m</code>, so the loop ends after every cell has been looked at once. 12, 7 and 22 take cells 2, 3 and 4. 3 has home 3 and walks 3, 4, 0. 17 has home 2 and walks 2, 3, 4, 0, 1. 27 meets five taken cells, and the function returns −1 after 5 probes.</p>
+</section>
+<section data-id="r12.code-find-lin">
+<p><b>The idea.</b> A search stops at EMPTY, never at a tombstone, and stops after m probes in a table with no EMPTY cell.</p>
+<p>In <code>part</code>, 43 has home 1: cell 1 holds 36, cell 2 is a tombstone, cell 3 holds 43, so the answer is 3. 50 is in cell 4. 57 has home 1 too, and walks 1, 2, 3, 4 to the EMPTY cell 5: −1. <code>full</code> has no EMPTY cell, so the key 20 is looked for in 4 cells and the loop ends on the count: −1.</p>
+</section>

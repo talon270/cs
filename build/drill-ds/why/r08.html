@@ -1,0 +1,76 @@
+<section data-id="r08.degree-list">
+<p><b>The idea.</b> A list of degrees is possible only if you can wire it without a loop or a repeated edge, and the largest degree is checked first.</p>
+<p><code>4 4 3 3 2 2</code> works: remove a 4, subtract 1 from the next four (4 3 3 2), which leaves <code>3 2 2 1 2</code>; sorted that is <code>3 2 2 2 1</code>, then <code>1 1 1 1</code>, then <code>0 1 1</code> and <code>0 0</code>. <code>3 3 3 3 3 2</code> adds up to 17, an odd number, and every edge adds 2. <code>5 5 5 2 2 1</code> has three vertices that touch all five others, so the vertex of degree 1 would have degree at least 3. <code>6 3 3 2 2 2</code> needs a vertex of degree 6, but six vertices give at most 5 neighbours.</p>
+</section>
+<section data-id="r08.list-nodes">
+<p><b>The idea.</b> An undirected edge is stored in both endpoints' lists, so the lists hold 2E nodes.</p>
+<p>17 edges give 2 × 17 = 34 nodes. 17 counts edges, and 29 is 12 + 17, which is the cost O(V + E) written as a number and not a node count. 24 is 2 × 12, twice the vertices. The 12 list heads are array slots, not nodes.</p>
+</section>
+<section data-id="r08.bfs-order">
+<p><b>The idea.</b> Each join goes in front of the list, so the lists read in reverse of the order of the calls, and BFS follows list order.</p>
+<p>The list of 0 is <code>2 4</code>, so 2 is queued before 4. Take 2: its list is <code>5 1 0</code>, so 5 and 1 are queued. Take 4: 1 and 0 are marked already. Take 5: the list is <code>7 2</code>, so 7 is queued. Take 1: the list is <code>6 2 4</code>, so 6 is queued. Then 7 and 6. The order is <code>0 2 4 5 1 7 6</code>. The second option reads each list in call order, which is the trap.</p>
+</section>
+<section data-id="r08.components-count">
+<p><b>The idea.</b> A vertex with no edge is a component by itself, so count it.</p>
+<p>The components are {0, 3, 7}, {1, 4, 8}, {2, 6}, {5} and {9}: five. 3 counts only the groups with an edge. 10 counts every vertex, as if no edge joined anything. 7 would need two more edges to be missing.</p>
+</section>
+<section data-id="r08.terms-true">
+<p><b>The idea.</b> A tree has n − 1 edges, a complete graph has n(n − 1)/2, and a connected graph with n edges on n vertices has a cycle.</p>
+<p>True: the tree with 12 vertices has 11 edges; the complete graph on 7 vertices has 7 × 6 / 2 = 21; a connected graph with 9 vertices and 9 edges has one edge more than a tree, so it has a cycle. False: each edge adds 2 to the sum of degrees, so the sum is always even. False: a connected graph on 8 vertices needs at least 7 edges, since 6 edges leave it in at least two pieces.</p>
+</section>
+<section data-id="r08.dfs-claims">
+<p><b>The idea.</b> DFS follows list order, which is the reverse of the order of the join calls, and it enters a vertex from the vertex that first reaches it.</p>
+<p>The list of 0 is <code>3 1</code>, the list of 3 is <code>4 2 0</code> and the list of 2 is <code>6 3 1</code>. The walk goes 0, 3, 4, 5, then back to 3, then 2, 6, then back to 2 and on to 1: <code>0 3 4 5 2 6 1</code>. The last vertex printed is 1, not 6. The chain 0, 3, 4, 5 has 4 calls active, and so has 0, 3, 2, 6; no chain has 5. <code>dfs(4)</code> is called from inside <code>dfs(3)</code>, because 3 reaches 4 before 0 can.</p>
+</section>
+<section data-id="r08.matrix-claims">
+<p><b>The idea.</b> An undirected matrix is symmetric and each row sum is a degree, so the whole matrix holds 2E ones, not E.</p>
+<p>True: the mirror write makes <code>grid[i][j]</code> equal <code>grid[j][i]</code>. True: row 4 has ones at 1, 3 and 5, so 3, the degree. True: in a directed graph a column sum counts the edges that end at that vertex. False: 6 edges give 12 ones. False: the diagonal is 0 in a simple graph, whatever the neighbours are.</p>
+</section>
+<section data-id="r08.join-trace">
+<p><b>The idea.</b> Prepending reverses the order of the calls, and each undirected edge adds two nodes.</p>
+<p>Vertex 0 gets 2 first and 3 second, so its list is <code>3 2</code>. Vertex 2 gets 0 and then 4: <code>4 0</code>. Vertex 3 gets 0 and then 4: <code>4 0</code>. Vertex 4 gets 2 and then 3: <code>3 2</code>. Vertex 1 has no edge, so its line ends at the colon. Four calls, two nodes each: 8 nodes.</p>
+</section>
+<section data-id="r08.bfs-levels">
+<p><b>The idea.</b> A walk reaches only the start vertex's component, and the level counts edges from the start.</p>
+<p>The start is 1; its list is <code>5 2</code>, so 5 and 2 are at level 1, in that order. 5 reaches 6 and 2 reaches 3, both at level 2. The queue then holds 6 and 3 and nothing new. Vertices 0 and 4 form a separate component, so they are never printed.</p>
+</section>
+<section data-id="r08.bad-member">
+<p><b>The idea.</b> A struct has only the members its declaration names, and the compiler checks every <code>-&gt;</code>.</p>
+<p><code>struct arc</code> has <code>dest</code> and <code>rest</code>. The loop reads <code>it-&gt;vertex</code>, which does not exist, so the compile fails on that line and nothing runs. Use <code>dest</code>. The degree function also compares a neighbour with its own vertex, which a simple graph never needs.</p>
+</section>
+<section data-id="r08.last-of-empty">
+<p><b>The idea.</b> The loop that finds the last node reads <code>it-&gt;rest</code>, so it needs a non-empty list.</p>
+<p>Vertices 0, 1 and 2 each have neighbours, so three lines print. Vertex 3 has no edge: <code>nbr[3]</code> is NULL, and the loop test reads <code>rest</code> through it. The program stops there. Test the head for NULL first.</p>
+</section>
+<section data-id="r08.ends-ratio">
+<p><b>The idea.</b> Integer division by zero stops the program, and a graph without a vertex of degree 2 or more makes the divisor 0.</p>
+<p>The path 0, 1, 2, 3 has 2 ends (degree 1) and 2 inner vertices, so the first call returns 10 × 2 / 2 = 10 and prints it. After <code>reset</code> the graph is the single edge 4-5: 2 ends and no inner vertex. The second call divides by 0, and the program stops before it prints.</p>
+</section>
+<section data-id="r08.fix-level">
+<p><b>The idea.</b> A neighbour is one edge farther than the vertex that found it.</p>
+<p>The line copies the level of the parent and adds nothing, so every vertex keeps 0. With <code>+ 1</code>, 1 and 3 are at level 1, 4 and 5 at level 2, then 6 and 2 at level 3. The queue order was already right; only the level was wrong.</p>
+</section>
+<section data-id="r08.fix-mirror">
+<p><b>The idea.</b> An undirected edge needs both cells: the mirror write is the second line.</p>
+<p>The second assignment repeats the first, so only <code>grid[row][col]</code> is set and each edge points one way. A row sum then counts only the edges that start there: 1 for vertex 0, 2 for vertex 1, 0 for vertex 2. Writing <code>grid[col][row] = 1</code> gives the degrees 1 3 1 2 1.</p>
+</section>
+<section data-id="r08.fix-guard">
+<p><b>The idea.</b> The test must read the neighbour's mark, not the mark of the vertex you are already in.</p>
+<p><code>known[spot]</code> was set on the line before the loop, so the test is false for every neighbour and nothing is visited: the output is only <code>0</code>. With <code>known[it-&gt;dest]</code>, the walk is 0, 5, 3, then back to 0 and on to 2, 4, 1.</p>
+</section>
+<section data-id="r08.code-join">
+<p><b>The idea.</b> Make a node, point it at the old head, and make it the new head: once for each endpoint.</p>
+<p>The first node holds <code>q</code> and goes in front of <code>p</code>'s list; the second holds <code>p</code> and goes in front of <code>q</code>'s. Each takes constant time. Set <code>rest</code> from the old head before you move the head, or the old list is lost. The test reads vertex 1 as <code>3 4</code>: the call for 4 came first and the call for 3 second.</p>
+</section>
+<section data-id="r08.code-degree">
+<p><b>The idea.</b> The degree is the length of the list, and an empty list is length 0.</p>
+<p>Walk from the head to NULL and count. Starting from <code>nbr[spot]</code> and looping on <code>it != NULL</code> handles the empty list with no special case. The test prints 1 0 3 2 0 2: vertex 2 has three neighbours (0, 5, 3) and vertex 1 and vertex 4 have none.</p>
+</section>
+<section data-id="r08.code-reach">
+<p><b>The idea.</b> BFS with an array queue: the number of vertices ever put in the queue is the number reached.</p>
+<p>Mark <code>first</code> and queue it. Each time a neighbour is unmarked, mark it as it goes in and queue it. When the front catches the back, <code>tail</code> counts every vertex that went in, <code>first</code> included. In the test, vertices 0, 2 and 4 form a triangle, so 3; 3 and 1 give 2; vertex 5 is alone, so 1.</p>
+</section>
+<section data-id="r08.code-parts">
+<p><b>The idea.</b> Start a walk at every vertex that is still unmarked, and count the walks.</p>
+<p>The first unmarked vertex starts a component: count it, and <code>mark</code> sets every vertex it can reach. The loop then skips those and finds the next unmarked one. In the test, {0, 3, 4}, {1, 5} and {2} are the three components. A component with one vertex counts as a walk of its own.</p>
+</section>

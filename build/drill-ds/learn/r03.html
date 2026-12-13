@@ -1,0 +1,407 @@
+<div class="lesson-map"><b>What you need first:</b> the node, the head and the walk from round 2, and pointers to pointers (<a href="c-drill.html">C drill round 8</a>, idea 10). Every list job is one of a few moves on the links: take over, cut, re-point. This round does them in the order the deck does, and adds the cycle check that the graded-lab sample asks for and the deck does not teach. Every program below was compiled and run; the nodes are the round 2 <code>struct cell</code>, and the pointer to the first node is called <code>front</code> here and in the cards (the deck calls it <code>head</code>).
+<ol><li>Why a function takes the address of the head</li><li>Insert at the front</li><li>Insert at the rear</li><li>Insert at a position</li><li>Walk, count and search</li><li>The same walks with recursion</li><li>Delete the first node</li><li>Delete the last node</li><li>Delete the first node with a value</li><li>Reverse</li><li>Is there a cycle?</li><li>Costs, and the four named bugs</li></ol></div>
+
+<h3 data-id="r03.address">1. Why a function takes the address of the head</h3>
+<p>C passes arguments <b>by value</b>: a function gets a copy. A copy of <code>front</code> names the same first node, so the function can change that node. It cannot change <b>which node is first</b>, because that lives in the caller's variable, not in the copy. A job that may change the first node (insert at the front, delete the first) needs the <b>address</b> of the caller's pointer: <code>struct cell **front</code>. Writing <code>*front = …</code> then changes the caller's variable.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+struct cell { int val; struct cell *link; };
+static void reset_copy(struct cell *front) { front = NULL; (void)front; }
+static void reset_real(struct cell **front) { *front = NULL; }
+int main(void) {
+    struct cell solo = {4, NULL};
+    struct cell *front = &amp;solo;
+    reset_copy(front);
+    printf("after copy: %d\n", front != NULL);
+    reset_real(&amp;front);
+    printf("after address: %d\n", front != NULL);
+    return 0;
+}</code></pre>
+<pre class="out"><code>after copy: 1
+after address: 0</code></pre>
+<p>A job that only <b>reads</b> the list (print, count, search) takes <code>front</code> by value: a copy is all it needs. Use <code>**</code> only when the first node can change. The other way out is to return the new head and write <code>front = push_front(front, v);</code>; the deck uses the pointer to pointer.</p>
+<details class="check"><summary>A function <code>count(struct cell *front)</code> sets <code>front = NULL</code> at its end. What does the caller's front hold afterwards?</summary><p>Whatever it held before. The function changed its own copy.</p></details>
+
+<h3 data-id="r03.front">2. Insert at the front</h3>
+<p>Two statements, in this order: the new node takes over the old first node, then the head names the new node.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+struct cell { int val; struct cell *link; };
+static void put_front(struct cell **front, struct cell *added) {
+    added-&gt;link = *front;      /* 1: the new node points at the old first node */
+    *front = added;            /* 2: the head now names the new node */
+}
+int main(void) {
+    struct cell cat = {30, NULL}, bee = {20, NULL}, ant = {10, NULL};
+    struct cell *front = NULL;
+    put_front(&amp;front, &amp;cat);
+    put_front(&amp;front, &amp;bee);
+    put_front(&amp;front, &amp;ant);
+    for (struct cell *spot = front; spot != NULL; spot = spot-&gt;link)
+        printf("%d ", spot-&gt;val);
+    printf("\n");
+    return 0;
+}</code></pre>
+<pre class="out"><code>10 20 30</code></pre>
+<ul><li><b>The order matters.</b> Swapped, <code>*front = added</code> runs first, so <code>*front</code> already is the new node when step 2 reads it: the new node points at itself and the old list is unreachable.</li>
+<li>It works on an empty list with no special case: step 1 stores NULL.</li>
+<li><b>Cost: O(1) time and O(1) extra space.</b> It touches the head and one node, however long the list is.</li>
+<li>The last pushed node ends up first: pushing 30, 20, 10 prints 10, 20, 30.</li></ul>
+<details class="check"><summary>The list is 20 → 30. After <code>put_front(&amp;front, &amp;ant)</code> with <code>ant</code> holding 10, what does the new node's link hold?</summary><p>The address of the node holding 20: the old head. Step 1 copied it there before the head moved.</p></details>
+
+<h3 data-id="r03.rear">3. Insert at the rear</h3>
+<p>The new node goes after the last node, and the last node is found by walking. Two cases: an empty list (the new node becomes the first), and any other (walk until <code>spot-&gt;link</code> is NULL, which stops <b>on</b> the last node, then link the new node).</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+struct cell { int val; struct cell *link; };
+static int put_back(struct cell **front, struct cell *added) {
+    int hops = 0;
+    added-&gt;link = NULL;
+    if (*front == NULL) {
+        *front = added;
+        return hops;
+    }
+    struct cell *spot = *front;
+    while (spot-&gt;link != NULL) {
+        spot = spot-&gt;link;
+        hops++;
+    }
+    spot-&gt;link = added;
+    return hops;
+}
+int main(void) {
+    struct cell cat = {3, NULL}, bee = {2, NULL}, ant = {1, NULL}, dog = {4, NULL};
+    struct cell *front = NULL;
+    int h1 = put_back(&amp;front, &amp;ant);
+    int h2 = put_back(&amp;front, &amp;bee);
+    int h3 = put_back(&amp;front, &amp;cat);
+    int h4 = put_back(&amp;front, &amp;dog);
+    printf("hops: %d %d %d %d\n", h1, h2, h3, h4);
+    for (struct cell *spot = front; spot != NULL; spot = spot-&gt;link)
+        printf("%d ", spot-&gt;val);
+    printf("\n");
+    return 0;
+}</code></pre>
+<pre class="out"><code>hops: 0 0 1 2
+1 2 3 4</code></pre>
+<ul><li><b>Cost: O(n) time, O(1) extra space.</b> The walk makes n − 1 hops for a list of n nodes: the lists had 0, 1, 2 and 3 nodes, so the hops were 0, 0, 1 and 2.</li>
+<li><b>With a tail pointer</b> (a second variable naming the last node) the append is O(1): no walk. The deck says so. A tail pointer does not make <b>deleting</b> the last node O(1): that needs the second-last node, and only a walk finds it.</li>
+<li>The empty list needs its own branch, because <code>spot-&gt;link</code> would read through NULL.</li></ul>
+<details class="check"><summary>You append to a 1000-node list with only a head pointer. How many hops does the walk make?</summary><p>999. It stops on the last node, one short of the node count.</p></details>
+
+<h3 data-id="r03.insert-pos">4. Insert at a position</h3>
+<p>To make the new node land at position <code>pos</code> (counted from 0), stand on the node at position <code>pos − 1</code> and splice after it: first the new node takes that node's link, then that node's link names the new node. Position 0 has no node before it, so it is the front insert.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+struct cell { int val; struct cell *link; };
+static void put_at(struct cell **front, int pos, struct cell *added) {
+    if (pos == 0) {
+        added-&gt;link = *front;
+        *front = added;
+        return;
+    }
+    struct cell *prev = *front;
+    for (int hop = 0; hop &lt; pos - 1; hop++)
+        prev = prev-&gt;link;
+    added-&gt;link = prev-&gt;link;        /* take over the rest first */
+    prev-&gt;link = added;
+}
+static void show(const struct cell *front) {
+    for (const struct cell *spot = front; spot != NULL; spot = spot-&gt;link)
+        printf("%d ", spot-&gt;val);
+    printf("\n");
+}
+int main(void) {
+    struct cell cat = {30, NULL}, bee = {20, &amp;cat}, ant = {10, &amp;bee};
+    struct cell nine = {99, NULL}, five = {5, NULL}, tail = {77, NULL};
+    struct cell *front = &amp;ant;
+    put_at(&amp;front, 2, &amp;nine);  show(front);
+    put_at(&amp;front, 0, &amp;five);  show(front);
+    put_at(&amp;front, 5, &amp;tail);  show(front);
+    return 0;
+}</code></pre>
+<pre class="out"><code>10 20 99 30
+5 10 20 99 30
+5 10 20 99 30 77</code></pre>
+<ul><li><b>Cost: O(n)</b> to reach the spot, then O(1) to splice. Position 0 is O(1).</li>
+<li>The two splice lines are in the same order rule as the front insert: take over the rest <b>first</b>, then re-point.</li>
+<li>The code trusts <code>pos</code>: a position past the end walks off the list and crashes. The deck's version does the same. A careful version checks that each hop finds a node.</li>
+<li>Position equal to the length is valid: the third call walks to the last node and appends.</li></ul>
+<details class="check"><summary>Why does the loop run <code>pos - 1</code> times and not <code>pos</code> times?</summary><p>You need the node <b>before</b> the spot. Walking pos times lands on the node at position pos, and the new node would go after it, one place too far.</p></details>
+
+<h3 data-id="r03.search">5. Walk, count and search</h3>
+<p>These three read the list and never change it, so they take <code>front</code> by value. All three are the walk of round 2.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+struct cell { int val; struct cell *link; };
+static int length(const struct cell *front) {
+    int n = 0;
+    for (const struct cell *spot = front; spot != NULL; spot = spot-&gt;link)
+        n++;
+    return n;
+}
+static int find(const struct cell *front, int key) {
+    int pos = 0;
+    for (const struct cell *spot = front; spot != NULL; spot = spot-&gt;link, pos++)
+        if (spot-&gt;val == key)
+            return pos;
+    return -1;
+}
+int main(void) {
+    struct cell cat = {30, NULL}, bee = {20, &amp;cat}, ant = {10, &amp;bee};
+    printf("len=%d find20=%d find99=%d empty=%d\n", length(&amp;ant), find(&amp;ant, 20), find(&amp;ant, 99), length(NULL));
+    return 0;
+}</code></pre>
+<pre class="out"><code>len=3 find20=1 find99=-1 empty=0</code></pre>
+<ul><li><b>All three are O(n)</b>: one hop per node. A list stores no length, so <code>length</code> must count; an array carries its length for free.</li>
+<li><code>find</code> returns the <b>position of the first match</b>, counted from 0, or <b>−1</b> when the key is absent. −1 works because no position is negative.</li>
+<li>The empty list needs no special case: the loop does not run, so the length is 0 and find returns −1.</li></ul>
+<details class="check"><summary>The list holds 7 → 7 → 7. What does <code>find(front, 7)</code> return?</summary><p>0. It returns at the first match and never looks further.</p></details>
+
+<h3 data-id="r03.recursion">6. The same walks with recursion</h3>
+<p>A list is a node followed by a smaller list, so a walk can be a function that handles one node and calls itself on the rest. The base case is NULL.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+struct cell { int val; struct cell *link; };
+static int size_rec(const struct cell *at) {
+    return at == NULL ? 0 : 1 + size_rec(at-&gt;link);
+}
+static void forward(const struct cell *at) {
+    if (at == NULL) return;
+    printf("%d ", at-&gt;val);          /* print, then the rest */
+    forward(at-&gt;link);
+}
+static void backward(const struct cell *at) {
+    if (at == NULL) return;
+    backward(at-&gt;link);              /* the rest, then print */
+    printf("%d ", at-&gt;val);
+}
+int main(void) {
+    struct cell cat = {30, NULL}, bee = {20, &amp;cat}, ant = {10, &amp;bee};
+    forward(&amp;ant);
+    printf("| ");
+    backward(&amp;ant);
+    printf("| %d\n", size_rec(&amp;ant));
+    return 0;
+}</code></pre>
+<pre class="out"><code>10 20 30 | 30 20 10 | 3</code></pre>
+<ul><li><b>Where the print sits decides the order.</b> Before the call: front to back. After it: back to front, because each call prints only when the calls after it have returned. This reverses the output with no extra memory for the data, only for the calls.</li>
+<li><b>Cost: O(n) time and O(n) stack.</b> The recursion is n + 1 calls deep, counting the NULL one. The loop version of the same job is O(n) time and O(1) space.</li>
+<li><code>size_rec(NULL)</code> is 0 and every other list is 1 more than the rest.</li></ul>
+<details class="check"><summary>You move the <code>printf</code> in <code>forward</code> below the recursive call. What does the list 1 → 2 → 3 print?</summary><p>3 2 1. That is <code>backward</code>.</p></details>
+
+<h3 data-id="r03.delete-front">7. Delete the first node</h3>
+<p>Three steps, in this order: <b>save</b> the old first node, <b>move</b> the head to its link, <b>free</b> the saved node. Free first and you read the link of memory you gave back; move first without saving and the node is lost for ever.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+struct cell { int val; struct cell *link; };
+static void pop_front(struct cell **front) {
+    if (*front == NULL)
+        return;                  /* nothing to delete */
+    struct cell *old = *front;   /* 1: save */
+    *front = old-&gt;link;          /* 2: move */
+    free(old);                   /* 3: free */
+}
+int main(void) {
+    struct cell *front = NULL;
+    for (int v = 30; v &gt;= 10; v -= 10) {
+        struct cell *fresh = malloc(sizeof *fresh);
+        if (fresh == NULL) return 1;
+        fresh-&gt;val = v;
+        fresh-&gt;link = front;
+        front = fresh;
+    }
+    pop_front(&amp;front);
+    printf("first is now %d\n", front-&gt;val);
+    pop_front(&amp;front);
+    pop_front(&amp;front);
+    pop_front(&amp;front);
+    printf("empty: %d\n", front == NULL);
+    return 0;
+}</code></pre>
+<pre class="out"><code>first is now 20
+empty: 1</code></pre>
+<ul><li><b>Cost: O(1).</b> It touches the head and one node.</li>
+<li><b>The empty guard is required.</b> Without it <code>old-&gt;link</code> reads through NULL and the program crashes. The cards ask for exactly this crash.</li>
+<li>Run under the address and leak sanitizers, this program is clean: every node is freed once.</li></ul>
+<details class="check"><summary><code>*front = (*front)-&gt;link;</code> with no <code>free</code>. What is wrong?</summary><p>The old first node is unreachable but never freed: a leak. The list is otherwise correct.</p></details>
+
+<h3 data-id="r03.delete-rear">8. Delete the last node</h3>
+<p>Three cases: the list is empty (nothing to do), it has one node (free it and make the head NULL), or it has more (find the <b>second-last</b> node, free the last, and cut: <code>prev-&gt;link = NULL</code>). The singly linked node has no link back, so the second-last node can only be found by walking, and the walk must stop <b>one node earlier</b> than for an insert.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+struct cell { int val; struct cell *link; };
+static void pop_back(struct cell **front) {
+    if (*front == NULL)
+        return;
+    if ((*front)-&gt;link == NULL) {
+        free(*front);
+        *front = NULL;
+        return;
+    }
+    struct cell *prev = *front;
+    while (prev-&gt;link-&gt;link != NULL)   /* stop on the second-last node */
+        prev = prev-&gt;link;
+    free(prev-&gt;link);
+    prev-&gt;link = NULL;
+}
+int main(void) {
+    struct cell *front = NULL;
+    for (int v = 30; v &gt;= 10; v -= 10) {
+        struct cell *fresh = malloc(sizeof *fresh);
+        if (fresh == NULL) return 1;
+        fresh-&gt;val = v;
+        fresh-&gt;link = front;
+        front = fresh;
+    }
+    pop_back(&amp;front);
+    pop_back(&amp;front);
+    printf("%d %d\n", front-&gt;val, front-&gt;link == NULL);
+    pop_back(&amp;front);
+    printf("empty: %d\n", front == NULL);
+    pop_back(&amp;front);
+    return 0;
+}</code></pre>
+<pre class="out"><code>10 1
+empty: 1</code></pre>
+<ul><li><b>Cost: O(n).</b> A tail pointer does not change that: it names the last node, and you need the one before it. The deck's remark that a tail trick would fix it is not a complete algorithm.</li>
+<li>The test <code>prev-&gt;link-&gt;link != NULL</code> reads two links ahead, so the one-node case must be handled <b>before</b> it, or it reads through NULL.</li>
+<li>Cut, then free, or free, then cut: both are fine here because the cut touches <code>prev</code>, not the freed node. What is never fine is reading the freed node afterwards.</li></ul>
+<details class="check"><summary>The loop test is <code>prev-&gt;link != NULL</code> instead. Where does prev stop, and what does the code then do?</summary><p>On the last node. <code>free(prev-&gt;link)</code> frees NULL, which does nothing, and <code>prev-&gt;link = NULL</code> changes nothing: no node is deleted.</p></details>
+
+<h3 data-id="r03.delete-value">9. Delete the first node with a value</h3>
+<p>Walk with <b>two pointers</b>: <code>now</code> on the node being tested and <code>prev</code> one step behind. When <code>now</code> holds the key, <code>prev</code> is the node whose link must change. If there is no <code>prev</code> (the match is the first node), the head changes instead. If <code>now</code> falls off the end, the key was absent.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+struct cell { int val; struct cell *link; };
+static void remove_val(struct cell **front, int key) {
+    struct cell *prev = NULL, *now = *front;
+    while (now != NULL &amp;&amp; now-&gt;val != key) {
+        prev = now;
+        now = now-&gt;link;
+    }
+    if (now == NULL)
+        return;                      /* absent */
+    if (prev == NULL)
+        *front = now-&gt;link;          /* the first node matched */
+    else
+        prev-&gt;link = now-&gt;link;
+    free(now);
+}
+static void show(const struct cell *front) {
+    for (const struct cell *spot = front; spot != NULL; spot = spot-&gt;link)
+        printf("%d ", spot-&gt;val);
+    printf("| ");
+}
+int main(void) {
+    struct cell *front = NULL;
+    int vals[] = {10, 20, 20, 30};
+    for (int k = 3; k &gt;= 0; k--) {
+        struct cell *fresh = malloc(sizeof *fresh);
+        if (fresh == NULL) return 1;
+        fresh-&gt;val = vals[k];
+        fresh-&gt;link = front;
+        front = fresh;
+    }
+    show(front);
+    remove_val(&amp;front, 20);  show(front);
+    remove_val(&amp;front, 10);  show(front);
+    remove_val(&amp;front, 99);  show(front);
+    printf("\n");
+    while (front != NULL) {
+        struct cell *gone = front;
+        front = front-&gt;link;
+        free(gone);
+    }
+    return 0;
+}</code></pre>
+<pre class="out"><code>10 20 20 30 | 10 20 30 | 20 30 | 20 30 |</code></pre>
+<ul><li><b>Only the first match goes.</b> With two 20s, one stays. Deleting every match is another function.</li>
+<li><b>Cost: O(n) time, O(1) extra space.</b> The first-node case is O(1) work after a zero-step walk.</li>
+<li>The head case is the one people forget: with no <code>prev</code>, <code>prev-&gt;link = …</code> reads through NULL.</li>
+<li>A shorter version walks with a pointer to the <b>link</b> that holds the node, <code>struct cell **</code>, and needs no <code>prev</code> and no first-node case. The cards accept either.</li></ul>
+<details class="check"><summary>The list is 20 → 30 and you call <code>remove_val(&amp;front, 20)</code>. Which branch changes the list?</summary><p>The one where <code>prev == NULL</code>: the head moves to 30. <code>prev-&gt;link</code> would read through NULL.</p></details>
+
+<h3 data-id="r03.reverse">10. Reverse</h3>
+<p>Reversal flips every link. It needs <b>three pointers</b>: <code>behind</code> (the node already flipped), <code>now</code> (the node being flipped) and <code>ahead</code> (the rest, saved before the flip, so it is not lost). Each pass does four things in this order: save <code>ahead</code>, flip <code>now-&gt;link</code> to <code>behind</code>, advance <code>behind</code>, advance <code>now</code>. At the end the head is <code>behind</code>.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+struct cell { int val; struct cell *link; };
+static void reverse(struct cell **front) {
+    struct cell *behind = NULL, *now = *front;
+    while (now != NULL) {
+        struct cell *ahead = now-&gt;link;   /* 1: keep the rest */
+        now-&gt;link = behind;               /* 2: flip */
+        behind = now;                     /* 3: advance */
+        now = ahead;                      /* 4: advance */
+    }
+    *front = behind;
+}
+static void show(const struct cell *front) {
+    for (const struct cell *spot = front; spot != NULL; spot = spot-&gt;link)
+        printf("%d ", spot-&gt;val);
+    printf("| ");
+}
+int main(void) {
+    struct cell cat = {30, NULL}, bee = {20, &amp;cat}, ant = {10, &amp;bee}, lone = {7, NULL};
+    struct cell *three = &amp;ant, *one = &amp;lone, *none = NULL;
+    show(three);
+    reverse(&amp;three);  show(three);
+    reverse(&amp;one);    show(one);
+    reverse(&amp;none);   show(none);
+    printf("\n");
+    return 0;
+}</code></pre>
+<pre class="out"><code>10 20 30 | 30 20 10 | 7 | |</code></pre>
+<ul><li><b>Cost: O(n) time, O(1) extra space.</b> One pass, three pointers, no new nodes.</li>
+<li>Skip step 1 and step 2 destroys the only link to the rest of the list. This is the "lost the list" bug of the next idea.</li>
+<li>Setting the head from <code>now</code> instead of <code>behind</code> is the other classic slip: <code>now</code> is NULL when the loop ends.</li>
+<li>Recursive reversal is O(n) time and O(n) stack. The deck compares it but shows no code.</li></ul>
+<details class="check"><summary>At the end of the loop, which pointer is NULL and which names the old last node?</summary><p><code>now</code> is NULL, <code>behind</code> names the old last node, which is the new first.</p></details>
+
+<h3 data-id="r03.cycle">11. Is there a cycle?</h3>
+<p><b>This idea is not in the deck's list operations.</b> The graded-lab sample asks for it, so it belongs here. A list has a <b>cycle</b> when some node's link points back to an earlier node: a walk then never reaches NULL, and any loop that waits for NULL runs for ever.</p>
+<p>The test is the <b>two-pointer walk</b>: the tortoise moves one node a step, the hare two. If the list ends, the hare reaches NULL first. If it loops, the hare laps the tortoise inside the loop and they meet.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+struct cell { int val; struct cell *link; };
+static int has_cycle(const struct cell *front) {
+    const struct cell *tort = front, *hare = front;
+    while (hare != NULL &amp;&amp; hare-&gt;link != NULL) {
+        tort = tort-&gt;link;
+        hare = hare-&gt;link-&gt;link;
+        if (tort == hare)
+            return 1;
+    }
+    return 0;
+}
+int main(void) {
+    struct cell ring[5];
+    for (int slot = 0; slot &lt; 5; slot++) {
+        ring[slot].val = slot;
+        ring[slot].link = slot &lt; 4 ? &amp;ring[slot + 1] : NULL;
+    }
+    printf("%d ", has_cycle(&amp;ring[0]));
+    ring[4].link = &amp;ring[1];
+    printf("%d ", has_cycle(&amp;ring[0]));
+    printf("%d\n", has_cycle(NULL));
+    return 0;
+}</code></pre>
+<pre class="out"><code>0 1 0</code></pre>
+<ul><li><b>Cost: O(n) time, O(1) extra space.</b> A list of seen addresses would also work, but it needs O(n) memory.</li>
+<li>The loop test is two conditions in order: <code>hare != NULL</code> first, then <code>hare-&gt;link != NULL</code>. The second reads through the first, so swapping them crashes on a list that ends.</li>
+<li>The meeting point shows that a cycle exists. It is not the node where the cycle starts.</li>
+<li>An empty list has no cycle: the loop never starts and the answer is 0.</li></ul>
+<details class="check"><summary>A one-node list whose link points to itself. Does <code>has_cycle</code> say 1?</summary><p>Yes. The tortoise moves to the node, the hare moves two links (also back to the node), they are equal, and it returns 1.</p></details>
+
+<h3 data-id="r03.costs">12. Costs, and the four named bugs</h3>
+<table><tr><th>Job</th><th>Time</th><th>Extra space</th><th>Why</th></tr>
+<tr><td>Insert at the front</td><td>O(1)</td><td>O(1)</td><td>touches the head and one node</td></tr>
+<tr><td>Insert at the rear</td><td>O(n)</td><td>O(1)</td><td>walks to the last node; O(1) with a tail pointer</td></tr>
+<tr><td>Insert at a position</td><td>O(n)</td><td>O(1)</td><td>walks to the node before it; position 0 is O(1)</td></tr>
+<tr><td>Walk, count, search</td><td>O(n)</td><td>O(1)</td><td>one hop per node</td></tr>
+<tr><td>Recursive size or print</td><td>O(n)</td><td>O(n)</td><td>one stack frame per node</td></tr>
+<tr><td>Delete the first node</td><td>O(1)</td><td>O(1)</td><td>touches the head and one node</td></tr>
+<tr><td>Delete the last node, or by value</td><td>O(n)</td><td>O(1)</td><td>needs the node before it</td></tr>
+<tr><td>Reverse (loop)</td><td>O(n)</td><td>O(1)</td><td>one pass, three pointers</td></tr>
+<tr><td>Cycle check</td><td>O(n)</td><td>O(1)</td><td>one pass, two pointers</td></tr></table>
+<p>The deck names four bugs. Each has a card in this round.</p>
+<table><tr><th>Bug</th><th>What it does</th><th>The slip</th></tr>
+<tr><td>Lost the list</td><td>the nodes become unreachable</td><td>moved the head, or overwrote a link, before saving what it held</td></tr>
+<tr><td>NULL dereference</td><td>a crash</td><td>no check for the empty list or the last node</td></tr>
+<tr><td>Leak</td><td>memory kept for ever</td><td>unlinked a node and never freed it</td></tr>
+<tr><td>Order</td><td>wrong list, or a crash</td><td>two statements in the wrong order</td></tr></table>
+<p>The habit that catches them all: before you write a pointer assignment, say which node each pointer names <b>now</b> and which node you will lose when the assignment runs.</p>
+<details class="check"><summary>Which two list jobs are O(1) and need no walk?</summary><p>Insert at the front and delete the first node. Both touch only the head and one node.</p></details>

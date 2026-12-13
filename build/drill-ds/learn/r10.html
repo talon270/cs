@@ -1,0 +1,430 @@
+<div class="lesson-map"><b>What you need first:</b> arrays and loops from CSD101 (the <a href="c-drill.html">C drill</a>, rounds 5 and 6) and the cost words from round 1: counting steps, and what <b>O(n²)</b> means. A <b>sort</b> puts the values of an array in ascending order. This round teaches three simple ones, each with a different idea of how to grow an ordered part of the array, and then the questions the exam asks about them: trace one on a few values, count its passes, comparisons and swaps, find the wrong line, and write a variant. The fast sorts, merge sort and quick sort, are round 11.
+<ol><li>What a sort promises</li><li>Insertion sort: hold, shift, drop</li><li>Insertion sort: counting shifts and comparisons</li><li>Selection sort: pick the smallest, swap it into place</li><li>Bubble sort: neighbours swap, the largest sinks</li><li>Bubble sort: the carried maximum and the flag</li><li>Stability</li><li>Variants: keep the invariant, change the step</li><li>Costs side by side, and which sort to use</li></ol></div>
+
+<h3 data-id="r10.promise">1. What a sort promises</h3>
+<p>A sort rearranges <code>vals[0..n-1]</code> so that <code>vals[0] &lt;= vals[1] &lt;= ... &lt;= vals[n-1]</code>. The values are the same; only their order changes. When the array holds <b>records</b> (a player with a score and a name), the sort looks at one field, the <b>key</b>, and carries the whole record along. Three words describe a sort besides its cost.</p>
+<table><tr><th>Word</th><th>Meaning</th><th>Where it matters</th></tr>
+<tr><td><b>In place</b></td><td>uses a few variables and no second array: O(1) extra memory</td><td>all three sorts of this round are in place</td></tr>
+<tr><td><b>Stable</b></td><td>records with equal keys keep the order they had before</td><td>sorting records by one field; idea 7</td></tr>
+<tr><td><b>Pass</b></td><td>one run of the outer loop</td><td>the exam asks how many passes a sort makes</td></tr></table>
+<p>The three sorts differ in what they promise <b>after each step</b>. That promise is the <b>invariant</b>; every trace question is the invariant written out row by row.</p>
+<table><tr><th>Sort</th><th>Technique</th><th>After step k</th><th>Is that part final?</th></tr>
+<tr><td>Insertion</td><td>insertion</td><td>the first k + 1 values are sorted among themselves</td><td>no: a later, smaller value can still slide in front of them</td></tr>
+<tr><td>Selection</td><td>selection</td><td>the first k values are the k smallest, in order</td><td>yes</td></tr>
+<tr><td>Bubble</td><td>exchanging</td><td>the last k values are the k largest, in order</td><td>yes</td></tr></table>
+<div class="warn"><b>Sorted is not the same as final.</b> After step k, insertion sort's sorted part is in order but still moves; the other two sorts never touch their finished part again. That is why selection and bubble can cut their loops short by k each step, and insertion sort cannot.</div>
+<details class="check"><summary>An array of one value: is it sorted?</summary><p>Yes. There is no pair that could be out of order. That is why insertion sort starts its steps at index 1: the first value is a sorted part of size 1, and n values need n − 1 steps.</p></details>
+<h3 data-id="r10.insertion">2. Insertion sort: hold, shift, drop</h3>
+<p>Insertion sort grows a sorted part at the front. Step <code>at</code> takes the value <code>vals[at]</code> and puts it into its place among <code>vals[0..at-1]</code>, which is already sorted. It does this in three moves: <b>hold</b> the value in a variable, <b>shift</b> every larger value in the sorted part one place right, and <b>drop</b> the held value into the hole that opens.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+void insertion_sort(int *vals, int n) {
+    for (int at = 1; at &lt; n; at++) {
+        int held = vals[at];
+        int hole = at;
+        while (hole &gt; 0 &amp;&amp; vals[hole - 1] &gt; held) {
+            vals[hole] = vals[hole - 1];
+            hole--;
+        }
+        vals[hole] = held;
+        for (int show = 0; show &lt; n; show++)
+            printf("%d ", vals[show]);
+        printf("\n");
+    }
+}
+
+int main(void) {
+    int run[5] = {63, 18, 40, 25, 9};
+    insertion_sort(run, 5);
+    return 0;
+}</code></pre><pre class="out"><code>18 63 40 25 9
+18 40 63 25 9
+18 25 40 63 9
+9 18 25 40 63</code></pre>
+<p>Read each row as the invariant. After the first row the first two values are sorted, after the second the first three, and so on. The value 9 is held last and shifts past all four values before it.</p>
+<p>The loop test has two parts, and <b>their order matters</b>. <code>hole &gt; 0</code> comes first, so that <code>vals[hole - 1]</code> is never read at index −1. The shift test is a strict <code>&gt;</code>: a value that is not larger stops the shifting, so equal values are never passed (idea 7).</p>
+<div class="warn"><b>Drop at <code>hole</code>, not at <code>at</code>.</b> The held value belongs where the shifting stopped. Writing it back to <code>vals[at]</code> puts it where it started, and leaves a stale copy of a shifted value at <code>hole</code>: the array then holds a value twice and loses another.</div>
+<details class="check"><summary>Insertion sort runs on <code>7 9 4</code>. What does it hold in step 2, and how many shifts does it make?</summary><p>Step 1 holds 9: <code>7</code> is not larger than 9, so nothing shifts. Step 2 holds 4: 9 shifts right, 7 shifts right, and 4 drops at index 0. Two shifts. The array is <code>4 7 9</code>.</p></details>
+<h3 data-id="r10.insert-cost">3. Insertion sort: counting shifts and comparisons</h3>
+<p>An <b>inversion</b> is a pair of values in the wrong order: a larger value placed before a smaller one. A sorted array has none. Each shift moves one value past exactly one larger value, so it removes exactly one inversion. The total number of shifts is therefore <b>the number of inversions</b> in the input.</p>
+<table><tr><th>Input of n values</th><th>Shifts</th><th>Comparisons</th><th>Name</th></tr>
+<tr><td>already sorted</td><td>0</td><td>n − 1</td><td>best case</td></tr>
+<tr><td>reversed (every pair inverted)</td><td>n(n − 1)/2</td><td>n(n − 1)/2</td><td>worst case</td></tr>
+<tr><td>in between</td><td>the number of inversions</td><td>shifts + up to n − 1</td><td>about n²/4 shifts on random input</td></tr></table>
+<p>The best case makes one comparison per step, which finds that the left neighbour is not larger. The worst case compares each held value with every value before it, and the sum 1 + 2 + ... + (n − 1) is n(n − 1)/2. The cell counts both on 6 values.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int looks, shifts;
+
+void count_insertion(int *vals, int n) {
+    looks = 0;
+    shifts = 0;
+    for (int at = 1; at &lt; n; at++) {
+        int held = vals[at];
+        int hole = at;
+        while (hole &gt; 0) {
+            looks++;
+            if (vals[hole - 1] &lt;= held)
+                break;
+            vals[hole] = vals[hole - 1];
+            shifts++;
+            hole--;
+        }
+        vals[hole] = held;
+    }
+}
+
+int main(void) {
+    int sorted[6] = {12, 19, 26, 33, 41, 58};
+    int reversed[6] = {58, 41, 33, 26, 19, 12};
+    int mixed[6] = {26, 58, 12, 41, 19, 33};
+    count_insertion(sorted, 6);
+    printf("sorted: %d comparisons, %d shifts\n", looks, shifts);
+    count_insertion(reversed, 6);
+    printf("reversed: %d comparisons, %d shifts\n", looks, shifts);
+    count_insertion(mixed, 6);
+    printf("mixed: %d comparisons, %d shifts\n", looks, shifts);
+    return 0;
+}</code></pre><pre class="out"><code>sorted: 5 comparisons, 0 shifts
+reversed: 15 comparisons, 15 shifts
+mixed: 12 comparisons, 8 shifts</code></pre>
+<p>In the mixed row the pairs out of order are (26, 12), (58, 12), (58, 41), (58, 19), (58, 33), (26, 19), (41, 19) and (41, 33): eight inversions, eight shifts.</p>
+<div class="warn"><b>Already sorted is the best case, not the worst.</b> A tempting guess is that sorted input is hard because there is nothing to do. For insertion sort it is the cheapest input there is, and the reversed array is the most expensive.</div>
+<details class="check"><summary>How many shifts does insertion sort make on 10 values in reverse order?</summary><p>Every pair is inverted: 10 · 9 / 2 = 45 shifts, and 45 comparisons.</p></details>
+<h3 data-id="r10.selection">4. Selection sort: pick the smallest, swap it into place</h3>
+<p>Selection sort grows the sorted part by <b>choosing</b>. In round <code>step</code> it looks through the unsorted part <code>vals[step..n-1]</code>, remembers the index of the smallest value (the first one, when there is a tie), and swaps that value into <code>vals[step]</code>. The part before <code>step</code> is final. After round n − 2 the last value is also in place, so there are n − 1 rounds.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int main(void) {
+    int run[5] = {53, 17, 29, 61, 8};
+    int moved = 0;
+    for (int step = 0; step &lt; 4; step++) {
+        int best = step;
+        for (int at = step + 1; at &lt; 5; at++)
+            if (run[at] &lt; run[best])
+                best = at;
+        if (best != step) {
+            int hold = run[step];
+            run[step] = run[best];
+            run[best] = hold;
+            moved++;
+        }
+        printf("round %d picked index %d:", step, best);
+        for (int show = 0; show &lt; 5; show++)
+            printf(" %d", run[show]);
+        printf("\n");
+    }
+    printf("%d swaps\n", moved);
+    return 0;
+}</code></pre><pre class="out"><code>round 0 picked index 4: 8 17 29 61 53
+round 1 picked index 1: 8 17 29 61 53
+round 2 picked index 2: 8 17 29 61 53
+round 3 picked index 4: 8 17 29 53 61
+2 swaps</code></pre>
+<table><tr><th>Count</th><th>Selection sort</th><th>Why</th></tr>
+<tr><td>Comparisons</td><td>(n − 1) + (n − 2) + ... + 1 = n(n − 1)/2, <b>on every input</b></td><td>the search never stops early</td></tr>
+<tr><td>Swaps that move data</td><td>at most n − 1</td><td>one per round, and none when the smallest is already at <code>step</code></td></tr>
+<tr><td>Extra memory</td><td>O(1)</td><td>an index and a temporary</td></tr></table>
+<div class="warn"><b>A sorted array still costs n(n − 1)/2 comparisons.</b> Selection sort has no best case for comparisons: it cannot know that the rest is in order without looking at it. Its strength is the other count: it moves data at most n − 1 times, which matters when a write is expensive. This drill counts only swaps that move data; a swap of an index with itself is skipped.</div>
+<details class="check"><summary>Selection sort runs on <code>5 4 3 2 1</code>. How many swaps move data?</summary><p>Two. Round 0 swaps 5 and 1. Round 1 swaps 4 and 2. After that <code>1 2 3 4 5</code> is in order, so round 2 picks index 2 and round 3 picks index 3: no swap moves data.</p></details>
+<h3 data-id="r10.bubble">5. Bubble sort: neighbours swap, the largest sinks</h3>
+<p>Bubble sort compares <b>adjacent</b> values and swaps a pair when the left one is larger. One <b>pass</b> runs this along the unfixed part. A pass carries the largest value of that part to its right end, so after pass <code>i</code> the last <code>i</code> values are final. The next pass can stop one place earlier.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int main(void) {
+    int run[5] = {41, 14, 52, 23, 66};
+    int looks = 0;
+    for (int edge = 4; edge &gt; 0; edge--) {
+        for (int at = 0; at &lt; edge; at++) {
+            looks++;
+            if (run[at] &gt; run[at + 1]) {
+                int hold = run[at];
+                run[at] = run[at + 1];
+                run[at + 1] = hold;
+            }
+        }
+        for (int show = 0; show &lt; 5; show++)
+            printf("%d ", run[show]);
+        printf("\n");
+    }
+    printf("%d comparisons\n", looks);
+    return 0;
+}</code></pre><pre class="out"><code>14 41 23 52 66
+14 23 41 52 66
+14 23 41 52 66
+14 23 41 52 66
+10 comparisons</code></pre>
+<p>Pass 1 makes 4 comparisons, pass 2 makes 3, pass 3 makes 2 and pass 4 makes 1: 4 + 3 + 2 + 1 = 10 = n(n − 1)/2. The plain version makes these comparisons on <b>every</b> input, sorted or not. Each swap of two neighbours removes exactly one inversion, so the number of swaps is the number of inversions, the same count as insertion sort's shifts.</p>
+<div class="warn"><b>The sorted row appears early.</b> In the trace the array is already sorted after pass 2, but the plain version still runs passes 3 and 4. Nothing in it notices. Idea 6 adds the check.</div>
+<details class="check"><summary>How many comparisons does the plain bubble sort make on 100 values?</summary><p>100 · 99 / 2 = 4,950, sorted or not.</p></details>
+<h3 data-id="r10.bubble-flag">6. Bubble sort: the carried maximum and the flag</h3>
+<p>Two changes speed the plain version up on some inputs.</p>
+<p><b>Improvement 1, the carried maximum.</b> Instead of swapping each out-of-order pair, hold the largest value seen so far in a variable <code>carry</code>. At each step either the next value is smaller, so it is copied one place left, or it is not, so <code>carry</code> is written left and the next value becomes the new carry. At the end of the pass the carry is written at the right end.</p>
+<p><b>Improvement 2, the flag.</b> A pass that moves nothing proves the array is sorted. Set <code>moved = 0</code> at the start of each pass, set it to 1 whenever a value is copied left, and <code>break</code> after a pass that left it 0.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int bubble_flag(int *vals, int n) {
+    int passes = 0;
+    for (int edge = n - 1; edge &gt; 0; edge--) {
+        int carry = vals[0];
+        int moved = 0;
+        passes++;
+        for (int at = 1; at &lt;= edge; at++) {
+            if (vals[at] &lt; carry) {
+                vals[at - 1] = vals[at];
+                moved = 1;
+            } else {
+                vals[at - 1] = carry;
+                carry = vals[at];
+            }
+        }
+        vals[edge] = carry;
+        if (!moved)
+            break;
+    }
+    return passes;
+}
+
+int main(void) {
+    int big_front[6] = {60, 10, 20, 30, 40, 50};
+    int small_back[6] = {20, 30, 40, 50, 60, 10};
+    int sorted[6] = {10, 20, 30, 40, 50, 60};
+    printf("%d %d %d\n", bubble_flag(big_front, 6), bubble_flag(small_back, 6), bubble_flag(sorted, 6));
+    return 0;
+}</code></pre><pre class="out"><code>2 5 1</code></pre>
+<p>The three arrays hold the same six values. The number of passes depends on <b>where the disorder is</b>, because a pass moves a large value right as far as it needs, but moves a small value left by <b>one place only</b>. The rule: the flagged sort needs <b>(the largest number of bigger values ahead of any one value) + 1</b> passes, and never more than n − 1.</p>
+<table><tr><th>Input</th><th>Bigger values ahead of the worst value</th><th>Passes</th></tr>
+<tr><td><code>60 10 20 30 40 50</code></td><td>1 (only the 60 is ahead of any of the others)</td><td>1 + 1 = 2</td></tr>
+<tr><td><code>20 30 40 50 60 10</code></td><td>5 (the 10 has five bigger values ahead)</td><td>5 + 1 = 6, capped at n − 1 = 5</td></tr>
+<tr><td>sorted</td><td>0</td><td>0 + 1 = 1</td></tr></table>
+<div class="warn"><b>The carried maximum does not always write less.</b> The slides say it needs far fewer writes. That holds when many pairs are out of order. On an already sorted array of 100 values the plain version writes nothing, and the carried-maximum version without the flag rewrites every cell of the unfixed part on every pass: 5,049 writes against 0. The flag, not the carry, is what saves work on sorted input.</div>
+<details class="check"><summary>The flagged bubble sort runs on a sorted array of 8 values. How many comparisons does it make?</summary><p>7. One pass compares the 7 adjacent pairs, moves nothing, and the flag stops the run.</p></details>
+<h3 data-id="r10.stable">7. Stability</h3>
+<p>A sort is <b>stable</b> when records with equal keys come out in the order they went in. With plain ints it cannot be seen, because equal ints are the same. With records it can: the cell sorts five records by key, each carrying a letter, and prints the letters.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+struct rec { int key; char tag; };
+
+void by_insertion(struct rec *rows, int n) {
+    for (int at = 1; at &lt; n; at++) {
+        struct rec held = rows[at];
+        int hole = at;
+        while (hole &gt; 0 &amp;&amp; rows[hole - 1].key &gt; held.key) {
+            rows[hole] = rows[hole - 1];
+            hole--;
+        }
+        rows[hole] = held;
+    }
+}
+
+void by_selection(struct rec *rows, int n) {
+    for (int step = 0; step &lt; n - 1; step++) {
+        int best = step;
+        for (int at = step + 1; at &lt; n; at++)
+            if (rows[at].key &lt; rows[best].key)
+                best = at;
+        struct rec hold = rows[step];
+        rows[step] = rows[best];
+        rows[best] = hold;
+    }
+}
+
+int main(void) {
+    struct rec base[5] = {{4, 'a'}, {4, 'b'}, {2, 'c'}, {3, 'd'}, {1, 'e'}};
+    struct rec one[5], two[5];
+    memcpy(one, base, sizeof one);
+    memcpy(two, base, sizeof two);
+    by_insertion(one, 5);
+    by_selection(two, 5);
+    for (int at = 0; at &lt; 5; at++)
+        printf("%c", one[at].tag);
+    printf("\n");
+    for (int at = 0; at &lt; 5; at++)
+        printf("%c", two[at].tag);
+    printf("\n");
+    return 0;
+}</code></pre><pre class="out"><code>ecdab
+ecdba</code></pre>
+<p>The records 4a and 4b have equal keys. Insertion sort keeps a before b. Selection sort swaps 4a with the far-away 1e in round 0, which drops a behind b: the equal keys changed order. A swap over a distance can jump a value past equal ones; a shift of neighbours cannot.</p>
+<table><tr><th>Sort</th><th>Stable?</th><th>Because</th></tr>
+<tr><td>Insertion, with a strict <code>&gt;</code> in the shift test</td><td>yes</td><td>a value stops at an equal one and never passes it</td></tr>
+<tr><td>Insertion, with <code>&gt;=</code></td><td>no</td><td>the held value passes its equal twin</td></tr>
+<tr><td>Bubble, swapping only when the left key is strictly larger</td><td>yes</td><td>equal neighbours are never swapped</td></tr>
+<tr><td>Selection, as written here</td><td>no</td><td>the long swap can jump over equal keys</td></tr></table>
+<p><b>Why it is useful.</b> To sort records by a main key and, within equal main keys, by a second key, first sort by the second key, and then sort again by the main key with a <b>stable</b> sort. The second sort keeps the order the first one made.</p>
+<div class="warn"><b>Stability belongs to the exact code, not to the name.</b> Change one <code>&gt;</code> to <code>&gt;=</code> in insertion sort and it is no longer stable, and it still sorts the keys correctly. Only records reveal the difference.</div>
+<details class="check"><summary>A stable sort puts the records 3x, 1y, 3z, 1w in key order. In what order are the tags?</summary><p>y, w, x, z. The 1s come first, y before w as they came in, then the 3s, x before z.</p></details>
+<h3 data-id="r10.variants">8. Variants: keep the invariant, change the step</h3>
+<p>The exam asks for variants of these sorts that no slide shows. They are not new ideas. Each keeps the invariant of its sort and changes <b>how one step is done</b>. Start from the invariant, ask what the step must achieve, and write only that.</p>
+<p><b>Binary insertion sort.</b> The sorted part is in order, so the place for the held value can be found by <b>binary search</b> instead of by scanning back. Search the half-open range <code>[lo, hi)</code>, starting with <code>lo = 0</code> and <code>hi = at</code>. Look at the middle: if its key is larger than the held key, the place is at or before it, so <code>hi = mid</code>; otherwise the place is after it, so <code>lo = mid + 1</code>. When <code>lo == hi</code>, <code>lo</code> is the <b>first index whose key is larger</b> than the held one, which is after every equal key, so the sort stays stable. Then shift the values from <code>lo</code> to <code>at - 1</code> one place right and drop the held value at <code>lo</code>.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int linear_looks, binary_looks;
+
+int main(void) {
+    int run[16];
+    for (int at = 0; at &lt; 16; at++)
+        run[at] = 90 - 4 * at;
+    for (int at = 1; at &lt; 16; at++) {
+        int held = run[at];
+        int lo = 0;
+        int hi = at;
+        while (lo &lt; hi) {
+            int cut = lo + (hi - lo) / 2;
+            binary_looks++;
+            if (run[cut] &gt; held)
+                hi = cut;
+            else
+                lo = cut + 1;
+        }
+        linear_looks += at;
+        for (int hole = at; hole &gt; lo; hole--)
+            run[hole] = run[hole - 1];
+        run[lo] = held;
+    }
+    printf("binary search: %d comparisons, scanning back: %d\n", binary_looks, linear_looks);
+    printf("first %d, last %d\n", run[0], run[15]);
+    return 0;
+}</code></pre><pre class="out"><code>binary search: 49 comparisons, scanning back: 120
+first 30, last 90</code></pre>
+<p>The search cuts the comparisons from n(n − 1)/2 to about n · lg n. The <b>shifting is unchanged</b>: the held value still moves past every larger value. So on a reversed input the total work is still O(n²); only the comparison count falls.</p>
+<p><b>Two-ended selection sort.</b> Each round finds <b>both</b> the smallest and the largest value of the unsorted part <code>[near, far]</code>, puts the smallest at <code>near</code> and the largest at <code>far</code>, then moves both ends in by one. It needs about n/2 rounds.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+void swap_cells(int *p, int *q) {
+    int hold = *p;
+    *p = *q;
+    *q = hold;
+}
+
+void sort_ends(int *vals, int n) {
+    for (int near = 0, far = n - 1; near &lt; far; near++, far--) {
+        int low = near, edge = near;
+        for (int at = near + 1; at &lt;= far; at++) {
+            if (vals[at] &lt; vals[low])
+                low = at;
+            if (vals[at] &gt; vals[edge])
+                edge = at;
+        }
+        swap_cells(&amp;vals[near], &amp;vals[low]);
+        if (edge == near)
+            edge = low;
+        swap_cells(&amp;vals[far], &amp;vals[edge]);
+    }
+}
+
+int main(void) {
+    int run[7] = {74, 20, 45, 31, 88, 12, 59};
+    sort_ends(run, 7);
+    for (int at = 0; at &lt; 7; at++)
+        printf("%d ", run[at]);
+    printf("\n");
+    return 0;
+}</code></pre><pre class="out"><code>12 20 31 45 59 74 88</code></pre>
+<div class="warn"><b>The first swap can move the largest value.</b> If the largest value sat at <code>near</code>, putting the smallest there carries it to the smallest's old index. Without <code>if (edge == near) edge = low;</code>, the second swap takes the wrong value to <code>far</code>. This is the bug the exam builds its "find the wrong line" question around.</div>
+<details class="check"><summary>In binary insertion, <code>lo = 0</code>, <code>hi = 4</code> and the keys at indices 0 to 3 are 10, 20, 20, 30. The held key is 20. Where does the search end?</summary><p>At <code>lo = 3</code>. The middle index 2 holds 20, not larger, so <code>lo = 3</code>; the middle of [3, 4) is index 3 holding 30, larger, so <code>hi = 3</code>. Index 3 is the first key larger than 20, which puts the held 20 after both equal keys.</p></details>
+<h3 data-id="r10.choose">9. Costs side by side, and which sort to use</h3>
+<table><tr><th>Sort</th><th>Comparisons: best</th><th>worst</th><th>Moves: worst</th><th>Stable</th><th>Shines when</th></tr>
+<tr><td>Insertion</td><td>n − 1 (sorted)</td><td>n(n − 1)/2 (reversed)</td><td>n(n − 1)/2 shifts</td><td>yes</td><td>the data is small or almost sorted</td></tr>
+<tr><td>Selection</td><td>n(n − 1)/2</td><td>n(n − 1)/2</td><td>at most n − 1 swaps</td><td>no</td><td>a write is expensive, because its writes are capped</td></tr>
+<tr><td>Plain bubble</td><td>n(n − 1)/2</td><td>n(n − 1)/2</td><td>n(n − 1)/2 swaps</td><td>yes</td><td>never in practice; it teaches the pass</td></tr>
+<tr><td>Flagged bubble</td><td>n − 1 (sorted)</td><td>n(n − 1)/2</td><td>n(n − 1)/2</td><td>yes</td><td>the input is sorted, or only large values sit too far forward</td></tr></table>
+<p>All three are <b>O(n²) in the worst case</b> and in place. For a large array use the O(n log n) sorts of round 11. Library sorts still hand tiny runs to insertion sort, because its loop is small and fast on a few values.</p>
+<p>The cell runs all four on 100 values with <b>one</b> value out of place: first a large value at the front, then a small value at the back.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+void swap_cells(int *p, int *q) {
+    int hold = *p;
+    *p = *q;
+    *q = hold;
+}
+
+int count_insertion(int *vals, int n) {
+    int looks = 0;
+    for (int at = 1; at &lt; n; at++) {
+        int held = vals[at];
+        int hole = at;
+        while (hole &gt; 0) {
+            looks++;
+            if (vals[hole - 1] &lt;= held)
+                break;
+            vals[hole] = vals[hole - 1];
+            hole--;
+        }
+        vals[hole] = held;
+    }
+    return looks;
+}
+
+int count_selection(int *vals, int n) {
+    int looks = 0;
+    for (int step = 0; step &lt; n - 1; step++) {
+        int best = step;
+        for (int at = step + 1; at &lt; n; at++) {
+            looks++;
+            if (vals[at] &lt; vals[best])
+                best = at;
+        }
+        if (best != step)
+            swap_cells(&amp;vals[step], &amp;vals[best]);
+    }
+    return looks;
+}
+
+int count_plain(int *vals, int n) {
+    int looks = 0;
+    for (int edge = n - 1; edge &gt; 0; edge--)
+        for (int at = 0; at &lt; edge; at++) {
+            looks++;
+            if (vals[at] &gt; vals[at + 1])
+                swap_cells(&amp;vals[at], &amp;vals[at + 1]);
+        }
+    return looks;
+}
+
+int count_flagged(int *vals, int n) {
+    int looks = 0;
+    for (int edge = n - 1; edge &gt; 0; edge--) {
+        int moved = 0;
+        for (int at = 0; at &lt; edge; at++) {
+            looks++;
+            if (vals[at] &gt; vals[at + 1]) {
+                swap_cells(&amp;vals[at], &amp;vals[at + 1]);
+                moved = 1;
+            }
+        }
+        if (!moved)
+            break;
+    }
+    return looks;
+}
+
+void fill(int *vals, int small_last) {
+    for (int at = 0; at &lt; 100; at++)
+        vals[at] = 10 + at;
+    if (small_last)
+        vals[99] = 5;
+    else
+        vals[0] = 500;
+}
+
+int main(void) {
+    int run[100];
+    for (int small_last = 0; small_last &lt; 2; small_last++) {
+        fill(run, small_last);
+        int a = count_insertion(run, 100);
+        fill(run, small_last);
+        int b = count_selection(run, 100);
+        fill(run, small_last);
+        int c = count_plain(run, 100);
+        fill(run, small_last);
+        int d = count_flagged(run, 100);
+        printf("%s: insertion %d, selection %d, plain %d, flagged %d\n", small_last ? "small value last" : "large value first", a, b, c, d);
+    }
+    return 0;
+}</code></pre><pre class="out"><code>large value first: insertion 197, selection 4950, plain 4950, flagged 197
+small value last: insertion 197, selection 4950, plain 4950, flagged 4950</code></pre>
+<p>Insertion sort is cheap on both. The flagged bubble sort is cheap only when the large value starts at the front, because a large value moves right quickly; a small value at the back creeps left one place per pass, so it needs about n passes. Selection and the plain bubble sort cost n(n − 1)/2 on both: they ignore the input's shape.</p>
+<div class="warn"><b>The slides' rule of thumb:</b> insertion sort for small or almost-sorted data; selection sort when writes cost a lot; the flagged bubble sort only when an early exit on sorted data matters; none of the three for large data.</div>
+<details class="check"><summary>Which of the three sorts makes the same number of comparisons on a sorted and a reversed array?</summary><p>Selection sort, and the plain bubble sort. Both make n(n − 1)/2 comparisons on every input.</p></details>

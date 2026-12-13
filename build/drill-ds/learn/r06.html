@@ -1,0 +1,299 @@
+<div class="lesson-map"><b>What you need first:</b> structs, pointers and recursion from CSD101 (the <a href="c-drill.html">C drill</a>, rounds 8, 11 and 13). A <b>tree</b> is the first structure here where a node has more than one way onward, so most of this round is recursion on a node and its two children. The lesson teaches the words first, then the binary node, then five things you do to it: count, walk depth-first, walk level by level, rebuild, and bound its cost.
+<ol><li>Trees and their words</li><li>Path, depth and height</li><li>A general tree as a parent array</li><li>The binary node, and what full means</li><li>Counting by recursion</li><li>Three depth-first orders</li><li>Level order, with a queue</li><li>Rebuilding a tree from two orders</li><li>Perfect trees, and why shape sets the cost</li></ol></div>
+
+<h3 data-id="r06.words">1. Trees and their words</h3>
+<p>A <b>rooted tree</b> has one <b>root</b>, the node with no parent. Every other node has exactly one parent and any number of children. Each non-root node owns exactly one edge, the one up to its parent, so a tree of N nodes has <b>N − 1 edges</b>.</p>
+<p>One tree for the words below: the root X has the children Y, Z and W. Y has the children A, B and C. W has one child, D, and D has the children E and F.</p>
+<table><tr><th>Word</th><th>Meaning</th><th>In this tree</th></tr>
+<tr><td>Root</td><td>the one node with no parent</td><td>X</td></tr>
+<tr><td>Parent, child</td><td>joined by an edge, the child below</td><td>Y is a child of X</td></tr>
+<tr><td>Siblings</td><td>children of one parent</td><td>A, B and C</td></tr>
+<tr><td>Degree</td><td>the number of children</td><td>X has 3, W has 1, A has 0</td></tr>
+<tr><td>Leaf</td><td>degree 0</td><td>Z, A, B, C, E, F</td></tr>
+<tr><td>Internal node</td><td>degree above 0</td><td>X, Y, W, D</td></tr></table>
+<p>The counts agree: 10 nodes, 9 edges, and 6 leaves plus 4 internal nodes.</p>
+<div class="warn"><b>Siblings share a parent and nothing else.</b> Z is a leaf and Y has three children; they are still siblings. Degree counts children only, never the parent.</div>
+<details class="check"><summary>A tree has 25 nodes. How many edges does it have, and how many parents?</summary><p>24 edges. Every node except the root has one parent, so 24 nodes have a parent; the number of parents is the number of internal nodes, which this does not fix.</p></details>
+
+<h3 data-id="r06.height">2. Path, depth and height</h3>
+<p>A <b>path</b> is a list of nodes in which each one is the parent of the next. Its <b>length counts edges, not nodes</b>: X, W, D, E is four nodes and length 3.</p>
+<table><tr><th>Word</th><th>What it counts</th><th>In the tree above</th></tr>
+<tr><td>Depth of a node</td><td>edges from the root down to it; the root is 0</td><td>depth(Y) is 1, depth(E) is 3</td></tr>
+<tr><td>Height of a tree</td><td>the largest depth of any node</td><td>3</td></tr>
+<tr><td>Height of a node</td><td>the height of the subtree that starts at it</td><td>height(W) is 2, height(A) is 0</td></tr></table>
+<p>On the lecture's definition a node is its own ancestor and its own descendant, so the descendants of W are W, D, E and F.</p>
+<div class="warn"><b>The empty tree needs a convention, and the slides use two.</b> One lone node has height 0. For <code>1 + max(left, right)</code> to give 0 at a leaf, the empty tree must be −1: 1 + max(−1, −1) = 0. Lec 9 says −1. Lec 10's code instead returns 0 for the empty tree and handles a leaf on its own line. Both agree on every non-empty tree. <b>This drill uses −1</b>, and a card that depends on the empty tree says so.</div>
+<details class="check"><summary>Which is larger for any node: its depth or its height?</summary><p>Neither, in general. Depth looks up to the root and height looks down to the deepest leaf. A leaf at the bottom has the largest depth and height 0; the root has depth 0 and the tree's height.</p></details>
+
+<h3 data-id="r06.parent-array">3. A general tree as a parent array</h3>
+<p>The cheapest way to store a tree whose nodes are numbered 0 to n − 1: an array <code>par</code> where <code>par[x]</code> is the parent of node x, and <code>-1</code> marks the root. The root need not be node 0.</p>
+<pre class="code"><code>int par[8];
+par[0] = -1; par[1] = 0; par[2] = 1; par[3] = 1; par[4] = 0; par[5] = 4; par[6] = 4; par[7] = 5;
+int tallest = 0;
+for (int node = 0; node &lt; 8; node++) {
+    int depth = 0;
+    for (int up = node; par[up] != -1; up = par[up])
+        depth++;
+    printf("%d ", depth);
+    if (depth &gt; tallest)
+        tallest = depth;
+}
+printf("\nheight %d\n", tallest);</code></pre><pre class="out"><code>0 1 2 2 1 2 2 3
+height 3</code></pre>
+<table><tr><th>Question</th><th>How, with <code>par</code></th><th>Cost</th></tr>
+<tr><td>Parent of x</td><td><code>par[x]</code></td><td>1 step</td></tr>
+<tr><td>Depth of x</td><td>climb until <code>-1</code>, counting</td><td>depth(x) steps</td></tr>
+<tr><td>Children of x</td><td>scan for entries equal to x</td><td>n steps</td></tr>
+<tr><td>Is x a leaf?</td><td>no entry equals x</td><td>n steps</td></tr></table>
+<p>The array answers "upwards" questions fast and "downwards" ones slowly. The lecture's other form is a struct with a pointer to the parent and a list of children; keeping every parent pointer and every list consistent when you attach or detach a node is the work that binary trees remove.</p>
+<details class="check"><summary><code>par = {1, -1, 1, 2}</code>. What is the height?</summary><p>2. Node 1 is the root, nodes 0 and 2 are its children, and node 3 hangs from 2. The longest climb starts at 3: 3, 2, 1, which is two steps.</p></details>
+
+<h3 data-id="r06.binary">4. The binary node, and what full means</h3>
+<p>A <b>binary tree</b> gives every node two named slots, left and right, and each slot is either empty or a whole binary tree. A node with one child therefore has two possibilities: the child in the left slot or in the right. Those are different trees.</p>
+<pre class="code"><code>struct node {
+    char key;
+    struct node *lc, *rc;
+};</code></pre>
+<p>The tree used in the cells below, LT: M has the children C and W; C has the children X and H; H has the left child A; W has the right child Q.</p>
+<table><tr><th>Kind of node</th><th>Children</th><th>In LT</th></tr>
+<tr><td>Full node</td><td>both slots filled</td><td>M, C</td></tr>
+<tr><td>One-child node</td><td>exactly one slot filled</td><td>W, H</td></tr>
+<tr><td>Leaf</td><td>no slot filled</td><td>X, A, Q</td></tr></table>
+<p>A <b>full binary tree</b> has no one-child node: every node is a leaf or a full node. A <b>perfect</b> tree is full and has all its leaves at one depth. Perfect implies full; full does not imply perfect: a root with two children, one of which has two leaf children, is full and lopsided.</p>
+<p><b>In a full binary tree, leaves = internal nodes + 1.</b> Start with the root alone: 0 internal nodes, 1 leaf. Each time a leaf receives two children it becomes internal: internal +1, leaves −1 + 2 = +1. The difference never changes.</p>
+<div class="warn"><b>A leaf test needs both slots empty.</b> <code>lc == NULL || rc == NULL</code> is true for a one-child node too, and counts it as a leaf. LT has two such nodes, W and H.</div>
+<details class="check"><summary>A full binary tree has 9 nodes. How many leaves?</summary><p>5. With i internal nodes it has i + 1 leaves, so 2i + 1 = 9, i = 4 and leaves = 5.</p></details>
+
+<h3 data-id="r06.count">5. Counting by recursion</h3>
+<p>Every count over a tree has the same shape: an answer for the empty tree, and a rule that combines the answers for the left and right subtrees with what this node adds.</p>
+<table><tr><th>Question</th><th>Empty tree</th><th>A node</th></tr>
+<tr><td>How many nodes</td><td>0</td><td>1 + left + right</td></tr>
+<tr><td>How many leaves</td><td>0</td><td>1 if both slots are empty, else left + right</td></tr>
+<tr><td>Height</td><td>−1</td><td>1 + the larger of left and right</td></tr></table>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+struct node { char key; struct node *lc, *rc; };
+
+int nodes_in(struct node *t) {
+    return t == NULL ? 0 : 1 + nodes_in(t-&gt;lc) + nodes_in(t-&gt;rc);
+}
+
+int ends_in(struct node *t) {
+    if (t == NULL)
+        return 0;
+    if (t-&gt;lc == NULL &amp;&amp; t-&gt;rc == NULL)
+        return 1;
+    return ends_in(t-&gt;lc) + ends_in(t-&gt;rc);
+}
+
+int height_of(struct node *t) {
+    if (t == NULL)
+        return -1;
+    int under_l = height_of(t-&gt;lc), under_r = height_of(t-&gt;rc);
+    return 1 + (under_l &gt; under_r ? under_l : under_r);
+}
+
+int main(void) {
+    struct node a = {'A', NULL, NULL}, x = {'X', NULL, NULL}, q = {'Q', NULL, NULL};
+    struct node h = {'H', &amp;a, NULL}, w = {'W', NULL, &amp;q};
+    struct node c = {'C', &amp;x, &amp;h};
+    struct node m = {'M', &amp;c, &amp;w};
+    printf("%d %d %d\n", nodes_in(&amp;m), ends_in(&amp;m), height_of(&amp;m));
+    return 0;
+}</code></pre><pre class="out"><code>7 3 3</code></pre>
+<p>Each node is visited once, so all three are <b>O(n)</b> time. The recursion is as deep as the tree is high, so the stack use is O(height): a balanced tree of a million nodes needs about 20 frames, a chain of a million needs a million.</p>
+<div class="warn"><b>Two faults the cards show.</b> Leave out the <code>t == NULL</code> case and the function reads <code>t-&gt;lc</code> through NULL at the first leaf's empty slot: a crash, not a wrong number. Write the leaf test with <code>||</code> and one-child nodes count as leaves.</div>
+<details class="check"><summary>What does <code>height_of(&amp;a)</code> print for the leaf A?</summary><p>0. Both children are empty, each gives −1, and 1 + max(−1, −1) is 0.</p></details>
+
+<h3 data-id="r06.dfs">6. Three depth-first orders</h3>
+<p>A <b>traversal</b> visits every node once in a fixed order. The three depth-first orders are one recursion; they differ only in where the visit sits relative to the two recursive calls.</p>
+<table><tr><th>Order</th><th>Rule</th><th>The print goes</th><th>LT</th></tr>
+<tr><td>Pre-order</td><td>node, left, right</td><td>before both calls</td><td>M C X H A W Q</td></tr>
+<tr><td>In-order</td><td>left, node, right</td><td>between the calls</td><td>X C A H M W Q</td></tr>
+<tr><td>Post-order</td><td>left, right, node</td><td>after both calls</td><td>X A H C Q W M</td></tr></table>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+struct node { char key; struct node *lc, *rc; };
+
+void pre(struct node *t) {
+    if (t == NULL)
+        return;
+    printf("%c ", t-&gt;key);
+    pre(t-&gt;lc);
+    pre(t-&gt;rc);
+}
+
+void mid(struct node *t) {
+    if (t == NULL)
+        return;
+    mid(t-&gt;lc);
+    printf("%c ", t-&gt;key);
+    mid(t-&gt;rc);
+}
+
+void post(struct node *t) {
+    if (t == NULL)
+        return;
+    post(t-&gt;lc);
+    post(t-&gt;rc);
+    printf("%c ", t-&gt;key);
+}
+
+int main(void) {
+    struct node a = {'A', NULL, NULL}, x = {'X', NULL, NULL}, q = {'Q', NULL, NULL};
+    struct node h = {'H', &amp;a, NULL}, w = {'W', NULL, &amp;q};
+    struct node c = {'C', &amp;x, &amp;h};
+    struct node m = {'M', &amp;c, &amp;w};
+    pre(&amp;m);
+    printf("\n");
+    mid(&amp;m);
+    printf("\n");
+    post(&amp;m);
+    printf("\n");
+    return 0;
+}</code></pre><pre class="out"><code>M C X H A W Q
+X C A H M W Q
+X A H C Q W M</code></pre>
+<p>Which order for which job:</p>
+<ul><li><b>Pre-order copies a tree</b>: a parent exists before its children are attached.</li>
+<li><b>Post-order frees a tree</b>: both children are freed before the parent. Freeing in pre-order frees the node and then follows its pointers into freed memory.</li>
+<li><b>In-order reads a binary search tree in sorted order</b> (round 7).</li></ul>
+<p>The leaves X, A, Q come in the same left-to-right order in all three, because each order visits a left subtree before the right one. All three are O(n) time and O(height) stack.</p>
+<details class="check"><summary>The root is the first node of one order and the last of another. Which orders?</summary><p>First in pre-order, last in post-order. In in-order the root sits between its two subtrees, so it is first only when the left subtree is empty.</p></details>
+
+<h3 data-id="r06.level">7. Level order, with a queue</h3>
+<p><b>Level order</b> visits the root, then everything at depth 1 left to right, then depth 2, and so on. Recursion cannot do it, because the next node to visit is not below the current one. A <b>queue</b> can: take the front node, print it, then put its non-empty children at the back, left first.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+struct node { char key; struct node *lc, *rc; };
+
+void level(struct node *root) {
+    struct node *line[16];
+    int front = 0, back = 0;
+    line[back++] = root;
+    while (front &lt; back) {
+        struct node *cur = line[front++];
+        printf("%c ", cur-&gt;key);
+        if (cur-&gt;lc != NULL)
+            line[back++] = cur-&gt;lc;
+        if (cur-&gt;rc != NULL)
+            line[back++] = cur-&gt;rc;
+    }
+    printf("\n");
+}
+
+int main(void) {
+    struct node a = {'A', NULL, NULL}, x = {'X', NULL, NULL}, q = {'Q', NULL, NULL};
+    struct node h = {'H', &amp;a, NULL}, w = {'W', NULL, &amp;q};
+    struct node c = {'C', &amp;x, &amp;h};
+    struct node m = {'M', &amp;c, &amp;w};
+    level(&amp;m);
+    return 0;
+}</code></pre><pre class="out"><code>M C W X H Q A</code></pre>
+<table><tr><th></th><th>Depth-first</th><th>Level order</th></tr>
+<tr><td>What holds the pending nodes</td><td>the call stack</td><td>a queue</td></tr>
+<tr><td>Most it holds</td><td>one root-to-node path: O(height)</td><td>one level plus a bit: O(width)</td></tr>
+<tr><td>Time</td><td>O(n)</td><td>O(n)</td></tr>
+<tr><td>Use it to</td><td>copy, free, read a BST sorted</td><td>find the nodes nearest the root first</td></tr></table>
+<p>Level order is taught in Lec 10 with the traversals, even though the papers meet it inside questions about binary search trees.</p>
+<details class="check"><summary>The same loop with a stack in place of the queue: which order do you get?</summary><p>A depth-first order, mirrored: the last child pushed is the first taken, so with left pushed first the walk goes right-first. It is a pre-order of the tree with the slots swapped.</p></details>
+
+<h3 data-id="r06.rebuild">8. Rebuilding a tree from two orders</h3>
+<p>One traversal rarely fixes a tree, but <b>pre-order with in-order</b> does. The first key of the pre-order is the root. Find it in the in-order: everything to its left is the left subtree, everything to its right the right subtree. The count of keys on the left says how far the left subtree reaches in the pre-order. Then repeat on each side. <b>Post-order with in-order</b> works the same way, with the root taken from the end.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+struct node { char key; struct node *lc, *rc; };
+
+struct node *grow(const char *first, const char *mid, int count) {
+    if (count == 0)
+        return NULL;
+    int cut = 0;
+    while (mid[cut] != first[0])
+        cut++;
+    struct node *top = malloc(sizeof *top);
+    top-&gt;key = first[0];
+    top-&gt;lc = grow(first + 1, mid, cut);
+    top-&gt;rc = grow(first + 1 + cut, mid + cut + 1, count - 1 - cut);
+    return top;
+}
+
+void after(struct node *t) {
+    if (t == NULL)
+        return;
+    after(t-&gt;lc);
+    after(t-&gt;rc);
+    printf("%c ", t-&gt;key);
+}
+
+void release(struct node *t) {
+    if (t == NULL)
+        return;
+    release(t-&gt;lc);
+    release(t-&gt;rc);
+    free(t);
+}
+
+int main(void) {
+    struct node *top = grow("MCXHAWQ", "XCAHMWQ", 7);
+    after(top);
+    printf("\n");
+    release(top);
+    return 0;
+}</code></pre><pre class="out"><code>X A H C Q W M</code></pre>
+<p><b>Pre-order with post-order does not fix a tree.</b> A lone child can hang from either slot, and neither order records which. The two trees below, one with B on the left of A and one with B on the right, print the same pair:</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+struct node { char key; struct node *lc, *rc; };
+
+void pre(struct node *t) {
+    if (t == NULL)
+        return;
+    printf("%c ", t-&gt;key);
+    pre(t-&gt;lc);
+    pre(t-&gt;rc);
+}
+
+void post(struct node *t) {
+    if (t == NULL)
+        return;
+    post(t-&gt;lc);
+    post(t-&gt;rc);
+    printf("%c ", t-&gt;key);
+}
+
+int main(void) {
+    struct node b1 = {'B', NULL, NULL}, b2 = {'B', NULL, NULL};
+    struct node on_left = {'A', &amp;b1, NULL}, on_right = {'A', NULL, &amp;b2};
+    pre(&amp;on_left);
+    printf("| ");
+    post(&amp;on_left);
+    printf("\n");
+    pre(&amp;on_right);
+    printf("| ");
+    post(&amp;on_right);
+    printf("\n");
+    return 0;
+}</code></pre><pre class="out"><code>A B | B A
+A B | B A</code></pre>
+<p>This is also why a traversal of a tree is <b>unique</b>: the same tree and the same rule always give the same list, so a list can be checked against a tree, but a list does not always give back one tree.</p>
+<details class="check"><summary>Pre-order <code>P Q R</code> and in-order <code>R Q P</code>: what is the tree?</summary><p>P is the root. The in-order lists R and Q before P, so both lie in the left subtree. In the rest of the pre-order, Q comes first, so Q is that subtree's root, and R is left of Q in the in-order. The tree is a chain down the left slots: P, then Q, then R.</p></details>
+
+<h3 data-id="r06.perfect">9. Perfect trees, and why shape sets the cost</h3>
+<p>A perfect tree of height h has every level full, so its size is a sum of doubling levels.</p>
+<table><tr><th>Height h</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th></tr>
+<tr><td>Leaves, 2<sup>h</sup></td><td>1</td><td>2</td><td>4</td><td>8</td><td>16</td></tr>
+<tr><td>Nodes, 2<sup>h+1</sup> − 1</td><td>1</td><td>3</td><td>7</td><td>15</td><td>31</td></tr></table>
+<pre class="code"><code>int nodes = 0;
+for (int lvl = 0; lvl &lt;= 4; lvl++) {
+    nodes += 1 &lt;&lt; lvl;
+    printf("%d ", nodes);
+}
+printf("\n");</code></pre><pre class="out"><code>1 3 7 15 31</code></pre>
+<p>Turn it round: n nodes in a perfect tree means height lg(n + 1) − 1. More than half of the nodes are leaves. Every level is as large as all the levels above it put together, plus one.</p>
+<table><tr><th>Shape of n nodes</th><th>Height</th><th>A walk from the root to a leaf</th></tr>
+<tr><td>A chain, one child each</td><td>n − 1</td><td>O(n)</td></tr>
+<tr><td>A perfect tree</td><td>lg(n + 1) − 1</td><td>O(log n)</td></tr></table>
+<p>lg 1,000 is about 10, lg 10<sup>6</sup> about 20 and lg 10<sup>9</sup> about 30: a billion nodes sit in 30 levels if the tree is perfect, and in a billion if it is a chain. A count or a traversal visits every node, so it costs O(n) for any shape; it is the walks from the root, which round 7 builds, that shape decides.</p>
+<div class="warn"><b>Full is not perfect.</b> The count 2<sup>h+1</sup> − 1 is for a perfect tree only. A full tree of 9 nodes has 5 leaves whatever its shape, but its height can be anywhere from 3 to 4.</div>
+<details class="check"><summary>How many levels does a perfect tree of 1,000,000 nodes have, roughly?</summary><p>About 20: lg of a million is about 20, and the height is lg(n + 1) − 1, so about 19 edges and 20 levels.</p></details>

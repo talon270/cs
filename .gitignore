@@ -17,3 +17,6 @@ __pycache__/
 # duolingcc's review history. Personal, and the only copy that exists.
 duolingcc-progress.json
 duolingcc-progress.*.json
+
+# CSD102 course material (PLAN-ds-drill.md A3): the lecturer's slides, papers and keys; read, never redistributed.
+CSD102/

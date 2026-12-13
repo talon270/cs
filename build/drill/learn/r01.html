@@ -159,7 +159,7 @@ printf("%d\n", u);</code></pre><pre class="out"><code>0</code></pre>
 <p>In two's complement the top bit is worth minus its place value: −128 in a byte. So −1 is all ones, and to negate a number you flip every bit and add 1.</p>
 <details class="check"><summary>Which 8 bits store −2?</summary><p>2 is <code>00000010</code>. Flip: <code>11111101</code>. Add 1: <code>11111110</code>. Check: −1 is all ones, and −2 is one less, so the last bit drops to 0.</p></details>
 
-<h3>9. How to read the code cells</h3>
+<h3 data-id="r01.read-cells">9. How to read the code cells</h3>
 <p>Every <b>IN</b> cell in these lessons is the inside of a program. To keep them short, the lines that every program needs are left out. When a cell has no <code>main</code> of its own, it really runs inside this:</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 #include &lt;stdlib.h&gt;

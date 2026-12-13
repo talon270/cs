@@ -220,5 +220,5 @@ printf("\n");</code></pre><pre class="out"><code>1 2 3 4 5 6</code></pre>
 <h4 class="part">The rule</h4>
 <p>All three sorts take about n²/2 comparisons in the worst case. Selection sort takes that many on every input; bubble sort with a flag and insertion sort take about n on a row that is already sorted.</p>
 
-<h3>8. Two bugs in the deck's bubble sort</h3>
+<h3 data-id="r09.bubble-bugs">8. Two bugs in the deck's bubble sort</h3>
 <div class="warn"><b>The deck's bubble sort does not compile as printed, and reads one number too few.</b> It declares <code>int i, j, data[100], n;</code> and then swaps through <code>t</code>, which is never declared: <i>'t' undeclared</i>. And its input loop runs <code>for (i = 0; i &lt; n-1; i++) scanf(…)</code>, which reads n − 1 values, so the last element is whatever garbage was in <code>data[n-1]</code>. The sorting loop itself — <code>j &lt; n-i-1</code> — is correct.</div>

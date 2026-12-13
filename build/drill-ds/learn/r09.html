@@ -1,0 +1,320 @@
+<div class="lesson-map"><b>What you need first:</b> round 8's graphs, with a weight on each edge. A <b>weighted graph</b> gives every edge a cost. Two questions follow, and they look alike but have different answers: which edges connect <i>everything</i> as cheaply as possible (a <b>minimum spanning tree</b>), and which path from <i>one vertex</i> is cheapest to each other vertex (<b>shortest paths</b>). All three algorithms here are <b>greedy</b>: they make the cheapest safe choice now and never undo it.
+<ol><li>Greedy, and the tree it builds</li><li>Kruskal: cheapest edge between two groups</li><li>Prim: grow one tree</li><li>Kruskal or Prim?</li><li>Dijkstra: shortest paths</li><li>Where Dijkstra stops working</li></ol></div>
+
+<h3 data-id="r09.greedy">1. Greedy, and the tree it builds</h3>
+<p>A <b>spanning tree</b> of a connected graph uses all V vertices and just <b>V − 1</b> edges, with no cycle: take away one edge and it falls in two, add one and it has a cycle. A <b>minimum spanning tree</b> (MST) is a spanning tree of least total weight. Every MST of one graph has the same weight, but a graph can have more than one MST when weights repeat. If all weights differ, the MST is unique.</p>
+<p>The rule that makes greed safe is the <b>cut rule</b>: split the vertices into any two non-empty groups; the cheapest edge between the groups belongs to an MST. Kruskal and Prim use it in different ways. This round uses one 6-vertex graph for the traces. The edges, sorted by weight:</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+#define VERTS 6
+#define BIG 1000
+
+int price[VERTS][VERTS];
+int ends_a[16], ends_b[16], cost[16], lines;
+
+void tie(int p, int q, int c) {
+    price[p][q] = c;
+    price[q][p] = c;
+    ends_a[lines] = p;
+    ends_b[lines] = q;
+    cost[lines++] = c;
+}
+
+void lesson_graph(void) {
+    tie(0, 2, 2);
+    tie(2, 4, 3);
+    tie(0, 1, 4);
+    tie(1, 2, 5);
+    tie(3, 5, 6);
+    tie(3, 4, 7);
+    tie(4, 5, 9);
+    tie(1, 3, 10);
+}
+
+int main(void) {
+    lesson_graph();
+    for (int at = 0; at &lt; lines; at++)
+        printf("%d-%d:%d ", ends_a[at], ends_b[at], cost[at]);
+    printf("\n%d vertices, %d edges, a tree would have %d\n", VERTS, lines, VERTS - 1);
+    return 0;
+}</code></pre><pre class="out"><code>0-2:2 2-4:3 0-1:4 1-2:5 3-5:6 3-4:7 4-5:9 1-3:10
+6 vertices, 8 edges, a tree would have 5</code></pre>
+<div class="warn"><b>Greedy is a claim to prove, not a habit.</b> Taking the cheapest edge works for the MST because of the cut rule. The same instinct fails for other jobs: "go to the nearest unvisited vertex" does not give the cheapest tour. Dijkstra's greed is safe only under one condition, in idea 6.</div>
+<details class="check"><summary>A connected graph has 10 vertices. How many edges has any spanning tree of it?</summary><p>9. A spanning tree always has V − 1 edges.</p></details>
+
+<h3 data-id="r09.kruskal">2. Kruskal: cheapest edge between two groups</h3>
+<p><b>Kruskal</b> looks at the edges from the lightest to the heaviest. It <b>accepts</b> an edge when its ends are in different groups, and <b>rejects</b> it when they are in the same group, since an accepted edge would then close a cycle. It stops after V − 1 accepted edges. To tell the groups apart, keep a <b>label</b> per vertex: start with each vertex alone (label = its own number); on accepting an edge, give every vertex of one group the label of the other.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+#define VERTS 6
+#define BIG 1000
+
+int price[VERTS][VERTS];
+int ends_a[16], ends_b[16], cost[16], lines;
+
+void tie(int p, int q, int c) {
+    price[p][q] = c;
+    price[q][p] = c;
+    ends_a[lines] = p;
+    ends_b[lines] = q;
+    cost[lines++] = c;
+}
+
+void lesson_graph(void) {
+    tie(0, 2, 2);
+    tie(2, 4, 3);
+    tie(0, 1, 4);
+    tie(1, 2, 5);
+    tie(3, 5, 6);
+    tie(3, 4, 7);
+    tie(4, 5, 9);
+    tie(1, 3, 10);
+}
+
+int main(void) {
+    lesson_graph();
+    int team[VERTS], taken = 0, total = 0;
+    for (int at = 0; at &lt; VERTS; at++)
+        team[at] = at;
+    for (int pick = 0; pick &lt; lines &amp;&amp; taken &lt; VERTS - 1; pick++) {
+        int mine = team[ends_a[pick]], yours = team[ends_b[pick]];
+        printf("%d-%d:%d ", ends_a[pick], ends_b[pick], cost[pick]);
+        if (mine == yours) {
+            printf("no   ");
+        } else {
+            for (int at = 0; at &lt; VERTS; at++)
+                if (team[at] == yours)
+                    team[at] = mine;
+            total += cost[pick];
+            taken++;
+            printf("yes  ");
+        }
+        for (int at = 0; at &lt; VERTS; at++)
+            printf("%d", team[at]);
+        printf("\n");
+    }
+    printf("total %d\n", total);
+    return 0;
+}</code></pre><pre class="out"><code>0-2:2 yes  010345
+2-4:3 yes  010305
+0-1:4 yes  000305
+1-2:5 no   000305
+3-5:6 yes  000303
+3-4:7 yes  333333
+total 22</code></pre>
+<p>The digits after each edge are the labels of vertices 0 to 5.</p>
+<table><tr><th>Edge</th><th>Labels of its ends</th><th>Verdict</th><th>Labels afterwards</th></tr>
+<tr><td>0-2:2</td><td>0 and 2</td><td>accept</td><td>0 1 0 3 4 5</td></tr>
+<tr><td>2-4:3</td><td>0 and 4</td><td>accept</td><td>0 1 0 3 0 5</td></tr>
+<tr><td>0-1:4</td><td>0 and 1</td><td>accept</td><td>0 0 0 3 0 5</td></tr>
+<tr><td>1-2:5</td><td>0 and 0</td><td><b>reject</b>: a cycle 0, 1, 2</td><td>unchanged</td></tr>
+<tr><td>3-5:6</td><td>3 and 5</td><td>accept</td><td>0 0 0 3 0 3</td></tr>
+<tr><td>3-4:7</td><td>3 and 0</td><td>accept: the group of 4 takes the label 3</td><td>3 3 3 3 3 3</td></tr></table>
+<p>Five edges are accepted, so it stops before looking at 4-5 and 1-3. The total is 2 + 3 + 4 + 6 + 7 = 22. The sort costs more than the checks: sorting E edges is the large step, and each accept relabels at most V vertices.</p>
+<div class="warn"><b>The test is "same group", not "already seen".</b> Rejecting an edge because one end was seen before throws away good edges: vertex 2 is seen by the first edge, and the second edge 2-4 is still needed. Compare labels. A test that accepts when the labels are the same builds no tree at all, and the total stays 0.</div>
+<details class="check"><summary>With the edges sorted, why is the first edge always accepted?</summary><p>At the start every vertex has its own label, so its two ends have different labels. The first edge cannot close a cycle.</p></details>
+
+<h3 data-id="r09.prim">3. Prim: grow one tree</h3>
+<p><b>Prim</b> starts with one vertex and grows a single tree: each round it adds the vertex outside the tree that is <b>cheapest to reach from the tree</b>, with the edge that reaches it. It keeps <code>best[v]</code>, the cost of the cheapest edge from the tree to <code>v</code>, and <code>via[v]</code>, the tree vertex at the other end of that edge. When a vertex joins, look at its neighbours: if its edge to a neighbour is cheaper than that neighbour's <code>best</code>, replace it. Compare with the <b>edge cost alone</b>, not a path cost.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+#define VERTS 6
+#define BIG 1000
+
+int price[VERTS][VERTS];
+int ends_a[16], ends_b[16], cost[16], lines;
+
+void tie(int p, int q, int c) {
+    price[p][q] = c;
+    price[q][p] = c;
+    ends_a[lines] = p;
+    ends_b[lines] = q;
+    cost[lines++] = c;
+}
+
+void lesson_graph(void) {
+    tie(0, 2, 2);
+    tie(2, 4, 3);
+    tie(0, 1, 4);
+    tie(1, 2, 5);
+    tie(3, 5, 6);
+    tie(3, 4, 7);
+    tie(4, 5, 9);
+    tie(1, 3, 10);
+}
+
+int main(void) {
+    lesson_graph();
+    int best[VERTS], via[VERTS], inn[VERTS] = {0}, total = 0;
+    for (int at = 0; at &lt; VERTS; at++) {
+        best[at] = BIG;
+        via[at] = -1;
+    }
+    best[0] = 0;
+    for (int round = 0; round &lt; VERTS; round++) {
+        int pick = -1;
+        for (int at = 0; at &lt; VERTS; at++)
+            if (!inn[at] &amp;&amp; (pick &lt; 0 || best[at] &lt; best[pick]))
+                pick = at;
+        inn[pick] = 1;
+        total += best[pick];
+        if (via[pick] &gt;= 0)
+            printf("add %d-%d:%d  ", via[pick], pick, best[pick]);
+        else
+            printf("start %d      ", pick);
+        for (int at = 0; at &lt; VERTS; at++) {
+            if (!inn[at] &amp;&amp; price[pick][at] != 0 &amp;&amp; price[pick][at] &lt; best[at]) {
+                best[at] = price[pick][at];
+                via[at] = pick;
+            }
+            if (inn[at])
+                printf("   *");
+            else if (best[at] == BIG)
+                printf("   -");
+            else
+                printf("%4d", best[at]);
+        }
+        printf("\n");
+    }
+    printf("total %d\n", total);
+    return 0;
+}</code></pre><pre class="out"><code>start 0         *   4   2   -   -   -
+add 0-2:2     *   4   *   -   3   -
+add 2-4:3     *   4   *   7   *   9
+add 0-1:4     *   *   *   7   *   9
+add 4-3:7     *   *   *   *   *   6
+add 3-5:6     *   *   *   *   *   *
+total 22</code></pre>
+<p>Each line shows the edge added and then <code>best</code> for vertices 0 to 5 (<code>*</code> is in the tree, <code>-</code> is not reachable yet).</p>
+<table><tr><th>Round</th><th>Picked (cheapest <code>best</code>)</th><th>Edge added</th><th><code>best</code> afterwards, 0 to 5</th></tr>
+<tr><td>1</td><td>0</td><td>(start)</td><td>* 4 2 - - -</td></tr>
+<tr><td>2</td><td>2, at 2</td><td>0-2:2</td><td>* 4 * - 3 -</td></tr>
+<tr><td>3</td><td>4, at 3</td><td>2-4:3</td><td>* 4 * 7 * 9</td></tr>
+<tr><td>4</td><td>1, at 4</td><td>0-1:4</td><td>* * * 7 * 9</td></tr>
+<tr><td>5</td><td>3, at 7</td><td>4-3:7</td><td>* * * * * 6</td></tr>
+<tr><td>6</td><td>5, at 6</td><td>3-5:6</td><td>* * * * * *</td></tr></table>
+<p>The total is 22, the same as Kruskal, and the edge set is the same here too. Two things to watch in round 5: vertex 5 had <code>best</code> 9 (from 4), and the edge 3-5 of cost 6 replaces it. A tree edge is the cheapest <b>edge</b> across the cut, so the replacement compares 6 with 9, not 7 + 6 with 9.</p>
+<div class="warn"><b>Prim's update compares one edge, Dijkstra's compares a path.</b> Writing <code>best[pick] + price[pick][at] &lt; best[at]</code> in Prim mixes the two. It also stores the wrong thing and the tree comes out heavier: the fix-line card shows 25 for a tree of 20.</div>
+<details class="check"><summary>In round 4, why is vertex 1's <code>best</code> still 4 after vertex 2 joined, although 1-2 costs 5?</summary><p>5 is not less than 4, so the replacement rule leaves the cheaper edge 0-1 in place.</p></details>
+
+<h3 data-id="r09.compare">4. Kruskal or Prim?</h3>
+<table><tr><th></th><th>Kruskal</th><th>Prim</th></tr>
+<tr><td>Grows</td><td>a forest of groups that merge</td><td>one tree from a start vertex</td></tr>
+<tr><td>Picks</td><td>the lightest edge in the whole sorted list</td><td>the vertex cheapest to reach from the tree</td></tr>
+<tr><td>Keeps</td><td>a label per vertex</td><td><code>best</code> and <code>via</code> per vertex</td></tr>
+<tr><td>Cost, array version</td><td>the sort, plus at most V − 1 relabels of V cells</td><td>V rounds of a scan of V and an update of V: O(V²)</td></tr>
+<tr><td>Suits</td><td>sparse graphs; the edges as a list</td><td>dense graphs; the matrix</td></tr></table>
+<p>Both give a tree of the same total weight. They may choose <b>different edges</b> when weights tie: on a 4-cycle 0-1, 1-2, 2-3, 3-0 with every weight 1, Kruskal accepts 0-1, 1-2 and 2-3, while Prim from 0 takes 0-1, 1-2 and 0-3. The weight is the same (3); the edge set is not. When all weights are different the MST is unique, so both algorithms give the same tree.</p>
+<div class="warn"><b>An MST is not a shortest-path tree.</b> The MST minimises the total of all edges. The tree of Dijkstra's paths minimises each vertex's distance from one source. On a triangle with 0-1 (4), 0-2 (5) and 1-2 (3), the MST takes 1-2 and 0-1 for 7; the shortest-path tree from 0 takes 0-1 and 0-2 for 9.</div>
+<details class="check"><summary>A graph has two edges of the same weight. Does it have two different MSTs?</summary><p>Not always. Equal weights allow a second MST, but only when the two edges are interchangeable. A triangle with weights 2, 2 and 5 has one MST: the two 2s, since the 5 is needed by neither.</p></details>
+
+<h3 data-id="r09.dijkstra">5. Dijkstra: shortest paths</h3>
+<p><b>Dijkstra</b> finds the cheapest path from one source to every vertex. It keeps <code>dist[v]</code>, the cheapest cost found so far, which is BIG until a path is found. Each round it takes the unfinished vertex with the smallest <code>dist</code> and <b>finalises</b> it: no later path can be cheaper, because every other unfinished vertex is at least as far, and every edge adds cost. Then it <b>relaxes</b> the edges out of that vertex: <code>dist[v] = dist[u] + price[u][v]</code> if that is smaller. Only unfinished vertices are updated.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+#define VERTS 6
+#define BIG 1000
+
+int price[VERTS][VERTS];
+int ends_a[16], ends_b[16], cost[16], lines;
+
+void tie(int p, int q, int c) {
+    price[p][q] = c;
+    price[q][p] = c;
+    ends_a[lines] = p;
+    ends_b[lines] = q;
+    cost[lines++] = c;
+}
+
+void lesson_graph(void) {
+    tie(0, 2, 2);
+    tie(2, 4, 3);
+    tie(0, 1, 4);
+    tie(1, 2, 5);
+    tie(3, 5, 6);
+    tie(3, 4, 7);
+    tie(4, 5, 9);
+    tie(1, 3, 10);
+}
+
+int main(void) {
+    lesson_graph();
+    int dist[VERTS], fixed[VERTS] = {0};
+    for (int at = 0; at &lt; VERTS; at++)
+        dist[at] = BIG;
+    dist[0] = 0;
+    for (int round = 0; round &lt; VERTS; round++) {
+        int pick = -1;
+        for (int at = 0; at &lt; VERTS; at++)
+            if (!fixed[at] &amp;&amp; dist[at] &lt; BIG &amp;&amp; (pick &lt; 0 || dist[at] &lt; dist[pick]))
+                pick = at;
+        if (pick &lt; 0)
+            break;
+        fixed[pick] = 1;
+        printf("fix %d at %2d  ", pick, dist[pick]);
+        for (int at = 0; at &lt; VERTS; at++) {
+            if (!fixed[at] &amp;&amp; price[pick][at] != 0 &amp;&amp; dist[pick] + price[pick][at] &lt; dist[at])
+                dist[at] = dist[pick] + price[pick][at];
+            if (fixed[at])
+                printf("   *");
+            else if (dist[at] == BIG)
+                printf("   -");
+            else
+                printf("%4d", dist[at]);
+        }
+        printf("\n");
+    }
+    return 0;
+}</code></pre><pre class="out"><code>fix 0 at  0     *   4   2   -   -   -
+fix 2 at  2     *   4   *   -   5   -
+fix 1 at  4     *   *   *  14   5   -
+fix 4 at  5     *   *   *  12   *  14
+fix 3 at 12     *   *   *   *   *  14
+fix 5 at 14     *   *   *   *   *   *</code></pre>
+<p>Each line shows the vertex finalised with its distance, then <code>dist</code> for vertices 0 to 5 (<code>*</code> is final).</p>
+<table><tr><th>Round</th><th>Finalised</th><th><code>dist</code> afterwards, 0 to 5</th></tr>
+<tr><td>1</td><td>0 at 0</td><td>* 4 2 - - -</td></tr>
+<tr><td>2</td><td>2 at 2</td><td>* 4 * - 5 -</td></tr>
+<tr><td>3</td><td>1 at 4</td><td>* * * 14 5 -</td></tr>
+<tr><td>4</td><td>4 at 5</td><td>* * * 12 * 14</td></tr>
+<tr><td>5</td><td>3 at 12</td><td>* * * * * 14</td></tr>
+<tr><td>6</td><td>5 at 14</td><td>* * * * * *</td></tr></table>
+<p>Vertex 3 shows relaxing: round 3 sets it to 4 + 10 = 14 through vertex 1, and round 4 improves it to 5 + 7 = 12 through vertex 4. Vertex 5 is the lesson: its distance 14 is 5 + 9, through 4, and the edge from 3 would give 12 + 6 = 18. A vertex that no edge leads into keeps BIG, and the loop ends when no unfinished vertex has a distance below BIG. The cost is O(V²) with the array scan.</p>
+<div class="warn"><b>Relax from the path, not the edge.</b> The test is <code>dist[pick] + price[pick][at] &lt; dist[at]</code>. Comparing the edge alone, <code>price[pick][at] &lt; dist[at]</code>, accepts a step that is not shorter and rejects some that are. On the fix-line card it prints 13 and 17 for vertices 3 and 5, where 12 and 11 are right.</div>
+<details class="check"><summary>The tie rule: two unfinished vertices both have the smallest <code>dist</code>. Does the answer depend on which Dijkstra takes?</summary><p>No. Either choice is a vertex that no cheaper path can reach, so the final distances are the same. Only the finalising order changes.</p></details>
+
+<h3 data-id="r09.limits">6. Where Dijkstra stops working</h3>
+<p>The finalising step is safe only if <b>no edge has a negative cost</b>. With a negative edge, a vertex that looked final can be reached more cheaply through a vertex that is finalised later; Dijkstra never looks back at a finalised vertex.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+#define VERTS 3
+#define BIG 1000
+
+int price[VERTS][VERTS];
+
+int main(void) {
+    price[0][1] = 3;
+    price[0][2] = 4;
+    price[2][1] = -2;
+    int dist[VERTS] = {0, BIG, BIG}, fixed[VERTS] = {0};
+    for (int round = 0; round &lt; VERTS; round++) {
+        int pick = -1;
+        for (int at = 0; at &lt; VERTS; at++)
+            if (!fixed[at] &amp;&amp; dist[at] &lt; BIG &amp;&amp; (pick &lt; 0 || dist[at] &lt; dist[pick]))
+                pick = at;
+        if (pick &lt; 0)
+            break;
+        fixed[pick] = 1;
+        for (int at = 0; at &lt; VERTS; at++)
+            if (!fixed[at] &amp;&amp; price[pick][at] != 0 &amp;&amp; dist[pick] + price[pick][at] &lt; dist[at])
+                dist[at] = dist[pick] + price[pick][at];
+    }
+    printf("dist to 1: %d, but 0 to 2 to 1 costs %d\n", dist[1], price[0][2] + price[2][1]);
+    return 0;
+}</code></pre><pre class="out"><code>dist to 1: 3, but 0 to 2 to 1 costs 2</code></pre>
+<p>Vertex 1 is finalised at 3 before vertex 2 (at 4) is taken, and the edge 2 to 1 of cost −2 is then ignored, since 1 is final. The true shortest cost is 2. <b>The program prints a wrong answer and does not warn you.</b> Shortest paths with negative edges need another method (Bellman-Ford, named only, not taught in this course).</p>
+<table><tr><th>Question</th><th>Kruskal and Prim</th><th>Dijkstra</th></tr>
+<tr><td>Negative weight allowed?</td><td>Yes: they only compare weights; a tree of weights 3, 4 and −2 picks −2 and 3</td><td><b>No</b>: the result can be wrong</td></tr>
+<tr><td>Graph must be</td><td>connected, or you get a forest per component</td><td>any; unreachable vertices keep BIG</td></tr>
+<tr><td>Directed edges</td><td>the MST is for undirected graphs</td><td>yes: it follows the arrows</td></tr></table>
+<details class="check"><summary>Why does adding 10 to every weight leave the MST the same but change Dijkstra's paths?</summary><p>Every spanning tree has V − 1 edges, so the total rises by 10 × (V − 1) for each tree, and the order of the trees stays. A path with more edges pays the 10 more times, so a path with fewer, heavier edges can now win.</p></details>

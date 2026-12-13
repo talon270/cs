@@ -1,0 +1,81 @@
+<section data-id="r03.why-address">
+<p><b>The idea.</b> A function gets a copy of its arguments. A copy of the head pointer cannot change the caller's head; the address of that pointer can.</p>
+<p>The proof ran both. <code>reset_copy(front)</code> set its own copy to NULL and left the caller's head alone, so <code>front != NULL</code> printed 1. <code>reset_real(&amp;front)</code> wrote through the address, so the next test printed 0.</p>
+<p><b>Common wrong answer.</b> "To save memory": a pointer is 8 bytes either way. The address is there for the write, not the size.</p>
+</section>
+<section data-id="r03.front-order">
+<p><b>The idea.</b> First point the new node at the old first node, then move the head to the new node.</p>
+<ol><li><code>n-&gt;link = *front;</code> the new node holds the address of the old first node.</li><li><code>*front = n;</code> the head now holds the new node.</li></ol>
+<p>The proof ran those two lines on 10 → 20 → 30 with a node holding 5: <code>5 10 20 30</code>. In the second option <code>*front = n</code> runs first, so <code>n-&gt;link = *front</code> then makes n point at itself and the old list is unreachable. The third drops the old list at once. The fourth links the old first node to the new one: a cycle.</p>
+</section>
+<section data-id="r03.rear-cost">
+<p><b>The idea.</b> The head names the first node, so the last node is n − 1 hops away. A tail pointer names the last node directly.</p>
+<p>The proof built six nodes and walked from the head to the last one: 5 hops. With a tail pointer there is no walk at all: <code>tail-&gt;link = new; tail = new;</code> is two statements, however long the list is. The program above does not print that second number, because a loop that does not exist has nothing to count; the claim rests on the code having no loop.</p>
+</section>
+<section data-id="r03.free-order">
+<p><b>The idea.</b> You need the old first node twice: to read its link, and to free it. Save it before the head moves.</p>
+<ol><li><code>old = *front;</code> save.</li><li><code>*front = old-&gt;link;</code> move.</li><li><code>free(old);</code> free. The proof printed <code>20 30</code> and freed the rest with no leak report.</li></ol>
+<p><b>Common wrong answer.</b> "Free, then move": the move then reads the link of freed memory, a use after free. "Move, then free head" frees the new first node and leaks the old one.</p>
+</section>
+<section data-id="r03.first-match">
+<p><b>The idea.</b> <code>remove_val</code> stops at the first node that matches, unlinks it, and ends.</p>
+<p>10 → 20 → 20 → 30 loses its first 20 only: 10 → 20 → 30. The proof ran exactly that. Deleting every match needs a loop that keeps going after each unlink.</p>
+</section>
+<section data-id="r03.five-in-front">
+<p><b>The idea.</b> Each option was run on 10 → 20 → 30 with a node holding 5.</p>
+<ol><li><code>put_front</code>: <code>5 10 20 30</code>. Right.</li><li><code>put_at(…, 0, …)</code>: position 0 is the front. <code>5 10 20 30</code>. Right.</li><li><code>put_at(…, 1, …)</code>: 5 lands after the first node: <code>10 5 20 30</code>.</li><li><code>put_back</code>: <code>10 20 30 5</code>.</li><li>The two hand-written lines in the right order: <code>5 10 20 30</code>. Right.</li></ol>
+</section>
+<section data-id="r03.pop-bodies">
+<p><b>The idea.</b> A correct pop saves the old first node, moves the head, frees the saved node. Each option was run under the address and leak sanitizers.</p>
+<ol><li>Save, move, free: <code>20 30</code>, clean. Right.</li><li>Free, then read the freed node's link: the sanitizer reports a heap-use-after-free.</li><li>Move the head and never free: the sanitizer reports the leaked node.</li><li>As the first, then <code>old = NULL;</code>. The extra line does nothing harmful. <code>20 30</code>, clean. Right.</li><li>Free the first node and set the head to NULL: the other two nodes are unreachable, so the sanitizer reports them as leaked.</li></ol>
+</section>
+<section data-id="r03.drop-head">
+<p><b>The idea.</b> Three pushes put 3 in front: the list is 3 → 2 → 1. Then <code>head = head-&gt;link</code> moves the head one node on, and the node holding 3 is no longer in the list.</p>
+<ol><li>After the move the list is 2 → 1.</li><li>The loop prints <code>2 1 </code>.</li><li><code>cat.val</code> is still 3: the node was only skipped, not changed.</li></ol>
+<p>Output: <code>2 1 | 3</code>. With malloc'd nodes this move would leak the node. That is the "lost the list" bug.</p>
+</section>
+<section data-id="r03.print-order">
+<p><b>The idea.</b> The place of the <code>printf</code> decides the order.</p>
+<ol><li><code>forward</code> prints, then recurses: 10, 20, 30.</li><li><code>backward</code> recurses, then prints. The deepest call, on the last node, prints first: 30, then 20, then 10.</li></ol>
+<p>Output: <code>10 20 30 | 30 20 10</code>.</p>
+</section>
+<section data-id="r03.arrow-on-address">
+<p><b>The idea.</b> <code>head</code> in <code>drop_first</code> has type <code>struct cell **</code>. It points at a pointer, not at a node, so it has no field <code>link</code>. Write <code>(*head)-&gt;link</code>.</p>
+<p>Both compilers stop on line 4, the first line that uses it. gcc says it is a request for a member in something that is not a structure. clang says the type is a pointer and asks whether you meant <code>-&gt;</code>. Nothing runs.</p>
+</section>
+<section data-id="r03.wrong-name">
+<p><b>The idea.</b> Calling a function that does not exist is an error in C11: the name <code>insert_front</code> was never declared. The function that exists is <code>push_front</code>.</p>
+<p>gcc and clang both stop on line 11. Line 10, the call to the real function, is fine.</p>
+</section>
+<section data-id="r03.pop-empty">
+<p><b>The idea.</b> The first pop works: the node holds 7, so line 6 reads it and the program prints 7. That pop frees the node and sets <code>front</code> to NULL.</p>
+<p>The second pop starts with <code>old</code> = NULL, and line 6 reads <code>old-&gt;val</code> through it: the program stops there. The second <code>printf</code> never runs, so the output before the crash is <code>7</code>. A guard, <code>if (*front == NULL) return …;</code>, would have prevented it.</p>
+</section>
+<section data-id="r03.fix-push">
+<p><b>The idea.</b> Line 8 sets the new node's link to NULL, so each push forgets the list that was there.</p>
+<p>As shown, the program prints just <code>10</code> and the two earlier nodes are never freed: the leak sanitizer reports them. With <code>fresh-&gt;link = *front;</code> the new node takes over the old first node, the print is <code>10 20 30</code> and the free loop at the end frees all three.</p>
+</section>
+<section data-id="r03.fix-drop-last">
+<p><b>The idea.</b> To cut the last node you must stand on the second-last. The test <code>prev-&gt;link-&gt;link != NULL</code> stops there.</p>
+<p>As shown, <code>prev-&gt;link != NULL</code> walks onto the last node. Then <code>prev-&gt;link = NULL</code> changes nothing, and the program prints all three: <code>10 20 30</code>. With the fix, prev stops on the node holding 20, its link is cut, and the program prints <code>10 20</code>. Line 5 handles the one-node list first, so the two-link test never reads past the end.</p>
+</section>
+<section data-id="r03.fix-put-at">
+<p><b>The idea.</b> The new node goes after the node at position pos − 1, so the walk makes pos − 1 hops.</p>
+<p>As shown, the loop makes pos = 2 hops and stops on the node holding 30, so 99 goes after it: <code>10 20 30 99</code>. With <code>hop &lt; pos - 1</code> it makes 1 hop, stops on 20, and prints <code>10 20 99 30</code>. The other accepted forms count hops differently but make the same number.</p>
+</section>
+<section data-id="r03.write-push">
+<p><b>The idea.</b> Make a node, check it, then take over the old list before the head moves.</p>
+<p>Without the NULL check a failed <code>malloc</code> would be written through. Without <code>fresh-&gt;link = *front;</code> the link holds garbage. The test pushes 4, 8 and 12, so the newest is first: <code>12 8 4</code>. The test frees every node, so a leak fails it under the sanitizers.</p>
+</section>
+<section data-id="r03.write-remove">
+<p><b>The idea.</b> Find the first match, unlink it, free it. Handle the case where it is the first node, and the case where it is absent.</p>
+<p>The list starts as 6 → 9 → 3 → 6. Removing 6 deletes the first one: <code>9 3 6</code>. Removing 3 gives <code>9 6</code>. Removing 90 changes nothing. The pointer-to-pointer walk in the model answer treats the head like any other link, so it needs no separate first-node branch; a <code>prev</code>/<code>now</code> version is also right.</p>
+</section>
+<section data-id="r03.write-reverse">
+<p><b>The idea.</b> Three pointers: <code>behind</code>, <code>now</code>, <code>ahead</code>. Save the rest, flip the link, advance both, and finish with the head at <code>behind</code>.</p>
+<p>The three tests: a three-node list becomes <code>30 20 10</code>; a one-node list is unchanged; the empty list stays empty (the loop never runs and <code>*front</code> is set to NULL, which it already was).</p>
+</section>
+<section data-id="r03.write-cycle">
+<p><b>The idea.</b> The hare moves two nodes for the tortoise's one. On a list that ends, the hare reaches NULL. On a list that loops, the hare gains one node a step on the tortoise inside the loop, so they meet.</p>
+<p>The four tests: a six-node list that ends (0), the empty list (0), a tail that links back to node 2 (1), and a tail that links back to node 0 (1). The test <code>hare != NULL &amp;&amp; hare-&gt;link != NULL</code> must be in this order: the second part reads through the first.</p>
+</section>

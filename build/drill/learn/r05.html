@@ -225,7 +225,7 @@ printf("%lld\n", f);</code></pre><pre class="out"><code>2432902008176640000</cod
 <h4 class="part">The rule</h4>
 <p>No semicolon after a loop header. Count the passes with the smallest case. Count with an <code>int</code>, never test a <code>double</code> for equality, and use a type wide enough for every value the loop makes.</p>
 
-<h3>9. Two slide errors, checked by running</h3>
+<h3 data-id="r05.slide-errors">9. Two slide errors, checked by running</h3>
 <div class="warn"><b>"Display all even numbers from 0 to 20"</b> is written <code>for (i = 0; i &lt; 20; i += 2)</code>. That stops at 18: when i reaches 20, <code>20 &lt; 20</code> is false. The condition needs <code>&lt;=</code>.</div>
 <pre class="code"><code>for (int i = 0; i &lt; 20; i += 2)
     printf("%d ", i);

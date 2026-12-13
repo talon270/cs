@@ -1,0 +1,80 @@
+<section data-id="r10.flag-passes">
+<p><b>The idea.</b> The flagged bubble sort needs one pass more than the number of places its slowest value must move left.</p>
+<p>A pass moves a small value left by one place, so the value with the most bigger values ahead of it sets the count. In <code>23 8 41 17 56 62 70</code>, the 17 has two bigger values ahead of it (23 and 41), the 8 has one, and the rest have none. Pass 1 gives <code>8 23 17 41 56 62 70</code>, pass 2 gives <code>8 17 23 41 56 62 70</code>, and pass 3 moves nothing, so the flag stops the run. 2 counts only the passes that move something. 6 is the plain version's n − 1.</p>
+</section>
+<section data-id="r10.shift-total">
+<p><b>The idea.</b> Every shift removes one inversion, so the shifts are the inversions of the input.</p>
+<p>Hold each value and count the larger values before it. 71: none. 12: 34 and 71, two. 58: 71, one. 20: 34, 58 and 71, three. 89: none. 5: all six before it. 0 + 2 + 1 + 3 + 0 + 6 = 12. 6 is the number of steps, 7 is n, and 21 = 7 · 6 / 2 is the count for a reversed array.</p>
+</section>
+<section data-id="r10.which-sort">
+<p><b>The idea.</b> Insertion sort pays for the distance each value must travel; the other three pay for the size of the array.</p>
+<p>The same shape at 200 readings, counted by running it: insertion sort makes 790 comparisons, and selection sort, the plain bubble sort and the flagged bubble sort each make 19,900. The sorted part costs insertion sort about one comparison per value, and each of the three small values then travels past about 200 values. Selection sort and the plain bubble sort ignore the input's order. The flagged bubble sort cannot stop early here: a small value moves left one place per pass, so it needs about 198 passes.</p>
+</section>
+<section data-id="r10.stable-claims">
+<p><b>The idea.</b> Stability depends on the exact comparison and on whether a swap can jump over equal keys.</p>
+<p>The five records were <code>4a 4b 2c 3d 1e</code>. Insertion sort with a strict <code>&gt;</code> and bubble sort with a strict <code>&gt;</code> both gave <code>ecdab</code>: a before b, as they came in. Selection sort gave <code>ecdba</code>: round 0 swapped 4a with the far-away 1e, which dropped a behind b. Insertion sort with <code>&gt;=</code> also gave <code>ecdba</code>, because the held 4b passed its equal 4a. The last statement is the two-key trick: after a sort by tag and then a stable sort by key, the records came out <code>1b 1c 2a 2b 2d</code>, with the tags in order inside each key.</p>
+</section>
+<section data-id="r10.bubble-trace">
+<p><b>The idea.</b> Trace the rows pass by pass; the number of moves equals the number of inversions.</p>
+<p>The rows after each pass are <code>17 52 31 64 9 76 40 83</code>, <code>17 31 52 9 64 40 76 83</code>, <code>17 31 9 52 40 64 76 83</code>, <code>17 9 31 40 52 64 76 83</code>, <code>9 17 31 40 52 64 76 83</code>, and a sixth pass that moves nothing: 6 passes. The input has 14 inversions, and the copy branch ran 14 times. After pass 4 the 17 still stands before the 9, so the array is not sorted and pass 5 moves something. <code>17 9 31 40 52 64 76 83</code> is the row after pass 4, not after pass 3.</p>
+</section>
+<section data-id="r10.cost-claims">
+<p><b>The idea.</b> Sorted input is the best case for insertion sort and the flagged bubble sort, and changes nothing for selection sort and the plain bubble sort.</p>
+<p>On 8 sorted values insertion sort makes 7 comparisons, one per step. On 8 reversed values it makes 28. Selection sort made 28 comparisons on the sorted array and 28 on the reversed one. The plain bubble sort made 28 on the sorted array. The flagged bubble sort made 7: one pass, no move, stop.</p>
+</section>
+<section data-id="r10.insertion-rows">
+<p><b>The idea.</b> Each row is the array after one step; the front part is sorted in every row.</p>
+<p>Step 1 holds 14 and shifts 37 right, giving <code>14 37 52 29 8 45</code>. Step 2 holds 52, which is not smaller than 37, so nothing moves and the row repeats. Step 3 holds 29 and shifts 52 and 37. Step 4 holds 8 and shifts four values, so 8 lands at the front. Step 5 holds 45 and shifts only 52.</p>
+</section>
+<section data-id="r10.selection-rows">
+<p><b>The idea.</b> Each round picks the smallest of the unsorted part and swaps it to the front of that part.</p>
+<p>Round 0 picks 19 at index 1 and swaps it with 44. Round 1 looks at 44, 67, 31, 52, 26, picks 26 at index 5, and swaps it with the 44 at index 1. Round 2 picks 31 at index 3 and swaps it with 67. Round 3 picks 44 at index 5 and swaps it with 67. Round 4 picks index 4, the 52 that already stands there, so no swap moves data. 4 swaps in all, and the last row repeats.</p>
+</section>
+<section data-id="r10.flag-rows">
+<p><b>The idea.</b> A pass carries the largest value of the unfixed part to its right end, and the 9 can only move left by one place per pass.</p>
+<p>The 9 has four bigger values before it (31, 12, 31, 47), so it needs four passes that move something. Pass 5 is the one that moves nothing, so there are 5 passes, which is also the cap of n − 1. Each row shows the largest remaining value at the end of its unfixed part: 47, then 31, then 31.</p>
+</section>
+<section data-id="r10.swap-by-value">
+<p><b>The idea.</b> A parameter of type <code>int *</code> wants an address, not a value.</p>
+<p><code>swap_cells(vals[k], vals[low])</code> passes two ints where the function takes two pointers. Both compilers refuse an integer converted to a pointer without a cast. The call must read <code>swap_cells(&amp;vals[k], &amp;vals[low])</code>. The swap function itself is correct, which is why the error is on the call.</p>
+</section>
+<section data-id="r10.empty-first">
+<p><b>The idea.</b> Code that reads <code>vals[0]</code> before checking <code>n</code> fails for an empty array.</p>
+<p>The first call has four values: it reads 38, sorts, and prints <code>38 -&gt; 9</code>. The second call passes NULL and 0. The loop would not run, but the line that saves the first value runs first and reads through a null pointer, so the program stops there and never prints <code>done</code>.</p>
+</section>
+<section data-id="r10.null-slot">
+<p><b>The idea.</b> A sort of an array of pointers reads through every pointer it compares.</p>
+<p>The first array holds p (30), q (10) and r (20), and sorts to q, r, p. The second holds q, NULL and p. The first comparison reads the key of <code>rows[1]</code>, which is NULL, so the program stops on that line before the second row is printed.</p>
+</section>
+<section data-id="r10.fix-insert-slot">
+<p><b>The idea.</b> The held value belongs where the shifting stopped.</p>
+<p>The shifts leave the hole at <code>hole</code>. Writing the held value back to <code>vals[at]</code> puts it where it came from, so the hole keeps a stale copy of a shifted value. The program prints <code>46 12 81 81 12 59</code>: 81 twice and 33 gone. The fix is <code>vals[hole] = held;</code>.</p>
+</section>
+<section data-id="r10.fix-select-start">
+<p><b>The idea.</b> The search for the smallest starts from the current round's index, not from the front.</p>
+<p>With <code>best = 0</code> the comparisons look for values smaller than <code>vals[0]</code>. After round 0, <code>vals[0]</code> is the smallest of all, so nothing in a later round beats it: <code>best</code> stays 0, and every round swaps <code>vals[step]</code> with the minimum at index 0. The program prints <code>86 7 19 33 52 61</code>. The fix starts <code>best</code> at <code>step</code>.</p>
+</section>
+<section data-id="r10.fix-flag-test">
+<p><b>The idea.</b> The flag stops the sort after a pass that moved <b>nothing</b>.</p>
+<p><code>if (moved) break;</code> stops after any pass that did move something, which is the first pass of any array that is not sorted. The program prints <code>1 passes: 21 8 35 16 40 52</code>, a row that is not sorted. The test must be <code>!moved</code> (or <code>moved == 0</code>); then the run goes on for 4 passes and prints the sorted row.</p>
+</section>
+<section data-id="r10.fix-two-ended">
+<p><b>The idea.</b> After the smallest value is swapped to <code>near</code>, the largest value may have moved.</p>
+<p>In <code>90 12 47 33 58 21</code> the largest value, 90, stands at index 0 = <code>near</code>, and the smallest, 12, at index 1. The first swap puts 12 at index 0 and sends 90 to index 1. The line <code>edge = near;</code> leaves <code>edge</code> pointing at index 0, which now holds 12, so the second swap sends 12 to the far end. The program prints <code>21 58 47 90 33 12</code>. The fix points <code>edge</code> at <code>low</code>, where the 90 went.</p>
+</section>
+<section data-id="r10.code-insertion">
+<p><b>The idea.</b> Hold, shift, drop.</p>
+<p>The loop starts at index 1, so an array of 0 or 1 values does nothing. The shift test checks <code>hole &gt; 0</code> before it reads <code>vals[hole - 1]</code>, and it uses a strict <code>&gt;</code> so equal values do not pass each other. The held value is dropped at <code>hole</code>.</p>
+</section>
+<section data-id="r10.code-select-count">
+<p><b>The idea.</b> Choose the first smallest, swap only when the index differs, and count the swaps.</p>
+<p>A strict <code>&lt;</code> keeps the first of equal values. The swap is skipped when <code>best == step</code>, so a sorted array returns 0 and a reversed array of 5 returns 2. An array of equal values returns 0. The loop runs <code>n - 1</code> rounds, so NULL with 0 is safe.</p>
+</section>
+<section data-id="r10.code-flag-bubble">
+<p><b>The idea.</b> One pass per run of the outer loop, a flag per pass, and the count of passes returned.</p>
+<p>The outer loop runs <code>n - 1</code> times at most, so 0 or 1 values give 0 passes. A sorted array makes one pass that moves nothing and returns 1. A reversed array of 5 needs 4 passes, because the flag only helps once a pass moves nothing and the loop ends at n − 1 anyway. The test array of 6 needed 2: one pass that moved things and one that moved nothing.</p>
+</section>
+<section data-id="r10.code-bin-insert">
+<p><b>The idea.</b> Binary search finds the place; the shift and the drop are the same as before.</p>
+<p>With the half-open range <code>[lo, hi)</code>, a middle key that is larger means the place is at or before the middle, so <code>hi = cut</code>; otherwise <code>lo = cut + 1</code>. When the range is empty, <code>lo</code> is the first key larger than the held key, which is after every equal key, so the sort is stable. Testing with <code>&gt;=</code> instead puts the held record before its equal keys and the tags come out in the wrong order.</p>
+</section>

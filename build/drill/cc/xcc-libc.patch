@@ -1,0 +1,258 @@
+diff --git a/libsrc/_wasm/unistd/brk.c b/libsrc/_wasm/unistd/brk.c
+index c966c549..0ecf686d 100644
+--- a/libsrc/_wasm/unistd/brk.c
++++ b/libsrc/_wasm/unistd/brk.c
+@@ -9,21 +9,28 @@ static void *curbrk = &__heap_base;
+ #define MEMORY_PAGE_BIT  (16)
+ #define MEMORY_INDEX  (0)
+ 
+-static inline void _growTo(void *ptr) {
++// A program's heap ends here: card programs use kilobytes, and the page's
++// tab shares its memory with the worker that runs them.
++#define HEAP_LIMIT  ((size_t)64 << 20)
++
++static inline int _growTo(void *ptr) {
+   size_t page = (((size_t)ptr) + ((1 << MEMORY_PAGE_BIT) - 1)) >> MEMORY_PAGE_BIT;
+   size_t count = __builtin_wasm_memory_size(MEMORY_INDEX);
+   if (page > count) {
+     const size_t grow = page - count;
+-    __builtin_wasm_memory_grow(MEMORY_INDEX, grow);
++    if (__builtin_wasm_memory_grow(MEMORY_INDEX, grow) == (size_t)-1)
++      return -1;
+   }
++  return 0;
+ }
+ 
+ int brk(void *addr) {
+   if (addr <= curbrk)
+     return EOF;
+   void *p = (void*)((((intptr_t)addr) + (HEAP_ALIGN - 1)) & -HEAP_ALIGN);
++  if ((size_t)p > HEAP_LIMIT || _growTo(p) != 0)
++    return EOF;
+   curbrk = p;
+-  _growTo(p);
+   return 0;
+ }
+ 
+diff --git a/libsrc/stdio/vfscanf.c b/libsrc/stdio/vfscanf.c
+index b3259baa..a7f88369 100644
+--- a/libsrc/stdio/vfscanf.c
++++ b/libsrc/stdio/vfscanf.c
+@@ -185,7 +185,7 @@ static bool read_store_string(FILE *fp, int order, VaList *va) {
+   size_t n = order > 0 ? order : SIZE_MAX;
+   for (size_t i = 0; i < n; ++i) {
+     int c = fgetc(fp);
+-    if (c == '\0') {
++    if (c == EOF) {
+       if (i == 0)
+         return false;
+       break;
+@@ -200,13 +200,20 @@ static bool read_store_string(FILE *fp, int order, VaList *va) {
+   return true;
+ }
+ 
++// The conversion after this '%', past width and length: %%, %n and %c
++// read from where the input stands, without skipping white space.
++static bool no_skip(const unsigned char *p) {
++  do ++p; while (isdigit(*p) || *p == 'l' || *p == 'L');
++  return *p == '%' || *p == 'n' || *p == 'c';
++}
++
+ int vfscanf(FILE *restrict fp, const char *restrict format, va_list ap) {
+   int count = 0;
+   int c;
+   VaList va;
+   va_copy(va.ap, ap);
+   for (const unsigned char *p = (unsigned char*)format; (c = *p) != '\0'; ++p) {
+-    if ((c == '%' && (p[1] != '%' && p[1] != 'n')) || isspace(c)) {
++    if ((c == '%' && !no_skip(p)) || isspace(c)) {
+       int c2;
+       while (c2 = fgetc(fp), isspace(c2))
+         ;
+@@ -271,6 +278,18 @@ int vfscanf(FILE *restrict fp, const char *restrict format, va_list ap) {
+             continue;
+           }
+           break;
++        case 'c':
++          {
++            char *q = va_arg(va.ap, char*);
++            int n = order > 0 ? order : 1, i = 0;
++            for (int ch; i < n && (ch = fgetc(fp)) != EOF; ++i)
++              *q++ = ch;
++            if (i == n) {
++              ++count;
++              continue;
++            }
++          }
++          break;
+         case 'n':
+           {
+             long pos = ftell(fp);
+@@ -287,12 +306,20 @@ int vfscanf(FILE *restrict fp, const char *restrict format, va_list ap) {
+         default:  // Unsupported.
+           break;
+         }
+-        // Error.
++        // Error: EOF if the input ended before the first conversion.
++        if (count == 0) {
++          int t = fgetc(fp);
++          if (t == EOF)
++            return EOF;
++          ungetc(t, fp);
++        }
+         return count;
+       }
+     }
+ 
+     int in = fgetc(fp);
++    if (in == EOF && count == 0)
++      return EOF;
+     if (c != in) {
+       ungetc(in, fp);
+       break;
+diff --git a/libsrc/stdlib/malloc.c b/libsrc/stdlib/malloc.c
+index 898482eb..a0da37e6 100644
+--- a/libsrc/stdlib/malloc.c
++++ b/libsrc/stdlib/malloc.c
+@@ -1,20 +1,67 @@
+ #include "_malloc.h"
+ #include "stdlib.h"
+-#include "unistd.h"  // for sbrk
++#include "stdio.h"   // fflush
++#include "unistd.h"  // for sbrk, write
++#include "_exit.h"
++#include "../_wasm/wasi.h"  // proc_exit: stop now, without running exit()'s chain again
+ 
+ // Memory allocator by Kernighan and Ritchie,
+ // The C programming Language, 2nd ed.  Section 8.7.
++//
++// C drill patch: guard bytes. A block in use keeps the size it was asked for
++// in its header's ptr, tagged with the low bit (a free block's ptr is a real,
++// aligned pointer), and GUARD_SIZE bytes of GUARD_BYTE right after it. free()
++// checks them, and so does exit() for every block still in use. A write past
++// the end of a block, or a free of a block not in use, stops the program with
++// status 134, as AddressSanitizer stops gcc's: there is no sanitizer here.
+ 
+ #define PAGESIZE  (4096)
++#define GUARD_SIZE  (8)
++#define GUARD_BYTE  (0xfd)
++#define HEAP_FAULT  (134)
+ 
+ static Header base = {.s={.ptr=&base, .size=0}};
+ static Header *freep = &base;
++// The heap is one run of blocks, heap_lo up to heap_hi: sbrk hands out pages
++// end to end, and only morecore calls it. (sbrk(0) cannot say where it ends:
++// this brk refuses an address it already holds.)
++static Header *heap_lo, *heap_hi;
+ 
+-void free(void *ap) {
+-  Header *bp, *p;
++#define IN_USE(h)  (((size_t)(h)->s.ptr) & 1)
++#define ASKED(h)   (((size_t)(h)->s.ptr) >> 1)
+ 
+-  if (ap == 0)
++static void heap_fault(const char *msg) {
++  static const char head[] = "heap check: ";
++  fflush(stdout);
++  write(2, head, sizeof(head) - 1);
++  const char *e = msg;
++  while (*e != '\0')
++    ++e;
++  write(2, msg, e - msg);
++  proc_exit(HEAP_FAULT);
++}
++
++static void check_guard(Header *h) {
++  unsigned char *g = (unsigned char*)(h + 1) + ASKED(h);
++  for (int i = 0; i < GUARD_SIZE; ++i)
++    if (g[i] != GUARD_BYTE)
++      heap_fault("a write past the end of a block from malloc\n");
++}
++
++static void check_heap(void) {
++  if (heap_lo == NULL)
+     return;
++  Header *end = heap_hi;
++  for (Header *h = heap_lo; h < end; h += h->s.size) {
++    if (h->s.size == 0 || h + h->s.size > end)
++      heap_fault("the heap's bookkeeping was overwritten\n");
++    if (IN_USE(h))
++      check_guard(h);
++  }
++}
++
++static void release(void *ap) {
++  Header *bp, *p;
+ 
+   bp = (Header*)ap - 1;
+   for (p = freep; !(bp > p && bp < p->s.ptr); p = p->s.ptr)
+@@ -33,6 +80,16 @@ void free(void *ap) {
+   freep = p;
+ }
+ 
++void free(void *ap) {
++  if (ap == 0)
++    return;
++  Header *bp = (Header*)ap - 1;
++  if (!IN_USE(bp))
++    heap_fault("free() of a block that is not in use: freed twice, or not from malloc\n");
++  check_guard(bp);
++  release(ap);
++}
++
+ static Header *morecore(size_t nu) {
+   size_t size;
+   char *p;
+@@ -44,7 +101,16 @@ static Header *morecore(size_t nu) {
+     return 0;
+   hp = (Header*)p;
+   hp->s.size = size / sizeof(Header);
+-  free((void*)(hp + 1));
++  if (heap_hi != NULL && hp != heap_hi)
++    heap_fault("the heap is not one run of pages\n");
++  heap_hi = hp + hp->s.size;
++  if (heap_lo == NULL) {
++    static OnExitChain chain = {NULL, check_heap};
++    heap_lo = hp;
++    chain.next = __on_exit_chain;
++    __on_exit_chain = &chain;
++  }
++  release((void*)(hp + 1));
+   return freep;
+ }
+ 
+@@ -52,7 +118,9 @@ void *malloc(size_t nbytes) {
+   Header *p, *prevp;
+   size_t nunits;
+ 
+-  nunits = (nbytes + sizeof(Header) - 1) / sizeof(Header) + 1;
++  if (nbytes > ((size_t)-1 >> 2))
++    return 0;
++  nunits = (nbytes + GUARD_SIZE + sizeof(Header) - 1) / sizeof(Header) + 1;
+   prevp = freep;
+   for (p = prevp->s.ptr; ; prevp = p, p = p->s.ptr) {
+     if (p->s.size >= nunits) {
+@@ -64,6 +132,10 @@ void *malloc(size_t nbytes) {
+         p->s.size = nunits;
+       }
+       freep = prevp;
++      p->s.ptr = (Header*)((nbytes << 1) | 1);
++      unsigned char *g = (unsigned char*)(p + 1) + nbytes;
++      for (int i = 0; i < GUARD_SIZE; ++i)
++        g[i] = GUARD_BYTE;
+       return (void*)(p + 1);
+     }
+     if (p == freep)
+diff --git a/libsrc/stdlib/realloc.c b/libsrc/stdlib/realloc.c
+index 7d7219c6..473960e2 100644
+--- a/libsrc/stdlib/realloc.c
++++ b/libsrc/stdlib/realloc.c
+@@ -14,7 +14,7 @@ void *realloc(void *p, size_t size) {
+   void *buf = malloc(size);
+   if (buf != NULL) {
+     Header *h = (Header *)p - 1;
+-    size_t s = (h->s.size - 1) * sizeof(Header);
++    size_t s = ((size_t)h->s.ptr) >> 1;  // the size asked for (malloc.c's guard patch)
+     memcpy(buf, p, size > s ? s : size);
+     free(p);
+   }

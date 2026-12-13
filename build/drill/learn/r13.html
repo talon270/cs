@@ -186,7 +186,7 @@ free(a);</code></pre><pre class="out"><code>[grew to 4] [grew to 8]
 <h4 class="part">The rule</h4>
 <p>When n reaches the capacity, double it with realloc through a second pointer. Doubling keeps the total copying in proportion to the number of items.</p>
 
-<h3>9. The rules, in one table</h3>
+<h3 data-id="r13.rules-table">9. The rules, in one table</h3>
 <table><tr><th>Mistake</th><th>Example</th><th>What happens</th></tr>
 <tr><td>Not checking for NULL</td><td><code>int *p = malloc(…); p[0] = 1;</code></td><td>a crash when memory runs out</td></tr>
 <tr><td>Forgetting the '\0'</td><td><code>malloc(strlen(s))</code></td><td>strcpy writes one byte past the end</td></tr>

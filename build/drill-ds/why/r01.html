@@ -1,0 +1,83 @@
+<section data-id="r01.upper-bound">
+<p><b>The idea.</b> O(g) is an upper bound: f is in it when f stays below some constant times g from some n on. Anything that grows no faster than g qualifies.</p>
+<ol><li>4n² + 8n + 30 ≤ 5n² for every n ≥ 11, so it is O(n²).</li><li>n² ≤ n³ for n ≥ 1, so the same f is also O(n³): a looser bound is still a bound.</li><li>It is not O(n): at n = 100 it is 40 830, and c · 100 would need c above 408, but c must hold for every larger n too.</li></ol>
+<p><b>Common wrong answer.</b> "Not O(n³) because n³ grows faster." That reads O as a tight fit. The tight fit is Θ: f is Θ(n²) and not Θ(n³).</p>
+</section>
+<section data-id="r01.simplify-sum">
+<p><b>The idea.</b> Keep the fastest term, drop its constant.</p>
+<ol><li>The three terms are 7n, 5 log n and 300. n grows faster than log n and than a constant.</li><li>Drop the 7: O(n).</li></ol>
+<p><b>Common wrong answer.</b> O(7n). It names the right class but keeps a constant, and the class is defined without one. O(n log n) multiplies where the expression adds.</p>
+</section>
+<section data-id="r01.rank-classes">
+<p><b>The idea.</b> The order is log n, n, n log n, n², then n³, then 2ⁿ, then n!.</p>
+<ol><li>n log n is n times something that grows, so it is above n.</li><li>n² is n times n, so it is above n log n.</li><li>2ⁿ beats every power of n, and n! beats 2ⁿ.</li></ol>
+<p><b>Common wrong answer.</b> Putting n log n above n². Divide both by n: log n against n. n wins.</p>
+</section>
+<section data-id="r01.call-count">
+<p><b>The idea.</b> Each call with n &gt; 0 makes two calls on n − 1, so each level has twice as many calls as the one above.</p>
+<ol><li><code>spread(3)</code>: 1 call. Its two children, <code>spread(2)</code>: 2 calls. Then 4 calls of <code>spread(1)</code>, then 8 calls of <code>spread(0)</code>.</li><li>1 + 2 + 4 + 8 = 15 = 2⁴ − 1.</li></ol>
+<p><b>Common wrong answer.</b> 4 is the depth, the number of calls open at once, not the number of calls. 8 counts only the last level; 7 forgets <code>spread(0)</code>.</p>
+</section>
+<section data-id="r01.best-worst">
+<p><b>The idea.</b> The cost depends on which input of size 8 you get. A match at the first element stops at once. No match goes through every element.</p>
+<p>The program ran both inputs: 1 comparison and 8 comparisons. The worst case is n comparisons, O(n).</p>
+</section>
+<section data-id="r01.exactly-n">
+<p><b>The idea.</b> Count passes from the bounds, then check by running. Each option was run for n = 12.</p>
+<ol><li><code>tick = 0; tick &lt; n</code>: 12 passes (0 to 11). Right.</li><li><code>tick = 1; tick &lt;= n</code>: 12 passes (1 to 12). Right.</li><li><code>tick += 2</code>: 6 passes, because it steps by two.</li><li><code>tick = 0; tick &lt;= n</code>: 13 passes. The <code>&lt;=</code> adds one.</li><li><code>tick = n; tick &gt; 0; tick--</code>: 12 passes counting down. Right.</li></ol>
+</section>
+<section data-id="r01.doubling-test">
+<p><b>The idea.</b> A quadratic count about quadruples when n doubles. Each option was run for n = 10 and n = 20.</p>
+<ol><li>n × n: 100 and 400. Right.</li><li>The triangle, <code>hop &lt; tick</code>: 45 and 190. 190 / 45 is about 4.2. Right: the exact count n(n − 1)/2 is quadratic.</li><li>Two loops in a row: 20 and 40. Doubles.</li><li>An inner loop that doubles <code>hop</code>: 40 and 100. That is n log n, which grows by about 2.5 here.</li><li>n × n/2: 50 and 200. Right: half of a square is still a square in n.</li></ol>
+</section>
+<section data-id="r01.tri-steps">
+<p><b>The idea.</b> The inner loop starts at <code>tick</code>, so it runs 6 − tick times: 6 + 5 + 4 + 3 + 2 + 1.</p>
+<p>The sum is 21 = 6 × 7 / 2.</p>
+<p><b>Common wrong answer.</b> 36 treats it as a full 6 × 6 square, and 15 starts the inner loop at <code>tick + 1</code>.</p>
+</section>
+<section data-id="r01.base-three">
+<p><b>The idea.</b> The counter triples, so it takes few passes.</p>
+<ol><li>v = 1: pass 1, last = 1.</li><li>v = 3: pass 2. v = 9: pass 3. v = 27: pass 4, last = 27.</li><li>v = 81 is not below 40, so the loop ends.</li></ol>
+<p>Output: <code>4 27</code>.</p>
+</section>
+<section data-id="r01.scope-ends">
+<p><b>The idea.</b> A variable declared in a <code>for</code> header lives only inside that loop. Line 4 declares <code>tick</code>; line 6 is after the loop, so <code>tick</code> does not exist there.</p>
+<p>gcc says <code>'tick' undeclared</code> and clang says <code>use of undeclared identifier 'tick'</code>, both on line 6. Nothing runs, so nothing prints.</p>
+</section>
+<section data-id="r01.few-args">
+<p><b>The idea.</b> A call must pass as many arguments as the function has parameters. <code>steps</code> takes two, <code>n</code> and <code>stride</code>; line 9 passes one.</p>
+<p>Both compilers stop on line 9 with "too few arguments". The function itself on lines 2 to 7 is fine.</p>
+</section>
+<section data-id="r01.empty-mean">
+<p><b>The idea.</b> The first call has n = 3: 13 + 2 + 9 = 24, and 24 / 3 = 8. The second call has n = 0: the loop runs no passes, sum stays 0, and line 6 divides by 0.</p>
+<p>Integer division by zero stops the program at line 6. Before that, <code>first</code> and <code>8</code> were printed. The second <code>printf</code> never prints.</p>
+</section>
+<section data-id="r01.fix-pairs">
+<p><b>The idea.</b> A pair needs two different items with <code>tick &lt; hop</code>, so <code>hop</code> starts one past <code>tick</code>.</p>
+<p>With <code>hop = tick</code> the loop also counts each item against itself: n more pairs, and it prints 10 and 55 instead of 6 and 45. With <code>hop = tick + 1</code> the counts are 3 + 2 + 1 = 6 and 9 + 8 + … + 1 = 45.</p>
+</section>
+<section data-id="r01.fix-halve">
+<p><b>The idea.</b> Halving takes log n passes; subtracting 2 takes about n / 2.</p>
+<p>As shown, the program prints <code>0 4 500</code>: 1000 loses 2 each pass and needs 500 passes. With <code>rest = rest / 2</code> it needs 9. The fix is the same line in three spellings: <code>rest = rest / 2;</code>, <code>rest /= 2;</code> or <code>rest &gt;&gt;= 1;</code>.</p>
+</section>
+<section data-id="r01.fix-bound">
+<p><b>The idea.</b> An array of 5 has indices 0 to 4. The test <code>tick &lt;= 5</code> runs a sixth pass and reads <code>w[5]</code>, which is not there.</p>
+<p>That is undefined behaviour: the sanitizers report <code>index 5 out of bounds</code> at line 6. It may print a wrong sum instead of crashing, which is worse. <code>tick &lt; 5</code>, <code>tick != 5</code> and <code>tick &lt;= 4</code> all stop after index 4 and print 43.</p>
+</section>
+<section data-id="r01.halvings">
+<p><b>The idea.</b> Halve until <code>rest</code> reaches 1 and count the halvings. The loop runs about log₂ n times.</p>
+<p>1 → 0, 3 → 1 (3, 1), 12 → 3 (12, 6, 3, 1), 100 → 6, 4096 → 12. The test is <code>rest &gt; 1</code>. With <code>rest &gt;= 1</code> the loop makes one pass too many: it halves 1 to 0 and counts that, so every answer is one too large.</p>
+</section>
+<section data-id="r01.pair-sum">
+<p><b>The idea.</b> Two nested loops with <code>col</code> starting at <code>row + 1</code> visit each pair once: n(n − 1)/2 pairs, O(n²).</p>
+<p>In 14, 7, 19, 3, 11, 8 the pairs that sum to 22 are 14 + 8 and 19 + 3. The only pair that sums to 18 is 7 + 11. Nothing sums to 100.</p>
+</section>
+<section data-id="r01.probes">
+<p><b>The idea.</b> Each probe looks at the middle element and throws away half the range. Count a probe when you look, before you compare.</p>
+<ol><li>44 is the middle element of the first range: 1 probe.</li><li>3 is at the far left: 4 probes (indices 7, 3, 1, 0).</li><li>90 is at the far right: 5 probes (7, 11, 13, 14, 15).</li><li>5 is absent: 4 probes (7, 3, 1, 0), then the range is empty.</li></ol>
+<p>The most any search of 16 elements needs is 5, which is log₂ 16 + 1.</p>
+</section>
+<section data-id="r01.powers">
+<p><b>The idea.</b> Double <code>pw</code> each pass until it reaches n. That is about log₂ n passes.</p>
+<p>The separator goes before every number except the first, so there is no trailing space. n = 2 prints <code>1</code>, n = 5 prints <code>1 2 4</code>, n = 70 prints <code>1 2 4 8 16 32 64</code>: 128 is not below 70.</p>
+</section>

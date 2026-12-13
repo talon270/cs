@@ -18,6 +18,8 @@ the scheduler. Toolchain present: gcc 16.2.1, clang 23.1.3, node 26.11.1,
 
 **Status 2026-12-10:** the Learn tabs now teach through 125 machine plates, the page is 86% wide at 1920 px and embeds its fonts; see `PLAN-c-drill-machines.md`.
 
+**Status 2026-12-13:** the drill also has a Light, Dark and System switch (`PLAN-c-drill-dark.md`), two timed mock papers (M1 Midsem, 40 marks; M2 Full syllabus, 60 marks), a link from each of the 281 cards to the idea that teaches it, and code cards checked by compiling your answer in the page with xcc. Storage is schema 2 (`mocks` added). All of it is in `PLAN-c-drill-exam.md`, B0 to B7.
+
 > For agentic workers: execute with `superpowers:executing-plans` or
 > `superpowers:subagent-driven-development`, task by task. Steps use `- [ ]`.
 > Do not commit — commits happen only when asked.

@@ -60,6 +60,24 @@ CARDS = [
               "code, pick the rule. Every output answer was printed by gcc and clang, never typed.",
          tags=["14 rounds", "SM-2 spacing", "recall, not just recognition",
                "writes only its own key"]),
+    # No round count in the text: the rounds ship one at a time, so a number here
+    # goes stale. The card total is read from the content at build time.
+    dict(slug="ldrill", href="linux-drill.html", key="studyTools.ldrill.v1", name="Linux drill",
+         sub="learn, then review", accent="#006B68",
+         line="Linux on Arch from the first prompt to a working Samba share &mdash; a lesson "
+              "and a quiz per round, and every question afterwards kept alive by spaced review. "
+              "Predict the output, write the command, pick the rule. Every output answer was "
+              "printed by a command run in a sandbox, never typed; what a sandbox cannot run "
+              "is tagged &ldquo;not run here&rdquo;.",
+         tags=["SM-2 spacing", "outputs run in a sandbox", "writes only its own key"]),
+    dict(slug="dsdrill", href="ds-drill.html", key="studyTools.dsdrill.v1", name="DS drill",
+         sub="learn, then review", accent="#8A2F7A",
+         line="CSD102 Data Structures in C &mdash; lists, stacks and queues, trees, graphs, "
+              "sorting and hashing &mdash; a lesson and a quiz per lecture, asked in the exam&rsquo;s "
+              "own shapes: choose all that apply, find the wrong line, the output or the error. "
+              "Two timed mock papers, marked as the exam marks them. Every answer was run under "
+              "gcc and clang, never typed.",
+         tags=["SM-2 spacing", "2 mock papers", "all boxes exact or 0", "writes only its own key"]),
 ]
 
 
@@ -305,13 +323,15 @@ JS = """
     return states[key];
   }
 
+  // A drill counts scheduled cards, not ticked items.
+  function DRILL(slug) { return slug === "cdrill" || slug === "ldrill" || slug === "dsdrill"; }
   FILES.forEach(function (f) {
     var pct = null, done = 0, seen = false;
     f.study.forEach(function (k) {
       var s = read(k);
       if (!s) return;
       seen = true;
-      if (f.slug === "cdrill") {
+      if (DRILL(f.slug)) {
         done += Object.keys(s.cards || {}).length;
       } else if (f.slug === "bridge") {
         for (var b in (s.bridge || {})) if (s.bridge[b]) done++;
@@ -327,7 +347,7 @@ JS = """
       if (txt) txt.textContent = "— not started, or progress not visible from here";
     } else {
       if (bar) bar.style.width = pct + "%";
-      if (txt) txt.textContent = f.slug === "cdrill"
+      if (txt) txt.textContent = DRILL(f.slug)
         ? pct + "% scheduled · " + done + " of " + f.total + " cards"
         : pct + "% covered · " + done + " of " + f.total + " items";
     }
@@ -427,6 +447,9 @@ JS = """
 """
 
 
+DRILL_DIRS = {"cdrill": "drill", "ldrill": "drill-linux", "dsdrill": "drill-ds"}
+
+
 def main() -> None:
     import re
     # The launcher's denominator has to be the file's own denominator, or the
@@ -441,13 +464,15 @@ def main() -> None:
         if c["slug"] == "bridge":
             totals["bridge"] = sum(BR.values())
             continue
-        if c["slug"] == "cdrill":
-            # One card per question, so the denominator is the question count.
+        if c["slug"] in DRILL_DIRS:
+            # One card per question, so the denominator is the question count, read
+            # from the drill's own loader: only the rounds shipped so far.
             import importlib.util
-            spec = importlib.util.spec_from_file_location("drill_content", shell.CS / "build" / "drill" / "content.py")
+            spec = importlib.util.spec_from_file_location(f"{c['slug']}_content",
+                                                          shell.CS / "build" / DRILL_DIRS[c["slug"]] / "content.py")
             dc = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(dc)
-            totals["cdrill"] = sum(len(r["items"]) for r in dc.ROUNDS)
+            totals[c["slug"]] = sum(len(r["items"]) for r in dc.ROUNDS)
             continue
         if c["slug"] == "cuolingo":
             # cuolingo's denominator is its own item count, not a topic census:

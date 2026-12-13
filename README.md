@@ -104,6 +104,15 @@ choice is saved with your cards, survives a reset and travels in a backup. The J
 drill has no dark palette yet, so it shows no switch. `PLAN-c-drill-dark.md` has
 the plan and what shipped.
 
+**Two timed mock papers, a link from every card to its idea, and code cards checked by
+compiling your answer.** *M1 Midsem* is 15 questions, 40 marks, 90 minutes, rounds
+1–7; *M2 Full syllabus* is 20 questions, 60 marks, 120 minutes, rounds 1–12, with one
+8-mark program to write. Each question carries a `see`: all 281 cards and every
+mock question name the one of the 131 lesson ideas that teaches it, and a miss offers
+*See idea 3.1* beside the feedback. A code card has *Run my code*: the page compiles
+your answer with xcc built to WebAssembly (MIT, embedded, run in a worker) and
+compares what it prints. `PLAN-c-drill-exam.md` has the plan and what shipped.
+
 **Every output answer was printed by two compilers, never typed.** The 151 output
 cards and 170 lesson cells are compiled and run under gcc 16.2.1 and clang 23.1.5,
 and again under gcc with AddressSanitizer and UndefinedBehaviorSanitizer, and both
@@ -123,6 +132,112 @@ TZ=Asia/Kolkata node build/drill/sched.test.js # the scheduler, as shipped
 python3 build/build_drill.py                   # -> c-drill.html
 python3 build/verify_drill.py                  # content under gcc + clang + sanitizers, then the browser
 python3 build/verify_drill.py --theme          # the Theme switch, and every text's contrast in both themes
+python3 build/verify_drill.py --mocks          # the two papers in a browser: sittings, marking, schema 2, four widths
+python3 build/verify_drill.py --ideas          # all 131 idea sheets open, and writing nothing
+python3 build/verify_drill.py --see            # a miss opens its idea and returns to the same feedback
+python3 build/verify_drill.py --cc             # the code check: 91 model answers match, 84 mutants miss, then its page section
+node build/drill/cc.test.js cases.json         # the compiler alone; --cc writes the cases file and runs this
+python3 build/verify_drill.py --course java    # the Java drill: no papers, no links, no checks, no switch
+```
+
+`--content` and `--page` alone split the full run in two: `--content` takes about 2
+minutes, `--page` 15 to 20. Run `--content` from `build/`, not from the folder above:
+the plate for `r13.where` prints a stack address, and the stack address moves with the
+length of the working directory's path and with the size of the environment.
+
+**`linux-drill.html` teaches Linux on Arch, from the first prompt to a Samba share.**
+The same engine as the C drill, a third course: a lesson then a quiz per round, every
+question a card on an SM-2 schedule, light and dark. **It is unfinished.** The plan
+is 18 rounds (`PLAN-linux-drill.md`); **6 are shipped** — the shell and the file tree,
+files, reading text with pipes, shell scripts, users and groups, and `ls -l` with octal
+modes — and the other 12 are written by two lanes, one round a session, and appear on
+the page as each ships. 96 cards: 49 *write the output*, 21 *write the command*, 26
+*choose one*. The launcher card counts only the shipped rounds.
+
+**Every output answer was printed by a command in a sandbox, never typed.** Each output
+card and lesson cell runs twice, a second apart, in a bubblewrap box with fixed users
+(`ada`, `lin`, group `share`), host name `drillbox`, no network and a fixed clock, and
+both runs must print the page's answer. Tools: bash 5.3.20, coreutils 9.12, util-linux
+2.42.4, iproute2 7.3.0, procps-ng 4.0.7, bubblewrap 0.13.1. Where the box differs from
+your machine — the disk is tmpfs, not btrfs — the lesson says so beside the output.
+
+```sh
+xdg-open linux-drill.html                          # learn, quiz, review
+python3 build/build_drill.py --course linux        # -> linux-drill.html
+python3 build/verify_drill.py --course linux --content            # every answer run in the box, twice
+python3 build/verify_drill.py --course linux --content --round=r05 # one round, no page
+python3 build/verify_drill.py --course linux --page               # the browser
+```
+
+**`ds-drill.html` drills CSD102 Data Structures, in C.** Twelve rounds, one per
+lecture from Lec 4 to Lec 17 — lists, stacks and queues, trees and binary search
+trees, graphs, Kruskal, Prim and Dijkstra, sorting, hashing — each a lesson then a
+quiz, every question a card on an SM-2 schedule under its own key,
+`studyTools.dsdrill.v1`, so nothing it does touches the C drill's cards. Lec 1–3 have
+no round: they are C revision, and the C drill teaches them. 231 cards in the exam's
+own five shapes: 49 *choose one*, 32 *choose all that apply*, 64 *output or error* (15
+of them compile errors, 21 run-time errors), 38 *fix one line*, 48 *write the code*.
+Light is blush cream with plum `#8a2f7a`; Dark is Monolith with lilac `#c9a0dc`;
+System follows the device. `PLAN-ds-drill.md` has the plan and what shipped.
+
+**Two timed mock papers, built only from the drill's own cards.** *M1 Quiz* is 19
+questions, 30 marks, 60 minutes, rounds 1–7, in the shape of the Quiz 3 practice
+papers. *M2 End-semester* is 35 questions, 45 marks, 120 minutes, rounds 1–12, in the
+five sections of the three end-semester practice papers (10 × 1, 8 × 1.5, 4 × 2,
+2 × 2, 11 × 1), with the programs printed once in a code bank under four-digit
+snippet numbers, as the printed paper does. 54 cards, none asked in both papers, so
+a mock asks nothing the verifier has not proved. Two departures, stated on the
+papers' own definition in `build/drill-ds/mocks.py`: M1 follows Quiz 3 rather than
+Quiz 1 or 2, because those ask one option plus a sentence of reason and the page
+cannot mark a reason; and the papers' fill-the-blank boxes are single expressions,
+which this drill has none of, so those sections ask short code cards of two to
+eight lines at 1 mark each — more writing per mark than the exam. A score is a
+self-test on cards you have mostly seen in Review, not a forecast of your mark, and
+a sitting moves no card.
+
+**A multi-answer question is marked all or nothing, as the exam marks it.** The
+end-semester papers give 1.5 marks "only if the crossed boxes are exactly the correct
+set, otherwise 0", and Quiz 3's section A says the same. A card counts one box off as
+a miss; a paper scores it 0, with no override, and a corrected line earns its mark
+only under the right line number. `guard.test.js` sits M1 with two of its eight
+choose-all boxes one box off — one right option left out, one wrong option ticked —
+and the page must mark 27 of 30. A copy of the page seeded to pay for any right box
+marked 30, and the guard failed it.
+
+**The outline lists AVL trees, heap sort and dynamic programming, but no lecture
+carries them.** The 16 lectures on disk are Lec 1–15 and Lec 17; there is no Lec 16.
+"AVL" appears once in Lec 11, as a line saying AVL and red-black trees exist, once
+in Lec 17, and in 0 of the 8 practice papers; "dynamic programming" is in 0 lectures.
+A round with no lecture behind it would be guessed content, so the drill has none:
+r07's lesson says the slides name AVL trees and teach no rotation. If a Lec 16 turns
+up, it becomes r13.
+
+**Every answer was run on gcc and clang, never typed.** An output answer is what gcc
+16.2.1 and clang 23.1.5 both print. A compile error counts only when both compilers
+refuse the program and the first error of each is on the card's line. A run-time
+error counts only when both builds die on a signal, both print the card's output
+before they die, and gcc with AddressSanitizer and UBSan names the card's line — so
+signed overflow or a leak, which the exam's machine would print through, is refused.
+A fixed line counts when the program with that one line swapped prints the expected
+output under gcc, clang and the sanitizers, and the program as shown does not. Each
+choose-all option carries its own proof. The limit is the reading: a proof shows what
+a program does, and whether that makes an option's sentence true is the author's
+judgement, not the compiler's.
+
+**The lecturer's material stays out of the page.** The slides and papers sit in
+`CSD102/`, which `.gitignore` names. Every card is written fresh on the same idea, and
+`drill_ds.py` fails the build when a card's code shares three non-keyword tokens in a
+row with any extracted lecture or paper. It reads tokens, so a snippet re-typed with
+other names would pass: "no copy found" is not proof that none exists.
+
+```sh
+xdg-open ds-drill.html                             # learn, quiz, review, two papers
+python3 build/build_drill.py --course ds           # -> ds-drill.html
+python3 build/verify_drill.py --course ds --content  # every answer under gcc, clang and sanitizers; the copy check
+python3 build/verify_drill.py --course ds --page     # the browser, the papers at four widths in both themes
+python3 build/test_drill_ds.py                     # the DS verifier's own rules, against seeded faults
+node build/drill-ds/guard.test.js                  # storage untouched by lessons and papers; all-or-nothing marking
+python3 build/drill-ds/mocks.py                    # no card asked in both papers
 ```
 
 Building and verifying them:
@@ -242,10 +357,70 @@ a muted padding dot read 3.77:1. A pass over every text on every Learn tab, in b
 under its floor. It also found one fault older than dark: `code` in a table's dark
 head row read 1.1:1 in light too, in 10 cells.
 
+**A mock score says what it is.** "31 of 40 on M1, a paper modelled on three past
+midsems, from one sitting; 3 marks of those are yours to mark" is the sentence the
+page prints, not a bare 31. M1 has Set A's mix of 11 output questions and 4 blanks,
+and three real midsems were read for shape only; M2's format is an assumption,
+because no end-sem paper is on disk, and its result line says so. A box that the page runs
+says "exact for each test's inputs only", and the 60% line in
+`PLAN-csd101-vacation.md` is that plan's own choice, not a grade boundary. A sitting
+never touches the schedule: `verify_drill.py` runs a whole sitting of each paper and
+asserts `cards` and `log` are byte-identical, and a sitting that was open when time ran
+out is submitted from what was saved.
+
+**A code check says what it ran, and never says "correct".** On a match the page
+prints "Compiled here with xcc and run against this card's test: the output matched,
+line for line. That holds for the test's inputs and says nothing beyond them." xcc is
+a small compiler with no sanitizer, so it passes one answer that gcc refuses:
+`a[j] > key && j >= 0` reads `a[-1]` in `m2.isort` and prints the right output anyway.
+That box is marked `blind`, and its note prints beside every match. Two more limits
+are in the build and not hidden: xcc's `long` is 32 bits, so `r11.fact-rec` prints
+`2004310016` for 15! and you mark that card yourself; and 10 mutants survive, 8 of them
+because they print the same for every input. A match is recorded as right and a
+mismatch carries *Mine is right — the check is wrong* once, never on a compile error
+or an endless loop, which stops after 3 s while the page keeps answering clicks. If
+the compiler cannot start, the card says so and you mark it yourself.
+
+**A miss opens the idea that teaches it, and opening it writes nothing.** Each of the
+281 cards names one of the 131 lesson ideas as its `see`, written by reading the card
+and its explanation: 279 point into their own round and 2 point back. The build refuses
+a missing `see`, one that names no idea, and one that points forward to a later round,
+and `--content` feeds it one broken card of each kind. The sheet opens over the
+feedback and puts you back on it: Esc returns to the same card with focus on the
+link. 14 of the 131 ideas have no card behind them; the build prints that list and
+does not call it a fault. After opening all 131 sheets the verifier asserts that `cards`
+and `log` are byte-identical, so reading about a mistake cannot reschedule it.
+
 **`cuolingo` reads the study files and never writes them.** All `file://` pages
 in one Chromium profile share a single `localStorage` partition, so a stray
 `setItem` would corrupt months of ticks in `c.html`. The browser does not prevent
 that. `verify_cuolingo.py` greps the built page for it and fails the build.
+
+**A command that prints a time is not an answer.** The first draft of the Linux drill
+recorded `drwxr-xr-x 2 root root 40 23:33 proj`: the box's clock leaked into `ls -l`, so
+the second verifier run, a minute later, would fail — or both runs would land in one
+minute and a stale time would ship. Before each command the box now sets every file
+newer than its own start to `2026-01-01 09:00`, and the checker refuses any output that
+holds today's date (local or UTC), the current minute, or today's day number. A side
+effect: plain `ls -l` shows `Jan  1  2026`, because the pinned date is over six months
+old, and the lesson says which form the drill uses.
+
+**A pipe is not a terminal.** `ls` prints columns on a terminal and one name per line into
+a pipe, so a drill that captured output through a pipe would teach the wrong screen. Every
+command runs under `script -qec` with an 80-column pty; the checker turns `\r\n` into `\n`
+and strips colour codes, because iproute2 7.3.0 colours `ip -br addr` on a pty. Your own
+shell is fish, and fish's `ls` prints `d/  f*` where bash prints `d  f`: the drill teaches
+bash and adds an **In your fish** box wherever fish differs.
+
+**A sandbox cannot run a third of the source.** No systemd as PID 1, no network, no setuid
+and no real package database: `systemctl status` prints `System has not been booted with
+systemd as init system`. About 5,200 of the guide's 12,200 words are that kind of work —
+installing, packages, services and hardening. A card about one shows no output and says
+"not run here: <reason>", and the build refuses to make it an output card. What the box
+can run is used: `pacman -Q` on a fake database, `systemd-analyze verify`, `visudo -c`,
+`smbclient -s` as the `smb.conf` parser, `bash -n`. Rounds r08 and r10 to r12 are
+therefore mostly *choose one* and *write the command*, not *write the output*. None of
+those rounds is shipped yet, so no card carries the tag today.
 
 ## Running it
 
@@ -286,6 +461,7 @@ python3 build/verify_authored.py # compiles or runs every authored phrasebook li
 python3 build/verify_approach.py # the matcher, against real course questions
 python3 build/verify_pages.py   # drives all five pages in a browser
 python3 build/verify_drill.py   # the C drill: every answer compiled, then the page
+python3 build/verify_drill.py --course linux   # the Linux drill: every answer run in the sandbox, then the page
 ```
 
 The first three need only `.venv`, which they find themselves.
@@ -305,7 +481,8 @@ and 429/429**.
 | `python.html` | 10 stages, 138 topics, DOM207 modules 1–13 | 12 sections + decoder + glossary + Rosetta + test chooser | 39, all executed | 17 recall questions, project scaffolding |
 | `r.html` | 10 stages, 138 topics, the same modules | 10 sections + the same four | the same 39, in R | 17 recall questions, project scaffolding |
 | `bridge.html` | — | 115 English intents × 3 languages | drill, one language per session | 28 problem-to-approach patterns, 69 written reasons a language has no equivalent, and Approach — a problem in English, steps out |
-| `c-drill.html` | 14 rounds, CSD101 order then heap and files | 14 from-zero lessons, 170 run cells, 125 machine plates (97 with controls), each from a compiled run | 281 cards under SM-2 | 43 reused proven items: 30 traces, 13 error transcripts |
+| `c-drill.html` | 14 rounds, CSD101 order then heap and files | 14 from-zero lessons, 170 run cells, 125 machine plates (97 with controls), each from a compiled run | 281 cards under SM-2 | 43 reused proven items: 30 traces, 13 error transcripts; 2 mock papers (35 questions, 100 marks); code cards checked by compiling in the page |
+| `linux-drill.html` | 6 of 18 planned rounds shipped: the shell to `ls -l` and octal modes | 6 from-zero lessons, 186 run cells, each from a sandbox run | 96 cards under SM-2 | 26 *choose one* cards, 21 with a proof run in the box; the rest of the 18 rounds are not written |
 | `index.html` | launcher with per-file coverage | — | — | a from-zero primer, a whole-tool re-entry screen, honest degradation when storage is unreadable |
 
 Every file has three modes in one rail — Roadmap, Reference, Challenges — with
@@ -665,7 +842,9 @@ only its own preferences and its restore snapshot, under
 `studyTools.bridge.v1`. `c-drill.html` keeps its cards, review log and streak under
 `studyTools.cdrill.v1`, and writes no other key except its own `.before-reset`,
 `.before-restore` and `.unreadable-…` copies — `verify_drill.py` seeds `c.html`'s and
-`cuolingo`'s keys with sentinels and asserts both survive a full session. A profile
+`cuolingo`'s keys with sentinels and asserts both survive a full session.
+`linux-drill.html` does the same under `studyTools.ldrill.v1`, with the C and Java
+drills' keys as its sentinels. A profile
 saved in the old shape keeps its ticks; corrupt JSON resets silently rather than
 breaking the page. Both are asserted in `build/verify_pages.py`, which seeds a
 profile holding nothing but ticks — no version field, no `solved`, no `recall` —
@@ -690,6 +869,8 @@ python.html         Python, DOM207 modules 1-13
 r.html              R, the same modules and problems
 bridge.html         English -> C, Python and R: phrasebook, drill, patterns, approach
 c-drill.html        C from zero: 14 rounds of lesson + quiz, then SM-2 review
+linux-drill.html    Linux on Arch, to a Samba share: 6 of 18 rounds so far
+ds-drill.html       CSD102 Data Structures in C: 12 rounds, then SM-2 review, and two mock papers
 cheet.html          the original C reference — c.html supersedes it
 PLAN-study-tools.md   the original plan, with the findings that shaped it
 PLAN-beginner-layer.md the beginner layer, and what shipped differently
@@ -698,10 +879,15 @@ PLAN-csd101.md        what was taken from the course folder, and what was not
 PLAN-bridge.md        the bridge, the stepper, the invariants and the graph
 PLAN-approach.md      the English-in, steps-out mode: findings, build, out of scope
 PLAN-c-drill.md       the C drill: findings in the DOM207 drill, the build, what shipped differently
+PLAN-c-drill-exam.md  the C drill's mock papers, idea links and code checks, B0 to B7
+PLAN-linux-drill.md   the Linux drill: the sandbox, 11 findings, 18 rounds, what shipped differently
+PLAN-ds-drill.md      the DS drill: three new question kinds, 12 rounds, two papers, what shipped
 build/              authoring tooling; not needed to use the files
 ```
 
-Two directories are deliberately **not** in this repository. `CSD 101/` holds the
+Three directories are deliberately **not** in this repository. `CSD102/` holds the
+CSD102 slides, quiz keys and practice papers, read to build the DS drill under the
+same rule as the next one. `CSD 101/` holds the
 course's own material — three copyrighted textbooks, Ashoka's lecture decks, the
 quiz answer keys and the past papers. They were read to build this and are not
 mine to redistribute, so what was taken from them lives in `build/` as data and

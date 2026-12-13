@@ -1,0 +1,162 @@
+<div class="lesson-map"><b>What you need first:</b> pointers (<a href="c-drill.html">C drill round 8</a>), structures and the arrow (round 12) and <code>malloc</code> and <code>free</code> (round 13). The previous round gave you the cost words; this round builds the data structure those words are used on. By the end you can declare a node, build a list by hand and walk it without falling off the end. Round 3 adds the operations.
+<ol><li>A list is an interface</li><li>What an array costs</li><li>Nodes anywhere in memory</li><li>The node in C</li><li>Making one node</li><li>Linking nodes by hand</li><li>The walk</li><li>Array against list</li><li>Four ways to break a list</li></ol></div>
+
+<h3 data-id="r02.adt">1. A list is an interface</h3>
+<p>An <b>abstract data type</b> (ADT) says <b>what</b> you can do with a collection and hides <b>how</b> it is stored. The <b>List ADT</b> is a sequence of items, in order, with these jobs:</p>
+<table><tr><th>Operation</th><th>What it does</th></tr>
+<tr><td><code>create()</code></td><td>makes an empty list</td></tr>
+<tr><td><code>insert(x, pos)</code></td><td>puts x at position pos, so later items move one place on</td></tr>
+<tr><td><code>delete(x)</code></td><td>removes the <b>first</b> item equal to x</td></tr>
+<tr><td><code>removeAt(pos)</code></td><td>removes the item at position pos</td></tr>
+<tr><td><code>search(x)</code></td><td>says where x is, or that it is absent</td></tr>
+<tr><td><code>replace(x, pos)</code></td><td>overwrites the item at pos with x</td></tr>
+<tr><td><code>size()</code>, <code>isEmpty()</code></td><td>how many items; whether there are none</td></tr></table>
+<p>Two different layouts can sit behind the same list of jobs: an <b>array</b> and a <b>linked list</b>. A program that uses only the operations works with either. What differs is the <b>cost</b> of each operation, and that is the reason to choose.</p>
+<details class="check"><summary>A program calls <code>insert(x, 0)</code> and never looks at how the list is stored. Can you swap the array for a linked list without touching that program?</summary><p>Yes. That is what the ADT promises: the operations are the contract. Only the speed changes.</p></details>
+
+<h3 data-id="r02.array-cost">2. What an array costs</h3>
+<p>An array keeps its items <b>side by side</b>. That gives it one strength and several weaknesses.</p>
+<ul><li><b>Reading by position is O(1).</b> The address of item <code>i</code> is <code>base + i × size of one item</code>. One multiplication and one addition, however long the array is.</li>
+<li><b>Searching an unsorted array is O(n)</b>: compare one by one. A <b>sorted</b> array allows binary search, O(log n); keeping it sorted is a cost the search does not count.</li>
+<li><b>Inserting or deleting in the middle or at the front is O(n)</b>, because items must shift to open or close the gap. Inserting at the end is O(1) when there is room.</li>
+<li><b>The size is fixed when you declare it.</b> A full array cannot grow in place.</li></ul>
+<pre class="code"><code>int a[7] = {20, 30, 40, 50, 60, 70}, n = 6, moves = 0;
+for (int s = n; s &gt; 0; s--) {
+    a[s] = a[s - 1];
+    moves++;
+}
+a[0] = 10;
+n++;
+printf("moves=%d first=%d last=%d\n", moves, a[0], a[n - 1]);
+printf("%d %d\n", (int)((char *)&amp;a[4] - (char *)&amp;a[0]), (int)sizeof a[0]);</code></pre>
+<pre class="out"><code>moves=6 first=10 last=70
+16 4</code></pre>
+<p>Putting 10 at the front moved all six items: n moves. The second line is the address formula at work: item 4 sits 16 bytes after item 0, which is 4 items × 4 bytes each.</p>
+<details class="check"><summary>You insert at the front of an array holding 1000 items. About how many items move?</summary><p>1000, all of them, one place each. The cost grows in step with n.</p></details>
+
+<h3 data-id="r02.scatter">3. Nodes anywhere in memory</h3>
+<p>A <b>linked list</b> drops the idea of "side by side". Each item lives in its own small block, a <b>node</b>, anywhere in memory. A node holds two things: the item, and the <b>address of the next node</b>. The nodes are chained by those addresses.</p>
+<table><tr><th>Node at</th><th>val</th><th>link</th></tr>
+<tr><td>address 4200</td><td>10</td><td>9080</td></tr>
+<tr><td>address 9080</td><td>20</td><td>5640</td></tr>
+<tr><td>address 5640</td><td>30</td><td>NULL</td></tr></table>
+<p>The addresses are made up to show the shape. The list is 10 → 20 → 30. Nothing says the nodes are in address order, and in a real run they usually are not.</p>
+<ul><li>The <b>head</b> is a pointer to the first node. It is the one thing you must keep: lose it and every node is unreachable.</li>
+<li>The last node's link is <b>NULL</b>. That is how code knows it is at the end.</li>
+<li>The list is <b>singly</b> linked: each node knows only the next one, so you can walk forward and never back.</li></ul>
+<details class="check"><summary>What is the only way to reach the third node?</summary><p>Start at the head, follow the first node's link, then the second node's link. There is no address formula, because the nodes are not side by side.</p></details>
+
+<h3 data-id="r02.node">4. The node in C</h3>
+<p>A node is a <code>struct</code> with the item and a pointer to <b>another node of the same type</b>. The type refers to itself, so the pointer is written with the full <code>struct</code> name:</p>
+<pre class="code"><code>struct cell { int val; struct cell *link; };
+printf("%zu %zu %zu\n", sizeof(int), sizeof(struct cell *), sizeof(struct cell));</code></pre>
+<pre class="out"><code>4 8 16</code></pre>
+<p>On this machine an <code>int</code> is 4 bytes and a pointer is 8. The node is 16, not 12: the compiler pads it so the pointer sits on an 8-byte boundary. A card never asks you for these sizes, since they depend on the machine.</p>
+<ul><li><b>The pointer is to <code>struct cell</code>, not <code>struct cell</code>.</b> A node that held another whole node would need infinite room, and the compiler says <code>incomplete type</code>.</li>
+<li><b>Inside the declaration, the name <code>cell</code> by itself does not exist yet.</b> <code>cell *link;</code> is an error, <code>unknown type name</code>. Write <code>struct cell *link;</code>. After <code>typedef struct cell { … } cell;</code> the short name works afterwards, as round 12 showed.</li>
+<li><b>Outside the declaration</b>, a variable needs <code>struct cell c;</code> unless you used the typedef.</li></ul>
+<div class="warn"><b>Naming.</b> The deck calls its node <code>struct Node</code> or <code>struct node</code> with fields <code>data</code> and <code>next</code>. This drill writes <code>struct cell</code> with <code>val</code> and <code>link</code>, so a card tests the idea and not a remembered snippet. The idea is the same, and exam code may use any names.</div>
+<details class="check"><summary>Is <code>struct cell { int val; struct cell *link; }</code> complete?</summary><p>No. The closing semicolon is missing after the brace, and the compiler stops at the end of the declaration.</p></details>
+
+<h3 data-id="r02.make">5. Making one node</h3>
+<p>The nodes of a real list are made while the program runs, with <code>malloc</code>, so the list can have any length. Making a node means three things: reserve room, check that it worked, set both fields.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+struct cell { int val; struct cell *link; };
+
+static struct cell *make(int v) {
+    struct cell *c = malloc(sizeof *c);
+    if (c != NULL) {
+        c-&gt;val = v;
+        c-&gt;link = NULL;
+    }
+    return c;
+}
+
+int main(void) {
+    struct cell *c = make(5);
+    if (c == NULL) return 1;
+    printf("%d %d\n", c-&gt;val, c-&gt;link == NULL);
+    free(c);
+    return 0;
+}</code></pre>
+<pre class="out"><code>5 1</code></pre>
+<ul><li><b><code>sizeof *c</code></b> is the size of one node, whatever the fields are. <code>sizeof c</code> is the size of a pointer, 8, and <code>sizeof(struct cell *)</code> is also 8: both give half a node, and writing the link then runs past the block.</li>
+<li><b>Always set <code>link</code>.</b> <code>malloc</code> leaves the block holding whatever was there before. A node whose link was never set makes the walk jump to a garbage address. Setting it to NULL says "I am the end for now".</li>
+<li><b>Check for NULL</b> before using the block: <code>malloc</code> returns NULL when it cannot find room.</li>
+<li>Every node you make needs one <code>free</code> later. Round 3 frees as it deletes.</li></ul>
+<details class="check"><summary>Why does <code>make</code> return a pointer and not a <code>struct cell</code>?</summary><p>The node must outlive the function. A local variable dies at the closing brace; a heap block stays until you free it, and the pointer is how the caller finds it.</p></details>
+
+<h3 data-id="r02.build">6. Linking nodes by hand</h3>
+<p>A list is nodes plus a head. To build one by hand, make the nodes and set each link to the next. The last link stays NULL.</p>
+<pre class="code"><code>struct cell { int val; struct cell *link; };
+struct cell c = {30, NULL}, b = {20, &amp;c}, a = {10, &amp;b};
+struct cell *head = &amp;a;
+for (struct cell *p = head; p != NULL; p = p-&gt;link)
+    printf("%d -&gt; ", p-&gt;val);
+printf("NULL\n");
+struct cell *none = NULL;
+for (struct cell *p = none; p != NULL; p = p-&gt;link)
+    printf("never printed\n");
+printf("empty list: nothing above\n");</code></pre>
+<pre class="out"><code>10 -&gt; 20 -&gt; 30 -&gt; NULL
+empty list: nothing above</code></pre>
+<ul><li><b>The empty list is a head that is NULL.</b> There is no node to point at. Every walk below works on it without a special case, because the loop test fails at once.</li>
+<li>Changing one link changes the list: <code>a.link = &amp;c;</code> makes it 10 → 30 and cuts 20 out. The cut node still exists; nothing leads to it any more. One assignment, however long the list is.</li>
+<li>These nodes live in variables. A real list uses <code>make</code> from the idea before, so the nodes do not die with a function.</li></ul>
+<details class="check"><summary>After <code>a.link = &amp;c;</code> in the list above, how many nodes does a walk from <code>head</code> visit?</summary><p>2: the node holding 10, then the node holding 30. The node holding 20 is unreachable, though still in memory.</p></details>
+
+<h3 data-id="r02.walk">7. The walk</h3>
+<p>Every list job starts with the same loop: a spare pointer <code>p</code> starts at the head and moves one node at a time until it falls off the end as NULL. The head itself is never moved.</p>
+<pre class="code"><code>for (p = head; p != NULL; p = p-&gt;link) {
+    /* use p-&gt;val */
+}</code></pre>
+<ul><li><b>The test is <code>p != NULL</code></b>: stop when there is no node. It visits every node, and on an empty list it visits none.</li>
+<li><b><code>p-&gt;link != NULL</code> is a different test</b>: it stops <b>on</b> the last node instead of after it. Use it only when you need that node itself, as in "find the last node". On an empty list it reads <code>NULL-&gt;link</code>, which crashes.</li>
+<li><b>Never walk with <code>head</code> itself</b> unless you have another pointer to the first node. <code>head = head-&gt;link</code> loses the front of the list for good.</li>
+<li>A walk is <b>O(n)</b>: one hop per node.</li></ul>
+<pre class="code"><code>struct cell { int val; struct cell *link; };
+struct cell c = {30, NULL}, b = {20, &amp;c}, a = {10, &amp;b};
+struct cell *head = &amp;a, *p;
+int all = 0, short_by_one = 0;
+for (p = head; p != NULL; p = p-&gt;link) all++;
+for (p = head; p-&gt;link != NULL; p = p-&gt;link) short_by_one++;
+printf("%d %d\n", all, short_by_one);
+for (p = head; p-&gt;link != NULL; p = p-&gt;link)
+    ;
+printf("last=%d\n", p-&gt;val);</code></pre>
+<pre class="out"><code>3 2
+last=30</code></pre>
+<p>The first loop counts 3 nodes. The second stops on the last node, so its body ran only 2 times. The third has an empty body and uses that stop to land on the last node, then reads its value.</p>
+<details class="check"><summary>Which test visits every node: <code>p != NULL</code> or <code>p-&gt;link != NULL</code>?</summary><p><code>p != NULL</code>. The other skips the last node, and crashes on an empty list.</p></details>
+
+<h3 data-id="r02.costs">8. Array against list</h3>
+<p>The deck calls this table exam material. The five rows:</p>
+<table><tr><th>Property</th><th>Array</th><th>Linked list</th></tr>
+<tr><td>Memory</td><td>contiguous</td><td>scattered</td></tr>
+<tr><td>Allocation</td><td>static, fixed at compile time</td><td>dynamic, at run time</td></tr>
+<tr><td>Size</td><td>fixed when declared</td><td>grows and shrinks freely</td></tr>
+<tr><td>Access by position</td><td>O(1)</td><td>O(n)</td></tr>
+<tr><td>Insert or delete at a spot you already hold</td><td>O(n): shift items</td><td>O(1): relink</td></tr></table>
+<p>The last row has a condition that exams test: <b>O(1) only with a pointer to the spot</b>. To insert <b>after</b> a node you hold, set two links, no walk. To insert before it, or to delete it, you need the node that comes <b>before</b> it, and a singly linked list has no way back: you walk from the head to find it, which is O(n). The search is O(n) too, and binary search is out: it needs to jump to the middle, and a list has no jump.</p>
+<pre class="code"><code>struct cell { int val; struct cell *link; };
+struct cell e = {50, NULL}, d = {40, &amp;e}, c = {30, &amp;d}, b = {20, &amp;c}, a = {10, &amp;b};
+struct cell *p = &amp;a;
+int hops = 0;
+while (p-&gt;val != 30) {
+    p = p-&gt;link;
+    hops++;
+}
+printf("hops=%d\n", hops);</code></pre>
+<pre class="out"><code>hops=2</code></pre>
+<p>Reaching position 2 took 2 hops. Reaching position 799 takes 799: that is the O(n) in the table.</p>
+<details class="check"><summary>Why is "delete the node p points to" O(n) in a singly linked list but "insert after p" O(1)?</summary><p>Insert after p changes p's own link and the new node's link: both are in reach. Delete needs the node before p to change its link, and nothing leads backward, so you walk from the head to find it.</p></details>
+
+<h3 data-id="r02.traps">9. Four ways to break a list</h3>
+<table><tr><th>Mistake</th><th>What goes wrong</th></tr>
+<tr><td>A new node whose link was never set</td><td>the walk follows a garbage address and crashes, or wanders</td></tr>
+<tr><td><code>malloc(sizeof(struct cell *))</code> or <code>malloc(sizeof c)</code></td><td>the block is 8 bytes, the node needs 16: writing <code>link</code> overflows the heap block</td></tr>
+<tr><td>Walking with <code>head</code> and no spare pointer</td><td>the front of the list is lost, and the nodes leak</td></tr>
+<tr><td>A walk that reads <code>p-&gt;link</code> or <code>p-&gt;val</code> when p is NULL</td><td>a crash: reading through a null pointer</td></tr></table>
+<p>All four have a card in this round, and the cards run the broken program so you see what the machine does. Two of them do not always crash: the unset link and the short block may run to the end on a quiet day and fail on another. The sanitizers in this drill's checks catch them either way. Program output that happens to look right does not prove the code is right.</p>
+<details class="check"><summary>A program prints the right list but forgot to set one node's link. Is it correct?</summary><p>No. It worked because the garbage in that field happened to be NULL. On another run or machine it can be anything.</p></details>

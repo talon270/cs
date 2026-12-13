@@ -1,0 +1,426 @@
+<div class="lesson-map"><b>What you need first:</b> round 6 (the binary node, recursion on a tree, the three depth-first orders) and the pointer-to-pointer habit of round 3's list insertion. A <b>binary search tree</b> (BST) is a binary tree with one extra rule about where each key may sit. That rule is what lets a search throw away half of a tree at every step, and it is also the rule every bug in this round breaks.
+<ol><li>The ordering rule</li><li>Same keys, different shapes</li><li>Minimum, maximum and find</li><li>Insert</li><li>Delete: three cases</li><li>In-order is sorted</li><li>Questions that skip subtrees</li><li>What it costs</li></ol></div>
+
+<h3 data-id="r07.rule">1. The ordering rule</h3>
+<p>For <b>every node</b>, every key in its left subtree is smaller than its key, and every key in its right subtree is larger. The rule is about whole subtrees, not just the two children. The empty tree obeys it. This course keeps keys <b>distinct</b>: an algorithm that meets a key it already holds changes nothing.</p>
+<div class="warn"><b>Checking each node against its own children is not enough.</b> Put 43 as the right child of 21, and put 21 as the left child of 38. 43 is larger than its parent 21, which looks right, but it sits in the left subtree of 38 and is larger than 38. To check a tree, carry a window of allowed keys down: the left child must fall below the parent's key, the right child above it, and each of them narrows the window for everything beneath it.</div>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+struct node { int key; struct node *lc, *rc; };
+
+int within(struct node *t, int low, int high) {
+    if (t == NULL)
+        return 1;
+    if (t-&gt;key &lt;= low || t-&gt;key &gt;= high)
+        return 0;
+    return within(t-&gt;lc, low, t-&gt;key) &amp;&amp; within(t-&gt;rc, t-&gt;key, high);
+}
+
+int main(void) {
+    struct node n12 = {12, NULL, NULL}, n28 = {28, NULL, NULL};
+    struct node n21 = {21, &amp;n12, &amp;n28};
+    struct node n48 = {48, NULL, NULL}, n81 = {81, NULL, NULL};
+    struct node n64 = {64, &amp;n48, &amp;n81};
+    struct node good = {38, &amp;n21, &amp;n64};
+    struct node n43 = {43, NULL, NULL};
+    struct node n21b = {21, NULL, &amp;n43};
+    struct node bad = {38, &amp;n21b, NULL};
+    printf("%d %d\n", within(&amp;good, -1000, 1000), within(&amp;bad, -1000, 1000));
+    return 0;
+}</code></pre><pre class="out"><code>1 0</code></pre>
+<details class="check"><summary>Is a single node a BST? Is the empty tree?</summary><p>Yes to both. The rule has nothing to compare against, so it holds trivially. That is also why the window check returns 1 for NULL.</p></details>
+
+<h3 data-id="r07.shape">2. Same keys, different shapes</h3>
+<p>The rule fixes where a key may go relative to its ancestors, not the shape. The <b>order of insertion</b> decides the shape: the first key becomes the root, and each later key goes below whatever it is compared with.</p>
+<table><tr><th>Insertion order of 12 21 28 38 48 64 81</th><th>Shape</th><th>Height</th></tr>
+<tr><td>38, 21, 64, 12, 28, 48, 81 (a middle key first, then halves)</td><td>perfect</td><td>2</td></tr>
+<tr><td>12, 21, 28, 38, 48, 64, 81 (ascending)</td><td>a chain down the right slots</td><td>6</td></tr></table>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+struct node { int key; struct node *lc, *rc; };
+
+struct node *add_key(struct node *t, int key) {
+    if (t == NULL) {
+        struct node *made = malloc(sizeof *made);
+        made-&gt;key = key;
+        made-&gt;lc = NULL;
+        made-&gt;rc = NULL;
+        return made;
+    }
+    if (key &lt; t-&gt;key)
+        t-&gt;lc = add_key(t-&gt;lc, key);
+    else if (key &gt; t-&gt;key)
+        t-&gt;rc = add_key(t-&gt;rc, key);
+    return t;
+}
+
+int height(struct node *t) {
+    if (t == NULL)
+        return -1;
+    int under_l = height(t-&gt;lc), under_r = height(t-&gt;rc);
+    return 1 + (under_l &gt; under_r ? under_l : under_r);
+}
+
+void drop(struct node *t) {
+    if (t == NULL)
+        return;
+    drop(t-&gt;lc);
+    drop(t-&gt;rc);
+    free(t);
+}
+
+int main(void) {
+    int mixed[] = {38, 21, 64, 12, 28, 48, 81};
+    int rising[] = {12, 21, 28, 38, 48, 64, 81};
+    struct node *one = NULL, *two = NULL;
+    for (int at = 0; at &lt; 7; at++) {
+        one = add_key(one, mixed[at]);
+        two = add_key(two, rising[at]);
+    }
+    printf("%d %d\n", height(one), height(two));
+    drop(one);
+    drop(two);
+    return 0;
+}</code></pre><pre class="out"><code>2 6</code></pre>
+<p>Sorted input is the worst case: every new key is the largest so far, so it goes right, again and again. A BST of n keys has a height anywhere from about lg n to n − 1.</p>
+<details class="check"><summary>The keys 5, 3, 8, 1, 4 are inserted in that order. Which key is the root, and what is the height?</summary><p>5 is the root, because it came first. 3 and 8 are its children; 1 and 4 are 3's children. Height 2.</p></details>
+
+<h3 data-id="r07.find">3. Minimum, maximum and find</h3>
+<p>The rule turns every comparison into a choice of side. <b>Find</b> compares the key with the node: equal, found; smaller, go left; larger, go right; fell off the tree, absent. It walks <b>one path</b>, and each step discards a whole subtree. The <b>minimum</b> is the leftmost node, the <b>maximum</b> the rightmost.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+struct node { int key; struct node *lc, *rc; };
+
+int least(struct node *t) {
+    while (t-&gt;lc)
+        t = t-&gt;lc;
+    return t-&gt;key;
+}
+
+int most(struct node *t) {
+    while (t-&gt;rc)
+        t = t-&gt;rc;
+    return t-&gt;key;
+}
+
+int has_key(struct node *t, int key) {
+    while (t != NULL &amp;&amp; t-&gt;key != key)
+        t = key &lt; t-&gt;key ? t-&gt;lc : t-&gt;rc;
+    return t != NULL;
+}
+
+int main(void) {
+    struct node n12 = {12, NULL, NULL}, n28 = {28, NULL, NULL};
+    struct node n21 = {21, &amp;n12, &amp;n28};
+    struct node n48 = {48, NULL, NULL}, n81 = {81, NULL, NULL};
+    struct node n64 = {64, &amp;n48, &amp;n81};
+    struct node top = {38, &amp;n21, &amp;n64};
+    printf("%d %d %d %d\n", least(&amp;top), most(&amp;top), has_key(&amp;top, 48), has_key(&amp;top, 50));
+    return 0;
+}</code></pre><pre class="out"><code>12 81 1 0</code></pre>
+<div class="warn"><b>The minimum and the maximum need not be leaves.</b> The minimum has no left child, but it can have a right one: in the tree of keys 34, 12, 21 inserted in that order, the minimum 12 has the right child 21. The same holds for the maximum and its left child. And both functions assume a non-empty tree: <code>least(NULL)</code> reads through NULL.</div>
+<details class="check"><summary>In the tree above, which keys does <code>has_key(&amp;top, 50)</code> compare with?</summary><p>38, then 64, then 48, and then it falls off the right of 48. 50 &gt; 38 goes right, 50 &lt; 64 goes left, 50 &gt; 48 goes right, and that slot is empty.</p></details>
+
+<h3 data-id="r07.insert">4. Insert</h3>
+<p>Insert is a find that does not stop at an empty slot: it makes a node there. The recursive form <b>returns the root of the subtree it was given</b>, and the caller stores the result: <code>t-&gt;lc = add_key(t-&gt;lc, key)</code>. A new key always becomes a <b>leaf</b>, at the empty slot where its search would have ended. An equal key falls through both comparisons and changes nothing. The cell in idea 2 is this function; here it builds one tree and prints it in pre-order.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+struct node { int key; struct node *lc, *rc; };
+
+struct node *add_key(struct node *t, int key) {
+    if (t == NULL) {
+        struct node *made = malloc(sizeof *made);
+        made-&gt;key = key;
+        made-&gt;lc = NULL;
+        made-&gt;rc = NULL;
+        return made;
+    }
+    if (key &lt; t-&gt;key)
+        t-&gt;lc = add_key(t-&gt;lc, key);
+    else if (key &gt; t-&gt;key)
+        t-&gt;rc = add_key(t-&gt;rc, key);
+    return t;
+}
+
+void pre(struct node *here) {
+    if (here == NULL)
+        return;
+    printf("%d ", here-&gt;key);
+    pre(here-&gt;lc);
+    pre(here-&gt;rc);
+}
+
+void drop(struct node *t) {
+    if (t == NULL)
+        return;
+    drop(t-&gt;lc);
+    drop(t-&gt;rc);
+    free(t);
+}
+
+int main(void) {
+    int keys[] = {38, 21, 64, 12, 28, 48, 81, 28};
+    struct node *top = NULL;
+    for (int at = 0; at &lt; 8; at++)
+        top = add_key(top, keys[at]);
+    pre(top);
+    printf("\n");
+    drop(top);
+    return 0;
+}</code></pre><pre class="out"><code>38 21 12 28 64 48 81</code></pre>
+<div class="warn"><b>A <code>void</code> insert cannot work on its own tree.</b> The parameter <code>t</code> is a copy of the caller's pointer. Writing <code>t = malloc(...)</code> inside changes the copy, and the caller's root stays NULL. Return the new root, or take a <code>struct node **</code>. The compile-error card shows the first symptom: assigning the result of a function that returns nothing.</div>
+<details class="check"><summary>Which key does a new key 50 end next to, in the tree above?</summary><p>It goes 38, right to 64, left to 48, right of 48: a new leaf, the right child of 48.</p></details>
+
+<h3 data-id="r07.delete">5. Delete: three cases</h3>
+<p>Find the node first. Then what to do depends on how many children it has.</p>
+<table><tr><th>Children</th><th>Action</th><th>Cost of the step</th></tr>
+<tr><td>None</td><td>free it; its parent's slot becomes NULL</td><td>constant</td></tr>
+<tr><td>One</td><td>free it; its parent's slot takes the child, subtree and all</td><td>constant</td></tr>
+<tr><td>Two</td><td>copy the <b>smallest key of the right subtree</b> into this node, then delete that smallest node from the right subtree</td><td>one walk down</td></tr></table>
+<p>The smallest node of the right subtree has no left child, so deleting it is always case 1 or 2, never case 3 again. The largest key of the left subtree works too, and the mirror rule holds for it. An absent key changes nothing, and the function needs the NULL case to know it.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+struct node { int key; struct node *lc, *rc; };
+
+struct node *add_key(struct node *t, int key) {
+    if (t == NULL) {
+        struct node *made = malloc(sizeof *made);
+        made-&gt;key = key;
+        made-&gt;lc = NULL;
+        made-&gt;rc = NULL;
+        return made;
+    }
+    if (key &lt; t-&gt;key)
+        t-&gt;lc = add_key(t-&gt;lc, key);
+    else if (key &gt; t-&gt;key)
+        t-&gt;rc = add_key(t-&gt;rc, key);
+    return t;
+}
+
+struct node *erase(struct node *t, int key) {
+    if (t == NULL)
+        return NULL;
+    if (key &lt; t-&gt;key) {
+        t-&gt;lc = erase(t-&gt;lc, key);
+        return t;
+    }
+    if (key &gt; t-&gt;key) {
+        t-&gt;rc = erase(t-&gt;rc, key);
+        return t;
+    }
+    if (t-&gt;lc == NULL) {
+        struct node *up = t-&gt;rc;
+        free(t);
+        return up;
+    }
+    if (t-&gt;rc == NULL) {
+        struct node *up = t-&gt;lc;
+        free(t);
+        return up;
+    }
+    struct node *heir = t-&gt;rc;
+    while (heir-&gt;lc != NULL)
+        heir = heir-&gt;lc;
+    t-&gt;key = heir-&gt;key;
+    t-&gt;rc = erase(t-&gt;rc, heir-&gt;key);
+    return t;
+}
+
+void pre(struct node *here) {
+    if (here == NULL)
+        return;
+    printf("%d ", here-&gt;key);
+    pre(here-&gt;lc);
+    pre(here-&gt;rc);
+}
+
+void drop(struct node *t) {
+    if (t == NULL)
+        return;
+    drop(t-&gt;lc);
+    drop(t-&gt;rc);
+    free(t);
+}
+
+int main(void) {
+    int keys[] = {38, 21, 64, 12, 28, 48, 81};
+    struct node *top = NULL;
+    for (int at = 0; at &lt; 7; at++)
+        top = add_key(top, keys[at]);
+    top = erase(top, 12);
+    top = erase(top, 21);
+    top = erase(top, 38);
+    pre(top);
+    printf("\n");
+    drop(top);
+    return 0;
+}</code></pre><pre class="out"><code>48 28 64 81</code></pre>
+<p>Step by step: 12 is a leaf and goes. 21 now has one child, 28, which moves up under 38. 38 has two children; the smallest key of its right subtree 64, 48, 81 is 48, so the root becomes 48 and the old 48 node is deleted from the right.</p>
+<div class="warn"><b>Two faults the cards show.</b> The heir comes from the <b>right</b> subtree and goes <b>left</b> to its smallest. Take the wrong side and a key appears twice or out of order. And without the <code>t == NULL</code> case, deleting a key that is not there reads through NULL.</div>
+<details class="check"><summary>Delete 64 from the tree 48, 28, 64, 81 above (pre-order). What is the pre-order after?</summary><p>48 28 81. 64 has one child, 81, which takes its place.</p></details>
+
+<h3 data-id="r07.inorder">6. In-order is sorted</h3>
+<p><b>The in-order walk of a BST lists the keys in ascending order, whatever the shape.</b> Left subtree first, all smaller; then the node; then the right subtree, all larger; and the same holds inside each subtree. It is also the cheapest check of a suspect tree: if the in-order list is not ascending, the tree is not a BST.</p>
+<p>A tree's <b>pre-order list rebuilds the tree</b>: insert the keys in that order into an empty BST. Every parent comes before its descendants, so each key lands exactly where it was. That gives a test for "can this list be the pre-order of a BST?": insert the list, then take the pre-order of the result; the list is valid exactly when the two match.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+struct node { int key; struct node *lc, *rc; };
+
+struct node *add_key(struct node *t, int key) {
+    if (t == NULL) {
+        struct node *made = malloc(sizeof *made);
+        made-&gt;key = key;
+        made-&gt;lc = NULL;
+        made-&gt;rc = NULL;
+        return made;
+    }
+    if (key &lt; t-&gt;key)
+        t-&gt;lc = add_key(t-&gt;lc, key);
+    else if (key &gt; t-&gt;key)
+        t-&gt;rc = add_key(t-&gt;rc, key);
+    return t;
+}
+
+int cursor;
+
+void collect(struct node *here, int *out) {
+    if (here == NULL)
+        return;
+    out[cursor++] = here-&gt;key;
+    collect(here-&gt;lc, out);
+    collect(here-&gt;rc, out);
+}
+
+void drop(struct node *t) {
+    if (t == NULL)
+        return;
+    drop(t-&gt;lc);
+    drop(t-&gt;rc);
+    free(t);
+}
+
+int fits(const int *list, int count) {
+    struct node *top = NULL;
+    for (int at = 0; at &lt; count; at++)
+        top = add_key(top, list[at]);
+    int back[8];
+    cursor = 0;
+    collect(top, back);
+    int same = 1;
+    for (int at = 0; at &lt; count; at++)
+        if (back[at] != list[at])
+            same = 0;
+    drop(top);
+    return same;
+}
+
+int main(void) {
+    int walk[] = {38, 21, 12, 28, 64, 48, 81};
+    int rows[] = {38, 21, 64, 12, 28, 48, 81};
+    printf("%d %d\n", fits(walk, 7), fits(rows, 7));
+    return 0;
+}</code></pre><pre class="out"><code>1 0</code></pre>
+<p>The second list is the same tree in level order. Inserting it rebuilds the same tree, but its pre-order is the first list, not itself.</p>
+<details class="check"><summary>Can <code>10 20 15</code> be the pre-order of a BST?</summary><p>Yes. 10 is the root, 20 goes right of it, and 15 goes left of 20. The pre-order of that tree is 10 20 15.</p></details>
+
+<h3 data-id="r07.prune">7. Questions that skip subtrees</h3>
+<p>The rule lets a query ignore a whole subtree once the answer cannot be inside it.</p>
+<table><tr><th>Question</th><th>At a node</th><th>Skip</th></tr>
+<tr><td>Largest key below x</td><td>key &lt; x: remember it, go right; else go left</td><td>everything off the path</td></tr>
+<tr><td>Smallest key above x</td><td>key &gt; x: remember it, go left; else go right</td><td>everything off the path</td></tr>
+<tr><td>Keys within lo to hi</td><td>key &lt; lo: only the right can hold some; key &gt; hi: only the left; else count it and visit both</td><td>a subtree wholly outside the range</td></tr>
+<tr><td>Second largest key</td><td>walk to the maximum, remembering its parent; if it has a left child, take that subtree's maximum instead</td><td>everything off the right edge</td></tr></table>
+<p>The first two are one walk down with a <b>best so far</b>: go to the side that could hold a better answer, and keep the last node that qualified.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+struct node { int key; struct node *lc, *rc; };
+
+int below(struct node *t, int x) {
+    int best = -1;
+    while (t != NULL) {
+        if (t-&gt;key &lt; x) {
+            best = t-&gt;key;
+            t = t-&gt;rc;
+        } else
+            t = t-&gt;lc;
+    }
+    return best;
+}
+
+int main(void) {
+    struct node n12 = {12, NULL, NULL}, n28 = {28, NULL, NULL};
+    struct node n21 = {21, &amp;n12, &amp;n28};
+    struct node n48 = {48, NULL, NULL}, n81 = {81, NULL, NULL};
+    struct node n64 = {64, &amp;n48, &amp;n81};
+    struct node top = {38, &amp;n21, &amp;n64};
+    printf("%d %d %d\n", below(&amp;top, 38), below(&amp;top, 12), below(&amp;top, 100));
+    return 0;
+}</code></pre><pre class="out"><code>28 -1 81</code></pre>
+<div class="warn"><b>At the edge of a range, the comparison decides.</b> A range count that skips left when <code>key &lt;= lo</code> drops the key equal to lo itself. Write the strict comparison for the skip, so an equal key falls through to be counted.</div>
+<details class="check"><summary><code>below(&amp;top, 48)</code> in the tree above?</summary><p>38. At the root, 38 &lt; 48: remember 38, go right. At 64, 64 is not smaller than 48: go left. At 48, not smaller: go left, to NULL. The last remembered key is 38.</p></details>
+
+<h3 data-id="r07.cost">8. What it costs</h3>
+<p>Find, insert and delete each walk one path from the root, so they cost <b>O(h)</b>, where h is the height. With a balanced shape that is about log n; after sorted insertions it is n.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+struct node { int key; struct node *lc, *rc; };
+
+struct node *add_key(struct node *t, int key) {
+    if (t == NULL) {
+        struct node *made = malloc(sizeof *made);
+        made-&gt;key = key;
+        made-&gt;lc = NULL;
+        made-&gt;rc = NULL;
+        return made;
+    }
+    if (key &lt; t-&gt;key)
+        t-&gt;lc = add_key(t-&gt;lc, key);
+    else if (key &gt; t-&gt;key)
+        t-&gt;rc = add_key(t-&gt;rc, key);
+    return t;
+}
+
+int steps(struct node *t, int key) {
+    int seen = 0;
+    while (t != NULL) {
+        seen++;
+        if (t-&gt;key == key)
+            break;
+        t = key &lt; t-&gt;key ? t-&gt;lc : t-&gt;rc;
+    }
+    return seen;
+}
+
+void drop(struct node *t) {
+    if (t == NULL)
+        return;
+    drop(t-&gt;lc);
+    drop(t-&gt;rc);
+    free(t);
+}
+
+int main(void) {
+    int mixed[] = {38, 21, 64, 12, 28, 48, 81};
+    int rising[] = {12, 21, 28, 38, 48, 64, 81};
+    struct node *one = NULL, *two = NULL;
+    for (int at = 0; at &lt; 7; at++) {
+        one = add_key(one, mixed[at]);
+        two = add_key(two, rising[at]);
+    }
+    printf("%d %d\n", steps(one, 81), steps(two, 81));
+    drop(one);
+    drop(two);
+    return 0;
+}</code></pre><pre class="out"><code>3 7</code></pre>
+<table><tr><th>Structure of n keys</th><th>Find</th><th>Insert or delete</th></tr>
+<tr><td>Sorted array</td><td>O(log n), by halving</td><td>O(n), shift the tail</td></tr>
+<tr><td>Linked list</td><td>O(n)</td><td>O(1) once you hold the node, O(n) to find it</td></tr>
+<tr><td>BST, balanced shape</td><td>O(log n)</td><td>O(log n)</td></tr>
+<tr><td>BST, worst shape (a chain)</td><td>O(n)</td><td>O(n)</td></tr></table>
+<p>A BST is the best case if your keys arrive in a mixed order, and a linked list in disguise if they arrive sorted. Trees that reshape themselves to hold the height near log n exist (AVL and red-black trees); the slides name them and teach no rotation, so this drill asks nothing about them.</p>
+<details class="check"><summary>A BST holds 1,000,000 keys. How many keys does a find compare with, at most, if the tree is balanced and if it is a chain?</summary><p>About 20 when balanced (the height is near lg of a million). Up to 1,000,000 when it is a chain.</p></details>

@@ -1,0 +1,76 @@
+<section data-id="r09.kruskal-reject">
+<p><b>The idea.</b> Kruskal sorts the edges, then rejects the first edge whose ends already share a group.</p>
+<p>The order is 4-5 (2), 1-3 (3), 0-1 (4), 2-3 (5): all four are accepted. Then 1-2 (6): vertices 1 and 2 are already joined through 3, so it would close the cycle 1, 3, 2 and is rejected. 0-3 (7) is the second rejection. 3-4 (8) is accepted and completes the tree with 5 edges, so <code>2-4</code> is never read and <code>3-4</code> is not rejected at all.</p>
+</section>
+<section data-id="r09.prim-third">
+<p><b>The idea.</b> Prim adds the cheapest edge that leaves the tree, so the choice depends on the vertices already in it.</p>
+<p>From 4 the edges are 2-4 (9), 3-4 (8) and 4-5 (2): add 4-5. Now 3 costs 8 from 4 or 10 from 5, so add 3-4 (8). From 3 the cheapest outgoing edge is 1-3 (3): this is the third edge. <code>0-1</code> and <code>2-3</code> come after it.</p>
+</section>
+<section data-id="r09.dijkstra-dist">
+<p><b>The idea.</b> Dijkstra relaxes the edges out of each finalised vertex, and the shortest path to 4 is not the edge into it.</p>
+<p>Vertex 2 is finalised at 3, which sets 1 to 5 (3 + 2) and 4 to 14 (3 + 11). Vertex 1 is finalised at 5 and sets 3 to 9. Vertex 3 sets 4 to 9 + 1 = 10. The path is 0, 2, 1, 3, 4: 3 + 2 + 4 + 1. 14 is the value before the improvement, and 11 is the edge 2-4 alone.</p>
+</section>
+<section data-id="r09.negative-edge">
+<p><b>The idea.</b> Dijkstra finalises a vertex and never looks at it again, so a negative edge found later is ignored.</p>
+<p>Vertex 1 is the nearest unfinished vertex at cost 3, so it is finalised at 3. Then vertex 2 (4) is taken. Its edge to 1 costs −2, but 1 is already final, so it is skipped. The program prints 3, while the path 0, 2, 1 costs 4 − 2 = 2. It does not check every path.</p>
+</section>
+<section data-id="r09.mixed-claims">
+<p><b>The idea.</b> Read each claim against its own algorithm: Kruskal sorts edges, Prim grows from a vertex, Dijkstra measures paths.</p>
+<p>True: Kruskal takes 0-1 (2), 0-2 (3) and 3-4 (4), then rejects 1-2 (5), because 1 and 2 are both joined to 0. True: the five accepted edges weigh 2 + 3 + 4 + 6 + 8 = 23. False: Prim from 3 has 3-4 (4) and 3-5 (6) at its start, so 3-4 comes first. True: Dijkstra from 0 finalises <code>0 1 2 5 3 4</code>. False: vertex 4 is reached at 13 through 1 (2 + 11), and the way through 5 costs 9 + 7 = 16.</p>
+</section>
+<section data-id="r09.dijkstra-claims">
+<p><b>The idea.</b> Dijkstra's order is by distance, a distance can improve after it is first set, and a vertex nothing leads into stays at BIG.</p>
+<p>True: the order is 0, 2 (3), 1 (5), 3 (9), 4 (10). False: right after 2, <code>dist[1]</code> is 3 + 2 = 5, since the path through 2 beats the edge 0-1 of 7. False: <code>dist[4]</code> ends at 10. True: vertex 5 has an edge out, but none in, so it is never reached. True: 2 sets <code>dist[4]</code> to 3 + 11 = 14; later 3 sets it to 9 + 1 = 10.</p>
+</section>
+<section data-id="r09.mst-facts">
+<p><b>The idea.</b> The MST weight is fixed, the MST edges are not always unique, and every spanning tree of n vertices has n − 1 edges.</p>
+<p>True: if weights are all different, the cheapest edge of every cut is unique, so the MST is unique. False: two equal weights give a second tree only if they can be swapped; with weights 2, 2 and 5 on a triangle there is one MST. True: on a 4-cycle of weight 1 Kruskal and Prim take different edges, and both weigh 3. False: the tree of shortest paths from a vertex can weigh more: 9 against 7 on a triangle with 4, 5 and 3. True: 6 vertices give 5 edges, always.</p>
+</section>
+<section data-id="r09.kruskal-trace">
+<p><b>The idea.</b> Kruskal goes down the sorted list and stops when it has V − 1 edges, so later edges are never read.</p>
+<p>The sorted edges are 1-2 (2), 3-4 (3), 2-3 (4), 1-0 (5), 0-3 (6), 4-5 (7). 1-2, 3-4 and 2-3 join {1, 2, 3, 4}. 1-0 joins 0. Then 0-3: both ends are in the group already, so it is rejected. 4-5 adds vertex 5, which is the fifth edge, so the loop ends and the heavier edges are not printed. The total is 2 + 3 + 4 + 5 + 7 = 21.</p>
+</section>
+<section data-id="r09.prim-trace">
+<p><b>The idea.</b> Prim prints the edge by which each vertex joins, and a better edge can replace the old one before the vertex is picked.</p>
+<p>From 3 the costs are 3 for vertex 4, 5 for vertex 5 and 6 for vertex 2. Take 4 (3): its edge to 5 costs 8, no better than 5, and it offers 10 to vertex 1. Take 5 (5): its edge to 0 costs 2. Take 0 (2): vertex 1 improves from 10 to 7; vertex 2 stays at 6, since 9 is worse. Take 2 (6): vertex 1 improves from 7 to 4. Take 1 (4). The total is 3 + 5 + 2 + 6 + 4 = 20.</p>
+</section>
+<section data-id="r09.const-dist">
+<p><b>The idea.</b> A <code>const</code> array cannot be written to, and the compiler checks every assignment.</p>
+<p>The parameter <code>dist</code> is declared <code>const</code>, but the function sets <code>dist[at] = BIG</code> and later updates it. The compiler stops on the first assignment, at the line of the loop that fills <code>dist</code>. Take the <code>const</code> off the parameter: the function exists to write the distances.</p>
+</section>
+<section data-id="r09.no-crossing">
+<p><b>The idea.</b> Prim needs an edge from the tree to a vertex outside it, and a disconnected graph has none after one component is done.</p>
+<p>The tree starts at 0. The cheapest edge across is 0-1 (15), then 1-2 (14). Now 0, 1 and 2 are in, and the edges left are 3-4 and 4-5, which do not touch the tree. The search returns NULL, and the next line reads <code>chosen-&gt;p</code> through it. Check the result for NULL: it means the graph is not connected.</p>
+</section>
+<section data-id="r09.mean-refused">
+<p><b>The idea.</b> Dividing by a count that can be 0 stops the program: a tree has no refused edge.</p>
+<p>The four edges join five vertices as a tree, so all four are accepted and the program prints <code>accepted 4</code>. No edge is refused, so <code>refused</code> is 0, and the division of the refused total by it stops the program. Guard the division, or print nothing when <code>refused</code> is 0.</p>
+</section>
+<section data-id="r09.fix-accept">
+<p><b>The idea.</b> Accept an edge when its ends are in different groups.</p>
+<p>The test <code>mine != yours</code> followed by <code>continue</code> skips every edge between two groups, so nothing is accepted and the total stays 0. At the start every vertex is its own group, so every edge is skipped. The fix tests <code>mine == yours</code>: skip only when the edge would close a cycle.</p>
+</section>
+<section data-id="r09.fix-prim-update">
+<p><b>The idea.</b> Prim's update compares one edge with <code>best</code>, not a path.</p>
+<p>The test adds <code>best[pick]</code> to the edge before comparing. An edge that is cheaper than the current <code>best</code>, but not cheaper once <code>best[pick]</code> is added, is then ignored, and the old, heavier edge stays. The tree weighs 25 instead of 20. The fix compares <code>price[pick][at] &lt; best[at]</code>.</p>
+</section>
+<section data-id="r09.fix-relax">
+<p><b>The idea.</b> Relaxing compares the cost of the whole path through the new vertex.</p>
+<p>The test uses the edge alone, <code>price[pick][at] &lt; dist[at]</code>, but stores <code>dist[pick] + price[pick][at]</code>. A step can pass the test and still store a longer path over a correct one. Vertex 5 first gets the right 11 through vertex 4. Then vertex 2 is finalised: its edge to 5 costs 9, which is below 11, so the test passes and the value becomes 5 + 9 = 14. Vertex 3 later does the same with its edge of 4 and stores 13 + 4 = 17. Vertex 3 itself goes from 12 to 13 the same way. With the path cost in the test, the output is <code>0 11 5 12 3 11</code>.</p>
+</section>
+<section data-id="r09.code-pick-min">
+<p><b>The idea.</b> Scan once, keep the best so far, and skip the finalised and the unreached.</p>
+<p><code>pick</code> starts at −1. A vertex qualifies if it is not fixed and its distance is below BIG; it replaces <code>pick</code> if <code>pick</code> is −1 or its distance is smaller. A strict <code>&lt;</code> keeps the first of equal distances, which is the lowest number. If nothing qualifies, −1 comes back. The test returns 2 (tie with 3), then 3, then 5, then −1.</p>
+</section>
+<section data-id="r09.code-kruskal">
+<p><b>The idea.</b> Compare the labels of the two ends, and merge the groups only on an accept.</p>
+<p>Start with <code>team[at] = at</code>. For each edge, if the two labels match, skip it. Otherwise relabel every vertex of one group, add the weight and count the edge. The loop also stops at V − 1 accepted edges. The edges arrive sorted, so the first accepted edge of each pair of groups is the cheapest.</p>
+</section>
+<section data-id="r09.code-prim">
+<p><b>The idea.</b> Keep the cheapest edge into each outside vertex, take the smallest, and update its neighbours with edge costs.</p>
+<p><code>best</code> starts at BIG, with 0 for <code>start</code>. Each round picks the outside vertex with the smallest <code>best</code> and adds it to the total. Then every outside neighbour takes the edge cost if that is cheaper. The test calls it from vertex 0 and from vertex 5, and both print 20: the weight does not depend on the start.</p>
+</section>
+<section data-id="r09.code-dijkstra">
+<p><b>The idea.</b> Take the nearest unfinished vertex, then relax its outgoing edges with the path cost.</p>
+<p>Set every distance to BIG and the source to 0. Each round take the unfinished vertex with the smallest distance below BIG; if there is none, stop, because the rest cannot be reached. Mark it finished, then for each unfinished neighbour use <code>dist[pick] + price[pick][at]</code> if that is smaller. A vertex that cannot be reached keeps BIG; the test shows it as −1.</p>
+</section>

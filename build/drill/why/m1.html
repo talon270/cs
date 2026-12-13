@@ -1,0 +1,67 @@
+<section data-id="m1.doubles">
+<p><b>The idea.</b> The loop stops at the <code>'\0'</code>, so <code>n</code> counts the 10 letters of <code>Bookkeeper</code>. The array holds 11 chars; the terminator is not a letter and is not counted.</p>
+<p><code>pairs</code> counts each place where a letter equals the next one: <code>oo</code>, <code>kk</code>, <code>ee</code>, so 3. At the last letter, <code>w[i + 1]</code> is the <code>'\0'</code> itself, inside the array, so that comparison is safe and false.</p>
+<p><b>Common wrong answers.</b> 11 counts the terminator. 6 counts the doubled letters instead of the pairs.</p>
+</section>
+<section data-id="m1.truthy">
+<p><b>The idea.</b> A loop condition is any int: 0 is false, every other value is true. <code>k % 4</code> is 3, 2 and 1 for k = 11, 14 and 17, so the body runs three times. At k = 20 the remainder is 0 and the loop ends.</p>
+<p><b>Common wrong answers.</b> <code>11 0</code> reads <code>k % 4</code> as a test that starts false. <code>23 4</code> runs the body once more.</p>
+</section>
+<section data-id="m1.postdec">
+<p><b>The idea.</b> <code>t-- == 2</code> compares the old value of t, and t is already one lower before the next statement runs. The comparisons see 5, 4, 3 and 2; the <code>printf</code> inside sees 4, 3 and 2.</p>
+<p>When the old value is 2 the test is true, t becomes 1, and <code>break</code> leaves the loop before the inner <code>printf</code>. The last line prints that 1.</p>
+<p><b>Common wrong answers.</b> <code>5 4 3 | 2</code> prints the old values. <code>4 3 2 | 2</code> forgets that the last test lowered t too.</p>
+</section>
+<section data-id="m1.once">
+<p><b>The idea.</b> A <code>do</code>-<code>while</code> runs its body before it tests the condition, so the body always runs at least once. n becomes 40 / 3 = 13, an integer division, and rounds becomes 1. Then 13 &gt; 50 is false and the loop ends.</p>
+<p><b>Common wrong answers.</b> <code>40 0</code> treats it as a <code>while</code> loop, which would not run at all. <code>13.33 1</code> keeps a fraction that integer division drops.</p>
+</section>
+<section data-id="m1.tally">
+<p><b>The idea.</b> A <code>static</code> local is created once, before the program starts, and keeps its value from call to call. Its <code>= 0</code> is not run again on each call.</p>
+<p>The calls add 4, 3, 10 and 0, so <code>total</code> is 4, then 7, then 17, then 17. <code>a</code> and <code>b</code> keep the values that were returned when they were set; <code>tally(0)</code> runs inside the <code>printf</code> call and returns 17.</p>
+<p><b>Common wrong answers.</b> <code>4 3 0</code> starts total from 0 on every call. <code>4 7 0</code> thinks <code>tally(0)</code> returns the 0 it was given.</p>
+</section>
+<section data-id="m1.assign-if">
+<p><b>The idea.</b> <code>x = 0</code> is an assignment, not a comparison. It stores 0 in x, and its value, 0, is the condition: false. The <code>else</code> branch runs and prints the new x.</p>
+<p>gcc and clang both warn (<i>suggest parentheses around assignment used as truth value</i>, -Wparentheses), and the program still compiles and runs. On a paper there is no compiler to warn you.</p>
+<p><b>Common wrong answers.</b> <code>x is 5</code> reads <code>=</code> as <code>==</code>. <code>zero</code> reads the line as asking whether x is now 0.</p>
+</section>
+<section data-id="m1.skip">
+<p><b>The idea.</b> i takes 10, 8, 6, 4 and 2. <code>continue</code> skips the rest of the body for 6 only, so 6 is not printed and the loop goes on. At 2, <code>2 &lt; 3</code> is true and <code>break</code> leaves the loop. <code>end</code> prints after the loop.</p>
+<p><b>Common wrong answers.</b> <code>10 8 6 4 end</code> ignores the <code>continue</code>. <code>10 8 end</code> treats <code>continue</code> as a <code>break</code>.</p>
+</section>
+<section data-id="m1.rows">
+<p><b>The idea.</b> The inner loop adds one row: 3 + 1 + 4 + 1 = 9, then 5 + 9 + 2 + 6 = 22, then 5 + 3 + 5 + 8 = 21. The largest, 22, is in row 1, because rows count from 0.</p>
+<p><b>Common wrong answers.</b> <code>row 2: 22</code> counts rows from 1. <code>row 2: 21</code> keeps the last sum instead of the largest.</p>
+</section>
+<section data-id="m1.power">
+<p><b>The idea.</b> The body must run exactly <code>exp</code> times. From i = 0, <code>i &lt; exp</code> is true for i = 0 to exp − 1: exp passes. <code>power(3, 0)</code> must not run the body at all, and <code>i &lt; exp</code> is false at once.</p>
+<p><b>Common wrong answers.</b> <code>i &lt;= exp</code> runs once too many and returns base to the power exp + 1: <code>power(2, 10)</code> gives 2048. Accepted: <code>i &lt; exp</code>, <code>exp &gt; i</code>, <code>i &lt;= exp - 1</code>, and <code>i != exp</code>, which is right because exp is never negative here.</p>
+</section>
+<section data-id="m1.fallthrough">
+<p><b>The idea.</b> A <code>case</code> without <code>break</code> falls through into the next case's statements. <code>k % 3</code> is 1, 2, 0 and 1. For 1 the switch prints y and breaks. 2 has no case, so <code>default</code> prints z. 0 prints x, falls into case 1, prints y and breaks. 1 prints y again.</p>
+<p>gcc warns <i>this statement may fall through</i> (-Wimplicit-fallthrough). Nothing prints a space or a newline until the last line, so the output is one word.</p>
+<p><b>Common wrong answers.</b> <code>yzxy</code> stops case 0 at its own <code>printf</code>.</p>
+</section>
+<section data-id="m1.biggest">
+<p><b>The idea.</b> <code>big</code> holds the index of the largest element so far, so compare the new element with the element at that index: <code>v[i] &gt; v[big]</code>. Strictly greater keeps the first of two equal values: the 9 at index 1 stays when the 9 at index 3 arrives.</p>
+<p><b>Common wrong answers.</b> <code>v[i] &gt;= v[big]</code> moves to the last 9 and prints 3. <code>v[i] &gt; big</code> compares a value with an index.</p>
+</section>
+<section data-id="m1.digits">
+<p><b>The idea.</b> <code>n / 10</code> drops the last digit, because integer division throws the fraction away. Each pass counts one digit and drops it, until nothing is left. The <code>do</code>-<code>while</code> is why 0 counts as one digit.</p>
+<p>A negative n works too: division truncates toward zero, so −408 becomes −40, −4, then 0, which is 3 digits.</p>
+<p><b>Common wrong answers.</b> <code>n % 10</code> keeps the last digit instead of dropping it, and for 12345 the loop never ends.</p>
+</section>
+<section data-id="m1.clamp">
+<p><b>The idea.</b> <code>? :</code> groups right to left, so the line reads <code>x &lt; lo ? lo : (x &gt; hi ? hi : x)</code>. Once <code>x &lt; lo</code> has failed, the blank chooses between hi and x.</p>
+<p><code>x &gt;= hi ? hi : x</code> is just as right: at x = hi both forms return hi. Accepted: either comparison, written either way round.</p>
+<p><b>Common wrong answers.</b> <code>x &gt; hi ? x : hi</code> swaps the two results. <code>hi</code> alone returns hi for every x inside the range.</p>
+</section>
+<section data-id="m1.steps">
+<p><b>The idea.</b> For each i, j runs from i to 8 in steps of i, so the inner loop counts the multiples of i up to 8. That is 8 for i = 1, 4 for i = 2 (2, 4, 6, 8), 2 for i = 3 (3, 6) and 2 for i = 4 (4, 8). 8 + 4 + 2 + 2 = 16.</p>
+<p><b>Common wrong answers.</b> 32 assumes the inner loop always runs 8 times. 17 starts j at 1 each time, not at i: 8 + 4 + 3 + 2.</p>
+</section>
+<section data-id="m1.casts">
+<p><b>The idea.</b> <code>a / b</code> is integer division: 3, and 3 * 2 is 6. <code>(double) a / b</code> casts a first, so the division is 7.0 / 2 = 3.5. 6 + 3.5 = 9.5, printed with two decimals.</p>
+<p><b>Common wrong answers.</b> <code>10.50</code> computes <code>a / b * 2</code> as 7. <code>9.00</code> applies the cast after the division.</p>
+</section>

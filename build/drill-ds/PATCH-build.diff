@@ -1,0 +1,98 @@
+--- a/build/build_drill.py
++++ b/build/build_drill.py
+@@ -84,7 +84,10 @@
+ 
+ ID = re.compile(r"^r\d\d\.[a-z0-9-]+$")
+ SECTION = re.compile(r'<section data-id="([^"]+)">(.*?)</section>', re.S)
+-KINDS = {"mcq", "out", "code"}
++KINDS = {"mcq", "multi", "out", "fixline", "code"}
++# The kinds only a course with error outcomes and the exam's shapes asks (PLAN-ds-drill.md B1).
++DS_KINDS = {"multi", "fixline"}
++MAIN = re.compile(r"\bint\s+main\s*\(")
+ 
+ # Two trace answers are undefined behaviour, so neither can be an output card:
+ # T2 passes an int to %f, T3 modifies i twice unsequenced. Round 3 asks about
+@@ -485,7 +488,9 @@
+     t = item.get("t")
+     if t not in KINDS:
+         raise BuildError(f"{item['id']}: kind {t!r} is not one of {sorted(KINDS)}")
+-    keep = ("t", "q", "code", "opts", "a", "stdin", "warn", "args")
++    if (t in DS_KINDS or item.get("fails")) and course != "ds":
++        raise BuildError(f"{item['id']}: {t} cards and error outcomes are the DS drill's alone")
++    keep = ("t", "q", "code", "opts", "a", "stdin", "warn", "args", "fails", "line", "bad", "fix", "alt")
+     out = {k: item[k] for k in keep if k in item}
+     if course == "linux" and item.get("unproven"):
+         # A6: what the box cannot run makes no output claim, so it is never an
+@@ -502,12 +507,48 @@
+         if "proof" in item:
+             out["from"] = ("The claim was checked by running it in the sandbox" if course == "linux"
+                            else "The claim was checked by compiling and running it")
++    elif t == "multi":
++        n = len(item.get("opts", []))
++        a = item.get("a")
++        if n not in (4, 5) or len(set(item["opts"])) != n:
++            raise BuildError(f"{item['id']}: a multi needs four or five distinct options")
++        if not isinstance(a, list) or not a or len(set(a)) != len(a) or not all(isinstance(j, int) and 0 <= j < n for j in a):
++            raise BuildError(f"{item['id']}: a multi's answer is a list of one or more distinct option indices")
++        if len(item.get("proofs", [])) != n:
++            raise BuildError(f"{item['id']}: a multi needs one proof per option, right or wrong")
++        out["from"] = "Every option was checked by compiling and running it"
++    elif t == "fixline":
++        lines = item.get("code", "").split("\n")
++        if not MAIN.search(item.get("code", "")):
++            raise BuildError(f"{item['id']}: a fixline shows a whole program, so its line numbers are the ones you see")
++        if not isinstance(item.get("bad"), int) or not 1 <= item["bad"] <= len(lines) or not lines[item["bad"] - 1].strip():
++            raise BuildError(f"{item['id']}: bad must name a non-blank line of the code")
++        if not isinstance(item.get("fix"), str) or "\n" in item["fix"] or not isinstance(item.get("expect"), str):
++            raise BuildError(f"{item['id']}: a fixline needs a one-line fix and the fixed program's output")
++        # broken: what the program does as printed, in the C drill's proof format, run on the code as shown.
++        br = item.get("broken") or {}
++        said = ("AddressSanitizer reports " + br["ub"] if "ub" in br else "it does not compile" if "error" in br
++                else "it prints something else" if "stdout" in br else None)
++        if not said:
++            raise BuildError(f"{item['id']}: broken, a proof of what the program does as shown, is required")
++        out["from"] = (f"Under gcc {tools['gcc']} and clang {tools['clang']}: with the fix the program prints its output; "
++                       f"as shown, {said}")
+     elif t == "out":
+         if not isinstance(item.get("a"), str) or "code" not in item:
+             raise BuildError(f"{item['id']}: an output card needs code and a string answer")
++        if item.get("fails"):
++            if item["fails"] not in ("compile", "runtime") or not isinstance(item.get("line"), int) or not MAIN.search(item["code"]):
++                raise BuildError(f"{item['id']}: fails is compile or runtime, with the line, on a whole program")
++            if item["fails"] == "compile" and item["a"]:
++                raise BuildError(f"{item['id']}: a program that does not compile prints nothing")
+         out["from"] = (f"Compiled at Java 8 level and run under OpenJDK {tools['javac']}: prints this" if course == "java"
+                        else f"Run in a sandbox under bash {tools['bash']}, coreutils {tools['coreutils']}: prints this"
+                        if course == "linux"
++                       else f"Compiled under gcc {tools['gcc']} and clang {tools['clang']}: both stop at line {item['line']}"
++                       if item.get("fails") == "compile"
++                       else f"Compiled and run under gcc {tools['gcc']} and clang {tools['clang']}: both crash at line {item['line']}, "
++                            f"and the sanitizers name the fault there"
++                       if item.get("fails") == "runtime"
+                        else f"Compiled and run under gcc {tools['gcc']} and clang {tools['clang']}: both print this")
+     else:
+         if not isinstance(item.get("a"), str) or "test" not in item or "expect" not in item:
+@@ -516,11 +557,12 @@
+                        else "Model answer run in the sandbox against a test" if course == "linux"
+                        else "Model answer compiled with -Werror and run against a test under AddressSanitizer")
+         if COURSES[course].get("cc"):
+-            if item["id"] in CC_SELF:
++            # CC_SELF and CC_BLIND name the C drill's cards; another course's r11.fact-rec is not that card.
++            if course == "c" and item["id"] in CC_SELF:
+                 out["ccSelf"] = CC_SELF[item["id"]]
+             else:
+                 out["test"], out["expect"] = item["test"], item["expect"]
+-                if item["id"] in CC_BLIND:
++                if course == "c" and item["id"] in CC_BLIND:
+                     out["ccBlind"] = CC_BLIND[item["id"]]
+     if course == "linux" and item.get("unproven"):
+         out["from"] = f"Not run here: {item['unproven']}"
+@@ -586,7 +628,7 @@
+     unplaced = sorted(set(plate_kit(course)[1]) - placed)
+     if unplaced:
+         raise BuildError(f"plates defined but placed in no lesson: {unplaced}")
+-    if COURSES[course].get("cc"):
++    if course == "c":
+         for iid in [*CC_SELF, *CC_BLIND]:
+             if items.get(iid, {}).get("t") != "code":
+                 raise BuildError(f"CC_SELF or CC_BLIND names {iid}, which is not a code card")

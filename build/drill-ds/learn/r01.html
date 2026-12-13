@@ -1,0 +1,178 @@
+<div class="lesson-map"><b>What you need first:</b> loops (<a href="c-drill.html">C drill round 5</a>), arrays (round 6) and recursion (round 11). This round gives you one skill: reading a piece of code and saying how its work grows as the input grows. Every later round ends with a cost, and every cost is read the way this round reads it.
+<ol><li>Counting steps, not seconds</li><li>Loops: one, nested, in a row</li><li>Doubling and halving</li><li>Recursion: calls and depth</li><li>The classes, ranked</li><li>Dropping constants and small terms</li><li>O, Ω and Θ</li><li>Best case and worst case</li></ol></div>
+
+<h3 data-id="r01.count">1. Counting steps, not seconds</h3>
+<p>A stopwatch measures one machine on one day. A <b>step count</b> measures the algorithm. Let <b>n</b> be the size of the input: the number of elements in an array or a list. The <b>time complexity</b> is how the number of steps grows with n. The <b>space complexity</b> is how the extra memory grows with n.</p>
+<p>The deck counts the significant operations: each loop iteration and each arithmetic step, comparison or swap inside it. It does not count a plain assignment or one lone <code>if</code>. Two people who count differently get <code>3n</code> and <code>2n</code> for the same loop, and both answers are O(n). The count only has to be right in how it grows.</p>
+<p>The surest way to count is to let the program do it. Add a counter, run, and read the number.</p>
+<pre class="code"><code>int n = 8, steps = 0;
+for (int i = 0; i &lt; n; i++)
+    steps++;
+printf("n=%d steps=%d\n", n, steps);</code></pre>
+<pre class="out"><code>n=8 steps=8</code></pre>
+<div class="warn"><b>Three C traps hide inside step-counting programs.</b> A variable declared in the <code>for</code> header exists only inside that loop: using <code>i</code> after the loop is a compile error. A function that takes two parameters needs two arguments: <code>steps(100)</code> for <code>steps(int n, int stride)</code> is a compile error. And dividing by <code>n</code> when n is 0 stops the program with a crash: a loop that sums zero elements and then divides by the count is the usual way to meet it.</div>
+<details class="check"><summary>A loop adds 1 to <code>c</code> on every pass and runs for <code>i = 0</code> up to <code>i &lt; n</code>. What is c for n = 5, and what is it for n = 50?</summary><p>5 and 50. One step per pass, n passes. Ten times the input means ten times the steps: that is what "linear" means.</p></details>
+
+<h3 data-id="r01.loops">2. Loops: one, nested, in a row</h3>
+<p>Count the passes of the loop, then multiply by the work in one pass. The rules are short.</p>
+<ul><li><b>One loop of n passes</b> with constant work in its body costs n. A loop of n/2 passes, or one that does 5 steps per pass, still grows in proportion to n: O(n).</li>
+<li><b>Loops one after another add.</b> A loop of N passes then a loop of M passes costs N + M. The deck calls this heavily tested.</li>
+<li><b>A loop inside a loop multiplies.</b> N passes of an inner loop of M passes costs N × M.</li>
+<li><b>An inner loop whose range depends on the outer counter</b> is a sum. For <code>j</code> from 0 to <code>i</code> it runs 1 + 2 + … + n = n(n+1)/2 passes in all, which grows as n²: O(n²). The rule is for this displayed shape, not a law for every dependent range.</li></ul>
+<pre class="code"><code>int N = 3, M = 4, seq = 0, nest = 0, tri = 0;
+for (int i = 0; i &lt; N; i++) seq++;
+for (int j = 0; j &lt; M; j++) seq++;
+for (int i = 0; i &lt; N; i++)
+    for (int j = 0; j &lt; M; j++) nest++;
+for (int i = 0; i &lt; 6; i++)
+    for (int j = 0; j &lt;= i; j++) tri++;
+printf("%d %d %d\n", seq, nest, tri);</code></pre>
+<pre class="out"><code>7 12 21</code></pre>
+<p>The three numbers are N + M = 7, N × M = 12 and 6 × 7 / 2 = 21. A quick test for a quadratic loop: <b>double n and the count should about quadruple</b>. A straight line doubles, and a nested pair that fills an n × n square quadruples.</p>
+<pre class="code"><code>for (int n = 10; n &lt;= 20; n += 10) {
+    int line = 0, square = 0;
+    for (int i = 0; i &lt; n; i++) line++;
+    for (int i = 0; i &lt; n; i++)
+        for (int j = 0; j &lt; n; j++) square++;
+    printf("n=%d line=%d square=%d\n", n, line, square);
+}</code></pre>
+<pre class="out"><code>n=10 line=10 square=100
+n=20 line=20 square=400</code></pre>
+<div class="warn"><b>Check the bounds before you trust the count.</b> <code>i &lt;= n</code> runs n + 1 times, not n. <code>j = i</code> against <code>j = i + 1</code> changes a count of n(n−1)/2 to n(n+1)/2. An off-by-one never changes the class, but it changes the number an exam asks for.</div>
+<details class="check"><summary>Two loops of n passes each, one after the other: O(2n) or O(n²)?</summary><p>2n steps, so O(n). Loops in a row add. Only one loop inside the other multiplies.</p></details>
+
+<h3 data-id="r01.log">3. Doubling and halving</h3>
+<p>When a loop <b>multiplies or divides its counter</b> each pass, it does not visit n values. It jumps. Halving 1000 gives 500, 250, 125, 62, 31, 15, 7, 3, 1: nine halvings, not a thousand steps. The number of halvings of n is about log₂ n. <b>Log base 2 is the deck's default</b>; the base only changes a constant, so O(log n) is the same class in any base.</p>
+<pre class="code"><code>int k = 0;
+for (int n = 1000; n &gt; 1; n /= 2)
+    k++;
+int d = 0;
+for (int i = 1; i &lt; 1000; i *= 2)
+    d++;
+int big = 0;
+for (int n = 1000000; n &gt; 1; n /= 2)
+    big++;
+printf("%d %d %d\n", k, d, big);</code></pre>
+<pre class="out"><code>9 10 19</code></pre>
+<ul><li>Halving n down to 1 takes 9 steps for 1000, and 19 for a million: a thousand times the input costs ten more steps.</li>
+<li>Doubling a counter up to n is the same count seen from below: 1, 2, 4, …, 512 is ten values.</li>
+<li><b>Binary search</b> is this loop: each probe throws half the range away, so a sorted array of n elements needs about log₂ n probes. A different multiplier, such as tripling, gives log₃ n, still O(log n).</li></ul>
+<p><b>The rule of thumb.</b> A loop variable that is multiplied or divided on every pass, not added to or subtracted from, suggests O(log n). If such a loop sits inside a loop of n passes, the total is n × log n.</p>
+<details class="check"><summary>A loop starts at <code>i = 1</code> and does <code>i *= 3</code> while <code>i &lt; 100</code>. How many passes?</summary><p>5. The values are 1, 3, 9, 27 and 81; the next, 243, stops it. It grows as log₃ n.</p></details>
+
+<h3 data-id="r01.recursion">4. Recursion: calls and depth</h3>
+<p>A recursive function costs <b>the number of calls times the work in one call</b>. It also uses <b>stack space equal to its depth</b>: the longest chain of calls that are open at the same moment. Count both. Time and depth are different numbers.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+static int calls, depth, deepest;
+static void down(int n) {          /* one call: n, then n - 1 */
+    calls++; depth++;
+    if (depth &gt; deepest) deepest = depth;
+    if (n &gt; 0) down(n - 1);
+    depth--;
+}
+static void twice(int n) {         /* two calls: n - 1 and n - 1 */
+    calls++; depth++;
+    if (depth &gt; deepest) deepest = depth;
+    if (n &gt; 0) { twice(n - 1); twice(n - 1); }
+    depth--;
+}
+static void half(int n) {          /* one call: n / 2 */
+    calls++; depth++;
+    if (depth &gt; deepest) deepest = depth;
+    if (n &gt; 1) half(n / 2);
+    depth--;
+}
+int main(void) {
+    calls = deepest = 0; down(10);   printf("down  %d calls, depth %d\n", calls, deepest);
+    calls = deepest = 0; twice(10);  printf("twice %d calls, depth %d\n", calls, deepest);
+    calls = deepest = 0; half(1024); printf("half  %d calls, depth %d\n", calls, deepest);
+    return 0;
+}</code></pre>
+<pre class="out"><code>down  11 calls, depth 11
+twice 2047 calls, depth 11
+half  11 calls, depth 11</code></pre>
+<p>All three reach depth 11 here, but the call counts are 11, 2047 and 11. <code>twice</code> has two calls per call, so each level doubles the count: n + 1 levels give 2ⁿ⁺¹ − 1 calls, which is O(2ⁿ) time with O(n) depth. The table gives the pattern for the shapes that exams use.</p>
+<table><tr><th>The function</th><th>Time</th><th>Stack depth</th></tr>
+<tr><td>one call on n − 1, constant work</td><td>O(n)</td><td>O(n)</td></tr>
+<tr><td>two calls on n − 1</td><td>O(2ⁿ)</td><td>O(n)</td></tr>
+<tr><td>one call on n / 2, constant work</td><td>O(log n)</td><td>O(log n)</td></tr>
+<tr><td>one call on n / 2, plus n work in each call</td><td>O(n)</td><td>O(log n)</td></tr>
+<tr><td>two calls on n / 2, plus n work in each call</td><td>O(n log n)</td><td>O(log n)</td></tr></table>
+<p>Row 4 is n + n/2 + n/4 + … &lt; 2n, so O(n). Row 5 does n work at each of log n levels. Round 11 of this drill returns to row 5 with merge sort.</p>
+<details class="check"><summary>A function calls itself three times on n − 1. What does the call count look like?</summary><p>Each level triples it: about 3ⁿ calls, so O(3ⁿ) time. The depth is still n, because only one branch is open at any moment.</p></details>
+
+<h3 data-id="r01.classes">5. The classes, ranked</h3>
+<p>Most algorithms fall into a few classes. Memorise their order, from the slowest-growing to the fastest.</p>
+<table><tr><th>Class</th><th>Name</th><th>Where you meet it</th></tr>
+<tr><td>O(1)</td><td>constant</td><td>reading <code>a[i]</code>, inserting at the head of a list</td></tr>
+<tr><td>O(log n)</td><td>logarithmic</td><td>binary search</td></tr>
+<tr><td>O(n)</td><td>linear</td><td>one pass over the data</td></tr>
+<tr><td>O(n log n)</td><td>log-linear</td><td>merge sort</td></tr>
+<tr><td>O(n²)</td><td>quadratic</td><td>two nested passes; bubble sort</td></tr>
+<tr><td>O(n³)</td><td>cubic</td><td>three nested passes</td></tr>
+<tr><td>O(2ⁿ)</td><td>exponential</td><td>two calls on n − 1</td></tr>
+<tr><td>O(n!)</td><td>factorial</td><td>trying every ordering</td></tr></table>
+<pre class="code"><code>int n = 20;
+unsigned long long fact = 1, pow2 = 1;
+for (int i = 1; i &lt;= n; i++) { fact *= i; pow2 *= 2; }
+printf("n=%d n^2=%d n^3=%d 2^n=%llu n!=%llu\n", n, n * n, n * n * n, pow2, fact);</code></pre>
+<pre class="out"><code>n=20 n^2=400 n^3=8000 2^n=1048576 n!=2432902008176640000</code></pre>
+<p>At n = 20 the quadratic is 400 and the exponential is already over a million. The last four classes are the reason that exponential and factorial algorithms are useless past a small n, even on a fast machine. n log n sits just above n and far below n²: for n = 20 it is about 86.</p>
+<details class="check"><summary>Which grows faster, n² or n log n?</summary><p>n². Divide both by n: n against log n. The linear factor wins for large n.</p></details>
+
+<h3 data-id="r01.simplify">6. Dropping constants and small terms</h3>
+<p>Only the fastest-growing term decides the class, and its constant factor does not. Two steps:</p>
+<ol><li>Keep the term that grows fastest. For large n it is bigger than all the others added together.</li><li>Drop its constant factor.</li></ol>
+<table><tr><th>Count</th><th>Fastest term</th><th>Class</th></tr>
+<tr><td>7n + 5 log n + 300</td><td>7n</td><td>O(n)</td></tr>
+<tr><td>3n² + 40n log n + 9</td><td>3n²</td><td>O(n²)</td></tr>
+<tr><td>2n³ + n² + 1000</td><td>2n³</td><td>O(n³)</td></tr>
+<tr><td>6 log n + 10√n</td><td>10√n</td><td>O(√n)</td></tr>
+<tr><td>2¹⁰ (no n anywhere)</td><td>the constant</td><td>O(1)</td></tr>
+<tr><td>n² + 2ⁿ</td><td>2ⁿ</td><td>O(2ⁿ)</td></tr></table>
+<p>Two points that exams use. <b>√n beats log n</b>: its class is higher, so 6 log n + 10√n is O(√n). <b>Sequential parts add, so the larger wins</b>: a pass of n² followed by a pass of n is O(n²). Nested parts multiply: a pass of n inside a pass of log n is O(n log n).</p>
+<pre class="code"><code>int n = 1000;
+double f = 7.0 * n + 5.0 * 10 + 300;      /* 7n + 5 log2(n) + 300, with log2(1000) taken as 10 */
+printf("%.0f  of which 7n is %.0f%%\n", f, 100.0 * 7 * n / f);</code></pre>
+<pre class="out"><code>7350  of which 7n is 95%</code></pre>
+<p>At n = 1000 the term 7n is already 95% of the count, and the share grows with n. That is what dropping the small terms means: they stop mattering.</p>
+<details class="check"><summary>What is the class of <code>n² + 50n + 7</code>?</summary><p>O(n²). n² is the fastest term and its constant is 1.</p></details>
+
+<h3 data-id="r01.bounds">7. O, Ω and Θ</h3>
+<p>The three symbols describe sets of functions, with one definition each. Each says "for every n from some point on".</p>
+<table><tr><th>Symbol</th><th>Reads</th><th>Means</th></tr>
+<tr><td><b>O(g)</b></td><td>upper bound</td><td>f(n) ≤ c · g(n) for all n ≥ n₀</td></tr>
+<tr><td><b>Ω(g)</b></td><td>lower bound</td><td>c · g(n) ≤ f(n) for all n ≥ n₀</td></tr>
+<tr><td><b>Θ(g)</b></td><td>tight bound</td><td>both: c₁ · g(n) ≤ f(n) ≤ c₂ · g(n) for all n ≥ n₀</td></tr></table>
+<p>To <b>prove</b> that f is O(g), you need only <b>one</b> pair, c and n₀, that works. They need not be the smallest. For 4n² + 8n + 30 take c = 5. At n = 10 the left side is 510, above 5n² = 500. At n = 11 it is 602, below 605, and from there on n² grows faster than 8n + 30. So n₀ = 11.</p>
+<pre class="code"><code>int n0 = 0;
+for (int n = 1; n &lt;= 100000; n++)
+    if (4L * n * n + 8 * n + 30 &gt; 5L * n * n)
+        n0 = n + 1;
+printf("%d\n", n0);</code></pre>
+<pre class="out"><code>11</code></pre>
+<p>The run found the last n where the inequality fails, 10, so the bound holds from 11. It checked n up to 100000 only: the proof for all larger n is the algebra, not the run.</p>
+<ul><li><b>O is an upper bound, not a promise of tightness.</b> 4n² + 8n + 30 is O(n²), and it is also O(n³) and O(2ⁿ), because n² grows no faster than those. It is not O(n).</li>
+<li><b>Θ needs both bounds.</b> f is Θ(n²) when it is O(n²) and Ω(n²). Θ(g) is the overlap of O(g) and Ω(g). O alone does not give Θ.</li>
+<li>The notation <code>f ∈ O(g)</code> says "f belongs to the set"; older books write <code>f = O(g)</code>.</li></ul>
+<details class="check"><summary>Is 3n + 1 in O(n²)? Is it in Θ(n²)?</summary><p>Yes to the first: n² grows at least as fast as 3n + 1, so the upper bound holds. No to the second: 3n + 1 is not Ω(n²), so the lower bound fails. It is Θ(n).</p></details>
+
+<h3 data-id="r01.cases">8. Best case and worst case</h3>
+<p>One algorithm can take different numbers of steps on different inputs of the same size n. A scan for the first element that meets a condition takes 1 comparison if the first element meets it, and n if none does.</p>
+<pre class="code"><code>int first[6] = {500, 1, 2, 3, 4, 5};
+int none[6] = {1, 2, 3, 4, 5, 6};
+int *cases[2] = {first, none};
+for (int k = 0; k &lt; 2; k++) {
+    int c = 0;
+    for (int i = 0; i &lt; 6; i++) {
+        c++;
+        if (cases[k][i] &gt; 100) break;
+    }
+    printf("%d ", c);
+}
+printf("\n");</code></pre>
+<pre class="out"><code>1 6</code></pre>
+<ul><li><b>Best case</b>: the input of size n that costs least: 1 comparison.</li><li><b>Worst case</b>: the input that costs most: n comparisons, O(n).</li></ul>
+<div class="warn"><b>The deck says "Big-O always describes the worst case".</b> Strictly, O is an upper bound that can be put on the best case, the worst case or any other cost; "worst case" and "O" are two separate ideas. The convention is to quote the O for the worst case when nothing else is said. Follow the convention in an exam answer, and name the case when a question asks for the best one.</div>
+<p>An algorithm's name with a bare O means its worst case from now on: linear search is O(n), binary search is O(log n), the nested-loop pair count is O(n²). Later rounds name the best case where it differs, as insertion sort does.</p>
+<details class="check"><summary>Binary search on 16 elements: what is the worst case, and what is the best case?</summary><p>Worst: 5 probes (an absent value, or one found on the last probe). Best: 1 probe, if the first middle element is the target. The class is O(log n) in the worst case.</p></details>

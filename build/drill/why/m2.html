@@ -1,0 +1,90 @@
+<section data-id="m2.fmt">
+<p><b>The idea.</b> <code>%5.1f</code> rounds to one decimal place and pads on the left to 5 characters: <code>3.1</code> is 3 characters, so two spaces come first. <code>%-4d</code> pads to 4 on the right, because of the minus. <code>%03d</code> pads to 3 with zeros.</p>
+<p><b>Common wrong answers.</b> <code>[3.1][42][007]</code> ignores the widths. <code>[  3.1][  42][007]</code> pads 42 on the wrong side: the minus sign means left-aligned.</p>
+</section>
+<section data-id="m2.bits">
+<p><b>The idea.</b> <code>0x5A</code> is 0101 1010 in binary, 90 in decimal. Shifting right by 2 drops the last two bits: 0001 0110, which is 22. <code>&amp; 0xF</code> keeps the low four bits, 1010, which is 10. <code>^ 0xFF</code> flips the low eight bits: 1010 0101, which is 165.</p>
+<p><b>Common wrong answers.</b> <code>360 10 165</code> shifts left. <code>22 5 165</code> reads the high four bits instead of the low four.</p>
+</section>
+<section data-id="m2.short">
+<p><b>The idea.</b> <code>a++</code> gives the old value of a, 0, and then a becomes 1. With a left side of 0, <code>&amp;&amp;</code> is already false, so C does not evaluate the right side: <code>b++</code> never runs and b stays 3. r gets 0.</p>
+<p><b>Common wrong answers.</b> <code>0 1 4</code> runs <code>b++</code> anyway. <code>1 1 4</code> reads the new value of a.</p>
+</section>
+<section data-id="m2.dangle">
+<p><b>The idea.</b> An <code>else</code> belongs to the nearest <code>if</code> that has no <code>else</code>, whatever the indentation says. Here that is the inner <code>if (y &gt; 5)</code>. The outer test <code>x &gt; 5</code> is false, so neither A nor B prints. Only the last line runs.</p>
+<p>gcc and clang both warn about this with <code>-Wall</code>: braces would make the intent clear.</p>
+<p><b>Common wrong answers.</b> <code>B</code> then <code>C</code> follows the indentation and pairs the <code>else</code> with the outer <code>if</code>.</p>
+</section>
+<section data-id="m2.grades">
+<p><b>The idea.</b> An else-if ladder stops at the first test that is true. <code>m &gt;= 40</code> is first, so 91, 75 and 60 all print P, and the tests for B and A can never be reached for them. Only 38 falls through to F.</p>
+<p>The fix is to put the strictest test first: 90, then 60, then 40.</p>
+<p><b>Common wrong answers.</b> <code>ABFB</code> is what the programmer meant, not what the code does.</p>
+</section>
+<section data-id="m2.insert">
+<p><b>The idea.</b> To move every element one place right, each slot takes the value from its left neighbour: <code>a[i] = a[i - 1]</code>. The loop runs from the end down to 1, so each value is copied before it is overwritten.</p>
+<p>The test inserts 2, then 8, at the front of 4 7 1 9, and inserts 3 into an empty array. In the last call n is 0, so the loop body does not run and only <code>a[0] = x</code> does.</p>
+<p><b>Common wrong answers.</b> <code>a[i + 1]</code> copies from the right: it reads past the data and moves nothing to the right. <code>a[i]</code> copies each slot onto itself.</p>
+</section>
+<section data-id="m2.shadow">
+<p><b>The idea.</b> A name means the nearest declaration in scope. Inside <code>bump</code>, n is the parameter: a copy, so <code>n += 5</code> changes only the copy. The first call gets 10 and prints 15; the second gets the block's own n, 3, and prints 8.</p>
+<p>After the inner block ends, n in <code>main</code> means the global again, still 10. k was set from it and never changed.</p>
+<p><b>Common wrong answers.</b> <code>15 8 15 10</code> thinks <code>bump</code> changed the global. <code>15 8 3 10</code> keeps the block's n alive after its closing brace.</p>
+</section>
+<section data-id="m2.scale">
+<p><b>The idea.</b> An array passed to a function is passed as the address of its first element, so <code>v[i] *= k</code> changes the caller's array. An int is passed by value, so <code>k = 0</code> changes only the function's copy.</p>
+<p><b>Common wrong answers.</b> <code>3 6 9 0</code> thinks k came back changed. <code>1 2 3 3</code> thinks the array was copied too.</p>
+</section>
+<section data-id="m2.deref">
+<p><b>The idea.</b> <code>*p = *q + 1</code> writes through p into a: a becomes 10. <code>p = q</code> changes where p points, not any int: p now points at b. <code>*p *= 2</code> then doubles b to 18, and <code>*p</code> reads b.</p>
+<p><b>Common wrong answers.</b> <code>20 9 20</code> thinks p still points at a. <code>18 9 18</code> reads <code>p = q</code> as <code>*p = *q</code>, copying the value.</p>
+</section>
+<section data-id="m2.incr">
+<p><b>The idea.</b> <code>*p++</code> is <code>*(p++)</code>: it reads v[0], 5, then moves p to v[1]. <code>(*p)++</code> reads v[1], 10, then adds 1 to v[1], making it 11; p does not move. <code>++*p</code> adds 1 to v[1] first, making it 12, and gives 12.</p>
+<p><b>Common wrong answers.</b> <code>5 11 12 | 5 12 15</code> gives the new value for <code>(*p)++</code>, which is a postfix increment. <code>5 10 11 | 5 11 15</code> forgets that <code>(*p)++</code> has already raised v[1] to 11.</p>
+</section>
+<section data-id="m2.order">
+<p><b>The idea.</b> A function can change its caller's variables only through their addresses. t holds the old <code>*lo</code>, <code>*lo</code> has taken the smaller value, so the old value goes into the int that hi points at: <code>*hi = t</code>.</p>
+<p><b>Common wrong answers.</b> <code>hi = &amp;t</code> changes the function's own copy of the pointer, so the caller's variable keeps its value. <code>*lo = t</code> undoes the line above it.</p>
+</section>
+<section data-id="m2.search">
+<p><b>The idea.</b> Binary search looks at the middle of the range that is still possible. lo 0, hi 7: mid 3, 17 is less than 40, so lo becomes 4. Then mid 5, 31 is less, so lo becomes 6. Then mid 6 is 40: found, after 3 probes.</p>
+<p>Write lo, hi and mid at each step. A trace kept in your head loses an index.</p>
+<p><b>Common wrong answers.</b> <code>23 40 | 2</code> rounds the middle up. <code>12 23 31 40 | 4</code> counts positions from 1, so it reads the third element at mid 3.</p>
+</section>
+<section data-id="m2.isort">
+<p><b>The idea.</b> Insertion sort moves each larger element one place right until it finds where <code>key</code> belongs. Two things must both be true to keep going: j is still an index, and the element there is bigger than <code>key</code>.</p>
+<p>The order matters. <code>j &gt;= 0</code> must come first, so that <code>&amp;&amp;</code> stops before it reads <code>a[-1]</code>.</p>
+<p>The test sorts the last 7 elements of an 8-element array whose first element is 99, so a loop that copies from <code>a[-1]</code> pulls the 99 in, and the output shows it.</p>
+<p><b>Common wrong answers.</b> <code>a[j] &gt; key &amp;&amp; j &gt;= 0</code> reads <code>a[-1]</code> when key is the smallest yet; the sanitizer stops it. <code>a[j] &gt; key</code> alone has the same fault. <code>a[j] &lt; key</code> sorts into descending order.</p>
+</section>
+<section data-id="m2.sizes">
+<p><b>The idea.</b> <code>sizeof s</code> is the size of the array, 20 bytes, whatever is stored in it. <code>strlen(s)</code> counts characters before the <code>'\0'</code>: 7 for <code>pointer</code>. t points at <code>s[3]</code>, so it sees the string <code>nter</code>: length 4, first character n.</p>
+<p><b>Common wrong answers.</b> <code>8 7 4 n</code> counts the terminator instead of the array. <code>20 7 5 i</code> takes <code>s + 3</code> as the third character, counting from 1.</p>
+</section>
+<section data-id="m2.reverse">
+<p><b>The idea.</b> j must start at the last character, which is at index <code>strlen(s) - 1</code>. Index <code>strlen(s)</code> is the <code>'\0'</code>.</p>
+<p>For the empty string, <code>strlen(s) - 1</code> is computed in <code>size_t</code> and wraps to the largest value; stored into the int j, it becomes -1 on gcc and clang. Then <code>i &lt; j</code> is false at once, and nothing is touched.</p>
+<p><b>Common wrong answers.</b> <code>strlen(s)</code> swaps the <code>'\0'</code> to the front, so every string prints as empty. <code>sizeof s - 1</code> measures a pointer, because an array parameter is a pointer; gcc warns that it measures a pointer.</p>
+</section>
+<section data-id="m2.squeeze">
+<p><b>The idea.</b> Read every character once, and write only the ones you keep. Two indexes in one array do it: r reads, w writes, and w never passes r, so nothing is overwritten before it is read. The last step writes a new <code>'\0'</code> at w, because the old one is further right.</p>
+<p>The test runs six strings: one where the character repeats in pairs, one made only of it, an empty one, one with no match, and two where it repeats at once.</p>
+<p><b>Common wrong answers.</b> Forgetting the final <code>'\0'</code> leaves the old tail in place: <code>mississippi</code> becomes <code>miiippiippi</code>. Shifting the rest left at each match and then moving on skips the next character when two matches sit side by side: <code>baaad</code> becomes <code>bad</code>.</p>
+</section>
+<section data-id="m2.calls">
+<p><b>The idea.</b> Each call adds 1 to <code>calls</code>, including the calls that stop at once. For this f, the number of calls for n is the calls for n - 1, plus the calls for n - 2, plus 1. That gives 1, 1, 3, 5, 9 and 15 for n from 0 to 5.</p>
+<p>f(5) itself is the fifth Fibonacci number, 5.</p>
+<p><b>Common wrong answers.</b> <code>5 5</code> counts the answer, not the calls. <code>5 6</code> counts one call per value of n.</p>
+</section>
+<section data-id="m2.mirror">
+<p><b>The idea.</b> Work before the recursive call happens on the way down; work after it happens on the way back up, in the reverse order. The first <code>printf</code> prints 3, 2, 1. At n = 0 the calls stop, and each call then finishes its second <code>printf</code>: 1, 2, 3.</p>
+<p><b>Common wrong answers.</b> <code>321</code> forgets the work after the call. <code>3210123</code> prints at n = 0, which returns first.</p>
+</section>
+<section data-id="m2.copy">
+<p><b>The idea.</b> <code>b = a</code> copies every member, so b becomes a separate {1, 2}. Changing <code>b.x</code> does not touch a. p points at a, and <code>p-&gt;y</code> is <code>(*p).y</code>, so a's y becomes 12.</p>
+<p><b>Common wrong answers.</b> <code>7 12 7 12</code> thinks <code>b = a</code> makes b another name for a.</p>
+</section>
+<section data-id="m2.byvalue">
+<p><b>The idea.</b> A structure passed by value is copied, as an int is. <code>pay</code> takes 30 from its own copy, which is thrown away when it returns. <code>pay_p</code> gets the address, so its 20 comes off s.</p>
+<p><b>Common wrong answers.</b> <code>50</code> thinks both calls change s. <code>100</code> thinks neither does.</p>
+</section>

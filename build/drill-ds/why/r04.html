@@ -1,0 +1,73 @@
+<section data-id="r04.ring-facts">
+<p><b>The idea.</b> In a ring, the rear's <code>next</code> is the front, and no <code>next</code> is ever <code>NULL</code>.</p>
+<p>True: <code>rear-&gt;next</code> is the first node (1); no node holds <code>NULL</code> (0 of 3 do); three steps around a three-node ring land on the start (the check prints 1). False: the <code>NULL</code> test never fires, so a walk that waits for it is still going after 20 steps; and a front insert is two writes, with no walk (the new node 9 becomes the front, the old front 1 comes second).</p>
+</section>
+<section data-id="r04.unlink-half">
+<p><b>The idea.</b> A doubly linked list stores every link twice. Repair one copy and the list reads differently forwards and backwards.</p>
+<p>After <code>a.next = b.next</code> the forward walk skips <code>b</code>: 1 3 4. <code>c.prev</code> still holds <code>&amp;b</code>, so the backward walk from <code>d</code> prints 4 3 2 1 and still reaches <code>b</code>. The statement <code>c.prev = b.prev</code> repairs the second copy, and the backward walk then prints 4 3 1.</p>
+</section>
+<section data-id="r04.walk-count">
+<p><b>The idea.</b> Seven steps around a four-node ring are the same as 7 mod 4 = 3 steps.</p>
+<p>From the rear (8) the next nodes are 31, 12, 47. The walk ends on 47. Whole laps change nothing.</p>
+</section>
+<section data-id="r04.front-order">
+<p><b>The idea.</b> Save where the old front is before you overwrite <code>rear-&gt;next</code>. The old front's address lives only there.</p>
+<p>The first pair points the new node at the old front, then points the rear at the new node: one lap reads 9 1 2 3. In the second pair, <code>rear-&gt;next = nd</code> runs first, so the next line copies the new node's own address into <code>nd-&gt;next</code>: the lap reads 9 9 9 9 and nodes 1, 2 and 3 are cut off. The third pair points the new node at the rear: the lap reads 9 3 9 3. The fourth reads <code>nd-&gt;next</code> before anything has set it.</p>
+</section>
+<section data-id="r04.d-chain">
+<p><b>The idea.</b> <code>next</code> moves one node on, <code>prev</code> moves one back. Count +1 and −1 from the start.</p>
+<p>From 17 (position 0): next, next, prev, next, next is +1, +1, −1, +1, +1 = position 3, which holds 63.</p>
+</section>
+<section data-id="r04.which-walks">
+<p><b>The idea.</b> To delete the last node you must change the <code>next</code> of the node before it, and a ring has no pointer back.</p>
+<p>The front is <code>rear-&gt;next</code>, so deleting the front, inserting at the front and inserting at the rear touch only <code>rear</code> and the new node. For the last node, the check walks from the front until <code>pred-&gt;next</code> is <code>rear</code>: 1 hop in a three-node ring, and n − 2 hops in a ring of n.</p>
+</section>
+<section data-id="r04.ring-trace">
+<p><b>The idea.</b> <code>add_front</code> puts the node in front of the first node and leaves <code>rear</code> alone. <code>add_back</code> does the same and then returns the new node as the rear.</p>
+<ol><li>5 into an empty ring: it points at itself, rear 5.</li><li>6 in front: ring 6, 5. Rear stays 5.</li><li>7 at the back: ring 6, 5, 7. Rear is 7.</li><li>8 in front: ring 8, 6, 5, 7. Rear stays 7.</li></ol>
+<p>The first line prints the rear (7) and the front (8). Six steps from the rear then print 8 6 5 7 8 6: the walk goes round the four-node ring one and a half times.</p>
+</section>
+<section data-id="r04.d-back">
+<p><b>The idea.</b> Unlinking a node repairs both neighbours. The node itself still holds its old pointers.</p>
+<p>The nodes are m, a, p, l, e. Removing <code>p</code> joins <code>a</code> and <code>l</code> in both directions. The backward walk from <code>e</code> prints elam. The second line reads <code>seq[3].prev</code> (now a) and <code>seq[1].next</code> (now l): al.</p>
+</section>
+<section data-id="r04.no-prev">
+<p><b>The idea.</b> <code>struct cell</code> has one link. A pointer to it has no member called <code>prev</code>.</p>
+<p>Line 12 compiles: <code>y.next-&gt;next</code> is <code>y</code> again, so it reads 2. Line 13 is the first error, in gcc and in clang: <code>x.next-&gt;prev</code> asks a <code>struct cell</code> for a member it does not have. Nothing runs, so the answer has no output.</p>
+</section>
+<section data-id="r04.drop-only">
+<p><b>The idea.</b> With one node, <code>gone-&gt;next</code> is <code>NULL</code>. Setting <code>*start</code> to it empties the list, and the next line writes through that <code>NULL</code>.</p>
+<p>The program prints <code>one node: 7</code> and then crashes on line 13: <code>(*start)-&gt;prev = NULL</code> stores through a null pointer. <code>done</code> never prints. The fix is a guard: only set <code>prev</code> when <code>*start</code> is not <code>NULL</code>.</p>
+</section>
+<section data-id="r04.pop-to-empty">
+<p><b>The idea.</b> A function that empties a ring must hand back <code>NULL</code>, and the caller must not walk it.</p>
+<p>The first <code>pop_first</code> prints <code>popped 4</code> and leaves a one-node ring; <code>show</code> prints <code>9;</code>. The second <code>pop_first</code> prints <code>popped 9</code> and returns <code>NULL</code>, because <code>first == rear</code>. <code>show(NULL)</code> then reads <code>rear-&gt;next</code> on line 18 and crashes before it prints anything.</p>
+</section>
+<section data-id="r04.add-rear">
+<p><b>The idea.</b> A new rear must point at the old <em>front</em>, <code>(*end)-&gt;next</code>, not at the old rear.</p>
+<p>Line 9 sets <code>nd-&gt;next = *end</code>. With <code>nd</code> as the new rear, the ring does not close on the front: after the two inserts the walk from <code>rear-&gt;next</code> reads 20 30 20 instead of 10 20 30. The right line is <code>nd-&gt;next = (*end)-&gt;next;</code>.</p>
+</section>
+<section data-id="r04.put-after">
+<p><b>The idea.</b> The old follower's <code>prev</code> must point at the new node. Pointing it at <code>at</code> leaves a forward walk correct and a backward walk wrong.</p>
+<p>Line 12 writes <code>at</code> where it needs <code>nd</code>. The forward list is 1, 2, 9, 3, but <code>c.prev</code> is <code>b</code>, so the backward walk from <code>c</code> reads 3 2 1 and skips the 9. The right line is <code>at-&gt;next-&gt;prev = nd;</code>.</p>
+</section>
+<section data-id="r04.lap-end">
+<p><b>The idea.</b> The lap ends when the walk is back at the <em>front</em>, <code>rear-&gt;next</code>. The rear is the last node to print, not the stop.</p>
+<p>With <code>while (it != rear)</code> the loop stops as soon as <code>it</code> reaches the rear, before printing it: 10 20. With <code>rear-&gt;next</code> the walk prints 10 20 30 and stops on the next step.</p>
+</section>
+<section data-id="r04.show-ring">
+<p><b>The idea.</b> Guard the empty ring, then use <code>do … while</code> so the first node is printed before the stop test.</p>
+<p>A <code>while</code> loop that tests <code>it != rear-&gt;next</code> first would never enter, because <code>it</code> starts on the front. The tests cover a three-node ring from its rear, the empty ring, a one-node ring that points at itself, and a ring read from a different rear (2 3 1).</p>
+</section>
+<section data-id="r04.add-back">
+<p><b>The idea.</b> An empty ring needs its own branch: the new node points at itself and is the rear. Otherwise the new node points at the old front, the old rear points at it, and it becomes the rear.</p>
+<p>Save the front first (<code>first</code>), then write <code>nd-&gt;next</code>, then <code>rear-&gt;next</code>. The tests print the rear and the front after each call, then one lap: 5 6 7 8.</p>
+</section>
+<section data-id="r04.unlink">
+<p><b>The idea.</b> Two tests decide everything: is there a node before, and is there a node after.</p>
+<p>No node before means the node is the head, so <code>*start</code> moves. No node after means nothing needs its <code>prev</code> changed. The middle node passes both tests and does both repairs. The test removes a middle node, the first node and the last, and checks the list in both directions each time.</p>
+</section>
+<section data-id="r04.palin">
+<p><b>The idea.</b> Two pointers walk towards each other. Stop when they meet (odd length) or have crossed (even length).</p>
+<p>Walk <code>hi</code> to the last node, then compare <code>lo</code> and <code>hi</code> and step both inwards. <code>lo != hi</code> ends an odd list; <code>hi-&gt;next != lo</code> ends an even one, where they pass each other without ever being equal. The tests give 1 for 71 38 5 38 71 and for 14 27 27 14, 0 for 12 40 33, 1 for one node, 0 for 16 22 22 16 16 18, and 1 for the empty list.</p>
+</section>

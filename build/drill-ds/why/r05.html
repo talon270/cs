@@ -1,0 +1,72 @@
+<section data-id="r05.postfix-val">
+<p><b>The idea.</b> Read postfix left to right with one stack. An operator pops twice: the first pop is the right operand, the second the left.</p>
+<p>In <code>942*-63/+</code>: push 9, 4, 2. The <code>*</code> pops 2 and 4 and pushes 8. The <code>-</code> pops 8 (right) and 9 (left) and pushes 9 - 8 = 1. Push 6 and 3; the <code>/</code> pushes 6 / 3 = 2. The <code>+</code> gives 1 + 2 = 3, and the check prints 3. The wrong options come from swapping the operands of <code>-</code> (8 - 9 = -1) or ignoring the order.</p>
+</section>
+<section data-id="r05.linear-left">
+<p><b>The idea.</b> In a linear queue only <code>rear</code> decides whether an enqueue succeeds. Dequeues free slots that <code>rear</code> never returns to.</p>
+<p>Five enqueues write slots 0 to 4, so <code>rear</code> is 4. The three dequeues move <code>front</code> to 3 and change nothing else. The check shows one more enqueue works (it writes slot 5, the last of six) and the next is refused, so the answer is 1. Slots 0, 1 and 2 are free but unreachable: this is false overflow, and the circular queue exists to cure it.</p>
+</section>
+<section data-id="r05.cq-facts">
+<p><b>The idea.</b> A circular queue is full when advancing <code>rear</code> would land on <code>front</code>, not when <code>rear</code> reaches the last slot. With -1 for empty, all <code>MAX</code> slots can be used.</p>
+<p>True: four enqueues leave <code>front = 0</code>, <code>rear = 3</code> (the check prints 0 3); the full test <code>(rear + 1) % MAX == front</code> reads 0 after four items and 1 after the fifth; <code>front</code> can exceed <code>rear</code> (front 3, rear 1 after the wrap, printed 3 1). False: with <code>rear == MAX - 1</code> and <code>front</code> at 3, an enqueue still succeeds (it returns 1); and with five items and one dequeue, the next enqueue does wrap, so <code>rear</code> becomes 0.</p>
+</section>
+<section data-id="r05.stack-state">
+<p><b>The idea.</b> Pop moves <code>top</code> and nothing else. The value stays in the array until a later push overwrites it.</p>
+<p>Trace: push 4, push 9, pop (first = 9), push 6 over the 9, push 2, pop (second = 2). The array is now 4, 6, 2 with <code>top = 1</code>. So <code>top</code> is 1 (printed 1); <code>box[2]</code> still holds the popped 2 (printed 2); <code>first</code> is 9 and <code>second</code> is 2 (printed 9 2). <code>box[1]</code> holds 6, not 9 (printed 6), and the stack holds <code>top + 1</code> = 2 values, not four.</p>
+</section>
+<section data-id="r05.stack-order">
+<p><b>The idea.</b> A stack can only pop the newest item still on it. An output order is impossible when it needs an older item that has a newer one sitting on top.</p>
+<p>For 20 40 10 50 30: after pops of 20 and 40, the stack holds 10 and 30 with 30 on top (30 was pushed to reach 40). The next output is 10, but 30 is above it. The other three orders can be made, and the check prints 0 for the first and 1 for each of the others.</p>
+</section>
+<section data-id="r05.lq-last">
+<p><b>The idea.</b> A linked queue has two pointers to one list. When the last node goes, both must be cleared, or the one you forgot dangles.</p>
+<p>If the dequeue only moves <code>front</code> to <code>NULL</code> and frees the node, <code>rear</code> still holds the freed address. The next enqueue sees <code>rear != NULL</code> and writes <code>rear-&gt;next</code>. AddressSanitizer reports <code>heap-use-after-free</code> on that write. The other options leave <code>rear</code> dangling or free memory twice.</p>
+</section>
+<section data-id="r05.to-postfix">
+<p><b>The idea.</b> Operands go straight out. An operator first pops every operator of higher or equal precedence, then waits on the stack. A <code>)</code> pops back to its <code>(</code>.</p>
+<p>For <code>a+b*(c-d)</code>: output <code>a</code>; push <code>+</code>; output <code>b</code>; <code>*</code> outranks <code>+</code>, so it waits above it; push <code>(</code>; output <code>c</code>; push <code>-</code>; output <code>d</code>; the <code>)</code> pops <code>-</code> and drops the <code>(</code>. At the end the stack pops <code>*</code> then <code>+</code>. The program prints <code>abcd-*+</code>.</p>
+</section>
+<section data-id="r05.cq-trace">
+<p><b>The idea.</b> Update <code>front</code> and <code>rear</code> after every call, and wrap with <code>% MAX</code>. Read the indexes, not a count of items.</p>
+<p>Four enqueues (3, 6, 9, 12) fill slots 0 to 3. Two dequeues print 3 and 6 and move <code>front</code> to 2. Enqueues of 15 and 18 go to slots 4 and 0, and 21 to slot 1, so those three return 1. The fourth, 24, would land on slot 2, which is <code>front</code>: it returns 0. The last dequeue returns 9 and <code>front</code> becomes 3, with <code>rear</code> at 1.</p>
+</section>
+<section data-id="r05.push-value">
+<p><b>The idea.</b> A function that changes a struct needs its address. Take a <code>struct pile</code> by value and the caller must pass the struct itself.</p>
+<p>The call <code>push(&amp;s, val)</code> passes two arguments to a function that declares two parameters, but the first has type <code>struct pile</code> and the argument has type <code>struct pile *</code>. Both compilers refuse the program at that call, and nothing prints. The fix is <code>struct pile *p</code> with <code>p-&gt;slot[++p-&gt;top]</code>; even with the types matched, a by-value copy would change only the copy.</p>
+</section>
+<section data-id="r05.pop-empty">
+<p><b>The idea.</b> A pop on an empty linked stack reads through <code>NULL</code>. The caller must test for empty first, and a closing bracket with no opener is exactly that case.</p>
+<p>The text <code>(())</code> pushes twice and pops twice, so <code>balanced</code> returns 1 and the program prints it. The text <code>())</code> pushes once, pops once, and the third character pops an empty stack: <code>top-&gt;ch</code> reads <code>NULL</code> and the program dies. Only the two <code>checking</code> lines and the 1 appear before the crash.</p>
+</section>
+<section data-id="r05.deq-empty">
+<p><b>The idea.</b> Dequeue on an empty linked queue has the same fault as pop on an empty stack: <code>front</code> is <code>NULL</code> and <code>front-&gt;val</code> reads through it.</p>
+<p>One enqueue and one dequeue work and print <code>served 5</code>. That dequeue clears both pointers. The second dequeue starts with <code>front-&gt;val</code> on a <code>NULL</code> <code>front</code> and the program dies there. The guard is one test before the read: <code>if (front == NULL)</code>.</p>
+</section>
+<section data-id="r05.push-index">
+<p><b>The idea.</b> Push and pop are not mirror images. Push moves <code>top</code> before the write (<code>++top</code>); pop reads before it moves (<code>top--</code>).</p>
+<p>With <code>top</code> at -1, <code>slot[top++] = v</code> writes to <code>slot[-1]</code> and only then makes <code>top</code> 0. UBSan reports <code>index -1 out of bounds</code> on that line. The values then sit one place too low, so the pops read the wrong cells. With <code>slot[++top] = v</code> the program prints <code>5 8</code>.</p>
+</section>
+<section data-id="r05.cq-wrap">
+<p><b>The idea.</b> The wrap is the whole point of a circular queue. Without <code>% MAX</code> it is a linear queue that writes past its array.</p>
+<p>Four enqueues, three dequeues and a fifth enqueue bring <code>rear</code> to 4. The sixth call computes <code>nxt = 5</code>, which is not <code>front</code>, so the write goes to <code>slots[5]</code> in a five-slot array. UBSan reports an out-of-bounds index. With <code>(1 + rear) % MAX</code> the index is 0 and the program prints <code>44 55 66 77</code>.</p>
+</section>
+<section data-id="r05.prec-tie">
+<p><b>The idea.</b> Equal precedence pops. That is what makes <code>-</code> left-associative: <code>p-q-r</code> must mean <code>(p-q)-r</code>.</p>
+<p>With <code>&gt;</code>, the second <code>-</code> finds a <code>-</code> of equal rank on the stack and does not pop it, so both wait and come out at the end: <code>pqr--</code>, which is <code>p-(q-r)</code>. With <code>&gt;=</code> the first <code>-</code> leaves before the second goes on, and the output is <code>pq-r-</code>.</p>
+</section>
+<section data-id="r05.reverse">
+<p><b>The idea.</b> Pushing every character and then popping them all gives the string backwards. The last character pushed is the first out.</p>
+<p>The model answer fills <code>hold</code> from <code>s</code>, then writes back from the top down. The test prints <code>kcats|x||dc ba</code>: five letters reversed, a one-letter string unchanged, an empty string unchanged (the stack never fills, so both loops end at once), and <code>ab cd</code> becomes <code>dc ba</code>, with the space staying in the middle.</p>
+</section>
+<section data-id="r05.balanced">
+<p><b>The idea.</b> A text is balanced only if three tests all hold: no closer meets an empty stack, every closer matches the opener it pops, and the stack is empty at the end.</p>
+<p>The test prints <code>1000110</code>. <code>([x]{y})</code> and <code>{(a)[b]}</code> and the empty string pass. <code>(]</code> fails the kind test, <code>((</code> fails the empty-at-end test, <code>)</code> fails the empty-stack test, and <code>[(])</code> closes in the wrong order. Dropping any one of the three tests lets one of those through.</p>
+</section>
+<section data-id="r05.eval">
+<p><b>The idea.</b> Evaluate with one stack of numbers and take the right operand off first. For <code>-</code> and <code>/</code> the order decides the answer.</p>
+<p>The test prints <code>24 1 1 7 2</code>: <code>62+3*</code> is (6 + 2) * 3 = 24; <code>93-4/</code> is (9 - 3) / 4 = 1 in integer division; <code>82/3-</code> is 8 / 2 - 3 = 1; a lone <code>7</code> is 7; <code>51-2-</code> is (5 - 1) - 2 = 2. Pop the left operand first and the last result would be -2 from 2 - (5 - 1).</p>
+</section>
+<section data-id="r05.enqueue">
+<p><b>The idea.</b> Compute the next slot once, test it against <code>front</code> before changing anything, and only then store. A full queue must return 0 with both indexes untouched.</p>
+<p>On an empty queue <code>nxt</code> is 0, the test passes, and <code>front</code> becomes 0. In the test <code>MAX</code> is 4: enqueues of 20, 30, 40 and 50 all succeed, because with -1 for empty every slot is usable. The fifth, 60, would make <code>rear</code> land on <code>front</code>, so it returns 0 and changes nothing. After a dequeue returns 20, <code>front</code> is 1 and the enqueue of 70 wraps to slot 0. The test prints <code>111101 20 front=1 rear=0</code>.</p>
+</section>

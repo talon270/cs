@@ -1,0 +1,197 @@
+--- a/build/drill/shell.html
++++ b/build/drill/shell.html
+@@ -161,6 +161,21 @@
+ .opt[disabled] { pointer-events: none }
+ .opt pre { margin: 0; padding: 6px 10px; border-width: 2px; background: var(--surface-2); color: var(--ink) }
+ .opt pre::before { content: none }
++/* A multi option or an outcome is a toggle (PLAN-ds-drill.md B1): the square in its key column
++   fills when it is on, so the state never rests on colour alone. */
++.opt[aria-pressed] .k::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 5px; border: 2px solid currentColor; vertical-align: -1px }
++.opt[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--accent), var(--sh-sm) }
++.opt[aria-pressed="true"] .k::before { background: currentColor }
++.outcome { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) }
++/* Numbered code: an answer names a line by its number, so the gutter carries the numbers. */
++pre.num::before { content: "" }
++pre.num .ln { display: block; position: relative; min-height: 1.6em }
++pre.num .ln::before { content: attr(data-n); position: absolute; left: -54px; width: 40px; text-align: center; text-indent: 0; font: 700 11px/2.1 var(--mono); color: var(--muted) }
++.lbl { display: block; margin-top: 16px; font: 800 12px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .05em }
++.lbl + select, .lbl + input, .lbl + textarea { margin-top: 6px }
++select { display: block; width: 100%; max-width: 680px; min-height: 44px; margin-top: 16px; padding: 8px 10px; border: var(--bw) solid var(--line); border-radius: 0;
++  background: var(--surface-2); color: var(--ink); font: 400 14px/1.4 var(--mono) }
++select:focus { outline: 3px solid var(--accent); outline-offset: 2px }
+ textarea, input[type="text"] { width: 100%; max-width: 680px; display: block; margin-top: 16px; padding: 10px 12px; border: var(--bw) solid var(--line); border-radius: 0;
+   background: var(--surface-2); color: var(--ink); font: 400 14px/1.55 var(--mono); resize: vertical; box-shadow: inset 3px 3px 0 rgba(0, 0, 0, .08) }
+ textarea { overflow: hidden; resize: none }  /* it grows as you type instead (the input listener) */
+@@ -619,10 +634,16 @@
+   const MATURE = 21;
+   // Days of review the accuracy table looks back over.
+   const WINDOW = 30;
+-  const KIND = { mcq: "Choose one", out: "Write the output", code: "Write code" };
++  // An output card may end in a compile or run-time error (PLAN-ds-drill.md B1). When any card
++  // in the page does, every output card asks which of the three happens, so the box never gives it away.
++  const OUTCOMES = Object.values(D.items).some(it => it.t === "out" && it.fails);
++  const KIND = { mcq: "Choose one", multi: "Choose all that apply", out: OUTCOMES ? "Output or error" : "Write the output",
++    fixline: "Fix one line", code: "Write code" };
+   // The in-page C check is on when the build kept the cards' tests (COURSES cc).
+   const CC_ON = Object.values(D.items).some(it => it.test);
+-  const KIND_ROW = { mcq: "Choose one", out: "Write the output", code: CC_ON ? "Write code" : "Write code (self-marked)" };
++  const KIND_ROW = Object.assign({}, KIND, { code: CC_ON ? "Write code" : "Write code (self-marked)" });
++  // Today's accuracy table has one row per kind this page asks, in this order.
++  const KINDS = ["mcq", "multi", "out", "fixline", "code"].filter(k => Object.values(D.items).some(it => it.t === k));
+ 
+   const ALL = [];
+   const ROUND_OF = {};
+@@ -632,6 +653,13 @@
+   const $ = (s, el = document) => el.querySelector(s);
+   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+   const codeBlock = (s, cls = "code") => `<pre class="${cls}"><code>${esc(s)}</code></pre>`;
++  // Code whose answer names a line: each line carries its number, as the exam prints them.
++  const numbered = s => `<pre class="code num"><code>${s.split("\n").map((l, i) => `<span class="ln" data-n="${i + 1}">${esc(l)}</span>`).join("")}</code></pre>`;
++  // A picker of the code's lines, blank lines left out: naming a line is a choice, not typing.
++  const linePick = (s, id) => `<select id="${id}"><option value="">Pick a line</option>${s.split("\n").map((l, i) => l.trim()
++    ? `<option value="${i + 1}">Line ${i + 1}: ${esc(l.trim().length > 56 ? l.trim().slice(0, 55) + "…" : l.trim())}</option>` : "").join("")}</select>`;
++  // A fixed line is compared token by token: spacing never counts, a joined word does.
++  const toks = s => (String(s).match(/[A-Za-z_0-9]+|\S/g) || []).join(" ");
+   const strip = s => String(s || "").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/&quot;/g, '"');
+   const today = () => Sched.dayIndex(Date.now());
+   const dayLabel = (d, opts) => new Date(d * 86400000).toLocaleDateString("en-IN", Object.assign({ timeZone: "UTC" }, opts));
+@@ -845,7 +873,7 @@
+     const sched = scheduled();
+     const mature = sched.filter(id => state.cards[id].interval >= MATURE).length;
+     const since = t - WINDOW + 1;
+-    const acc = { mcq: [0, 0], out: [0, 0], code: [0, 0] }, ran = [0, 0];
++    const acc = Object.fromEntries(KINDS.map(k => [k, [0, 0]])), ran = [0, 0];
+     state.log.forEach(([d, id, ok, isReview, how]) => {
+       const it = D.items[id];
+       if (!it || !isReview || d < since) return;
+@@ -883,9 +911,9 @@
+ 
+       <div class="t-stats"><h3>How reviews are going</h3>
+       <table class="stats"><tr><th>Kind</th><th>Right first time</th><th>Over</th></tr>
+-        ${["mcq", "out", "code"].map(k => `<tr><td>${KIND_ROW[k]}</td><td${k === "code" && CC_ON ? ' class="mixed"' : ""}>${cell(k)}</td><td>reviews, last ${WINDOW} days</td></tr>`).join("")}
++        ${KINDS.map(k => `<tr><td>${KIND_ROW[k]}</td><td${k === "code" && CC_ON ? ' class="mixed"' : ""}>${cell(k)}</td><td>reviews, last ${WINDOW} days</td></tr>`).join("")}
+       </table>
+-      <p class="prose">Recognising the right line, predicting output and writing code are three skills, so they are three rows and never one figure. ${CC_ON ? "A code card is checked by running your answer in this page with xcc. One you mark yourself, by choice or because the compiler could not start, is counted apart" : "Code cards are marked by you against the model answer"}. Only reviews count here: a round's first quiz comes straight after the lesson and would flatter the number.</p>
++      <p class="prose">Recognising the right line, predicting output and writing code are different skills, so each kind is its own row and never one figure. ${CC_ON ? "A code card is checked by running your answer in this page with xcc. One you mark yourself, by choice or because the compiler could not start, is counted apart" : "Code cards are marked by you against the model answer"}. Only reviews count here: a round's first quiz comes straight after the lesson and would flatter the number.</p>
+       <p class="prose"><b>${sched.length}</b> of ${ALL.length} cards scheduled · <b>${mature}</b> mature (next review ${MATURE}+ days away) · streak <b>${liveStreak()}</b> day${liveStreak() === 1 ? "" : "s"}, ${state.streak.grace} grace day${state.streak.grace === 1 ? "" : "s"} left</p></div>
+ 
+       ${stub.length ? `<div class="t-stub"><h3>Stubborn cards</h3>
+@@ -1040,9 +1068,9 @@
+         <div class="qhead"><span>Question ${st.i + 1} / ${q.length}${mode === "review" ? ` · round ${r.n}` : ""}</span><span>${st.firstOK} right first time</span></div>
+         <div class="bar"><i style="width:${st.i / q.length * 100}%"></i></div>
+         <div class="qa"><div class="qcol">${tags}
+-        <div class="qtext">${it.q || (it.t === "out" ? "What does this print?" : "")}</div>
++        <div class="qtext">${it.q || (it.t === "out" ? (OUTCOMES ? "What happens when this is compiled and run?" : "What does this print?") : it.t === "fixline" ? "One line is wrong. Name it and write it corrected." : "")}</div>
+         ${it.msg ? codeBlock(it.msg, "out msg") : ""}
+-        ${it.code ? codeBlock(it.code) : ""}
++        ${it.code ? (it.t === "fixline" || (it.t === "out" && OUTCOMES) ? numbered(it.code) : codeBlock(it.code)) : ""}
+         ${it.stdin ? `<p class="src">The user types: <code>${esc(it.stdin.replace(/\n$/, "").replace(/\n/g, " ⏎ "))}</code></p>` : ""}
+         ${it.args ? `<p class="src">Run as: <code>./prog ${esc(it.args.join(" "))}</code></p>` : ""}
+         </div><div class="acol"><div id="ans" data-item="${entry.id}" data-rep="${entry.rep}"></div><div id="fbHost" aria-live="polite"></div></div></div>`;
+@@ -1079,6 +1107,106 @@
+           const n = +e.key;
+           if (!editing(e) && n >= 1 && n <= it.opts.length) { e.preventDefault(); pick(ans.querySelectorAll(".opt")[n - 1]); }
+         };
++      } else if (it.t === "multi") {
++        // Right only when every box matches, as the exam marks it: no part marks.
++        const order = shuffled(it.opts.length), want = new Set(it.a);
++        ans.innerHTML = `<div class="opts">${order.map((j, pos) => `<button class="opt" type="button" aria-pressed="false" data-j="${j}"><span class="k">${pos + 1}</span><span>${optHtml(it.opts[j])}</span></button>`).join("")}</div>
++          <div class="row"><button class="btn" id="chk" type="button">Check <kbd>Enter</kbd></button><span class="src">Pick every right option. One box wrong is a miss.</span></div>`;
++        const opts = [...ans.querySelectorAll(".opt")];
++        const flip = b => { if (!b.disabled) b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true"); };
++        opts.forEach(b => b.onclick = () => flip(b));
++        const check = () => {
++          if ($("#chk", ans).disabled) return;
++          const on = opts.filter(b => b.getAttribute("aria-pressed") === "true").map(b => +b.dataset.j);
++          const ok = on.length === want.size && on.every(j => want.has(j));
++          opts.forEach(b => { b.disabled = true; if (want.has(+b.dataset.j)) b.classList.add("right"); else if (on.includes(+b.dataset.j)) b.classList.add("wrong"); });
++          $("#chk", ans).disabled = true;
++          record(entry, ok);
++          feedback(ok ? "good" : "bad", ok ? "Right." : `Not quite. ${want.size === 1 ? "One option is" : want.size + " options are"} right; every box has to match.`, why);
++        };
++        $("#chk", ans).onclick = check;
++        me.key = e => {
++          if ($("#nextQ", fbHost)) return enterNext(e);
++          const n = +e.key;
++          if (!editing(e) && n >= 1 && n <= opts.length) { e.preventDefault(); flip(opts[n - 1]); }
++          // Enter checks even on a focused option, which Space toggles: one key never does both.
++          if (e.key === "Enter" && !editing(e)) { e.preventDefault(); check(); }
++        };
++      } else if (it.t === "fixline") {
++        ans.innerHTML = `<label class="lbl" for="lineIn">The wrong line</label>${linePick(it.code, "lineIn")}
++          <label class="lbl" for="fixIn">The line, corrected</label><input id="fixIn" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Pick a line, then edit it here">
++          <div class="row"><button class="btn" id="chk" type="button">Check <kbd>Enter</kbd></button><span class="src">Spacing does not count.</span></div>`;
++        const sel = $("#lineIn", ans), inp = $("#fixIn", ans), lines = it.code.split("\n");
++        // Picking a line puts its text in the box to edit, unless you have typed your own.
++        let filled = "";
++        sel.onchange = () => { if (inp.value === filled) inp.value = filled = sel.value ? lines[sel.value - 1].trim() : ""; };
++        sel.focus({ preventScroll: true });
++        const check = () => {
++          if (inp.readOnly) return;
++          const lineOK = +sel.value === it.bad;
++          const fixOK = [it.fix].concat(it.alt || []).some(f => toks(f) === toks(inp.value));
++          inp.readOnly = true; sel.disabled = true; $("#chk", ans).disabled = true;
++          const model = `<p>Line ${it.bad}, corrected:</p>${codeBlock(it.fix)}${it.alt && it.alt.length ? `<p class="src">Also accepted: ${it.alt.map(a => `<code>${esc(a)}</code>`).join(", ")}</p>` : ""}`;
++          if (lineOK && fixOK) { record(entry, true); feedback("good", "Right.", model + why); return; }
++          if (!lineOK) { record(entry, false); feedback("bad", sel.value ? `Line ${sel.value} is not the wrong one.` : "No line picked.", model + why); return; }
++          // The right line with another fix may still be right: your call, as on an output card.
++          feedback("bad", "Right line. Your fix is not one the build proved:", model + why +
++            `<div class="row"><button class="btn ghost" id="override" type="button">Mine does the same</button></div>`);
++          let counted = false;
++          const commit = ok2 => { if (!counted) { counted = true; record(entry, ok2); } };
++          $("#override", fbHost).onclick = () => { commit(true); advance(); };
++          $("#nextQ", fbHost).onclick = () => { commit(false); advance(); };
++        };
++        $("#chk", ans).onclick = check;
++        me.key = e => {
++          if (inp.readOnly) return enterNext(e);
++          if (e.key === "Enter" && e.target === inp) { e.preventDefault(); check(); }
++        };
++      } else if (it.t === "out" && OUTCOMES) {
++        // Three outcomes, as the exam asks them: the output; COMPILE ERROR and its line;
++        // RUNTIME ERROR, its line and what printed before it.
++        const SAYS = { "": "It runs and prints", compile: "COMPILE ERROR", runtime: "RUNTIME ERROR" };
++        const want = it.fails || "";
++        ans.innerHTML = `<div class="opts outcome" role="group" aria-label="What happens">${Object.entries(SAYS).map(([o, t], i) =>
++            `<button class="opt" type="button" aria-pressed="false" data-o="${o}"><span class="k">${i + 1}</span><span>${t}</span></button>`).join("")}</div>
++          <div id="atLine" hidden><label class="lbl" for="lineIn">At line</label>${linePick(it.code, "lineIn")}</div>
++          <div id="printed" hidden><label class="lbl" for="outIn" id="outLbl">The output</label><textarea id="outIn" rows="4" spellcheck="false" placeholder="Type the exact output, one line per line"></textarea></div>
++          <div class="row"><button class="btn" id="chk" type="button" disabled>Check <kbd>Ctrl+Enter</kbd></button><span class="src">Spaces inside a line count. Trailing spaces do not.</span></div>`;
++        const opts = [...ans.querySelectorAll(".opt")], sel = $("#lineIn", ans), inp = $("#outIn", ans);
++        let pick = null;
++        const choose = b => {
++          if (b.disabled) return;
++          pick = b.dataset.o;
++          opts.forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
++          $("#atLine", ans).hidden = !pick;
++          $("#printed", ans).hidden = pick === "compile";
++          $("#outLbl", ans).textContent = pick === "runtime" ? "What it printed before the error (blank if nothing)" : "The output";
++          $("#chk", ans).disabled = false;
++        };
++        opts.forEach(b => b.onclick = () => choose(b));
++        const check = () => {
++          if (pick === null || inp.readOnly) return;
++          const ok = pick === want && (!want || +sel.value === it.line) && (want === "compile" || normOut(inp.value) === normOut(it.a));
++          inp.readOnly = true; sel.disabled = true; $("#chk", ans).disabled = true; opts.forEach(x => x.disabled = true);
++          const real = (want ? `<p>${SAYS[want]} at line ${it.line}${want === "runtime" ? (it.a ? ", after printing:" : ", before printing anything.") : "."}</p>` : "") +
++            (want === "compile" || (want === "runtime" && !it.a) ? "" : codeBlock(it.a, "out"));
++          if (ok) { record(entry, true); feedback("good", "Right.", real + why); return; }
++          // The override is for spacing in an output, so it is offered only when the outcome and line were right.
++          const near = pick === want && (!want || +sel.value === it.line);
++          feedback("bad", "Does not match. What really happens:", real + why +
++            (near ? `<div class="row"><button class="btn ghost" id="override" type="button">Mine was right (spacing only)</button></div>` : ""));
++          let counted = false;
++          const commit = ok2 => { if (!counted) { counted = true; record(entry, ok2); } };
++          if (near) $("#override", fbHost).onclick = () => { commit(true); advance(); };
++          $("#nextQ", fbHost).onclick = () => { commit(false); advance(); };
++        };
++        $("#chk", ans).onclick = check;
++        me.key = e => {
++          if (inp.readOnly) return enterNext(e);
++          const n = +e.key;
++          if (!editing(e) && e.target.tagName !== "SELECT" && n >= 1 && n <= 3) { e.preventDefault(); choose(opts[n - 1]); }
++          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); check(); }
++        };
+       } else if (it.t === "out") {
+         const multi = it.a.includes("\n");
+         ans.innerHTML = (multi

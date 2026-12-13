@@ -218,7 +218,7 @@ int main(void) {
 <h4 class="part">The rule</h4>
 <p>The <code>&lt;math.h&gt;</code> functions take and return <code>double</code>; link with <code>-lm</code>. <code>ceil(x)</code> is the smallest integer ≥ x, <code>floor(x)</code> the largest ≤ x, and a cast to <code>int</code> drops the fraction, toward zero.</p>
 
-<h3>9. void main and Stdio.h</h3>
+<h3 data-id="r04.void-main">9. void main and Stdio.h</h3>
 <p>Two things in the deck's examples are worth unlearning now.</p>
 <ul><li><b><code>void main()</code></b> is not standard C. <code>main</code> returns <code>int</code>, the value the shell sees. gcc warns: <i>return type of 'main' is not 'int'</i>.</li>
 <li><b><code>#include&lt;Stdio.h&gt;</code></b> with a capital S works on Windows, where file names ignore case. On Linux the file is <code>stdio.h</code>, and gcc stops: <i>Stdio.h: No such file or directory</i>.</li></ul>

@@ -1,0 +1,117 @@
+<div class="lesson-map"><b>What you need first:</b> the singly linked list from rounds 2 and 3, and <code>malloc</code> and pointers to pointers from CSD101 (the C drill, <a href="c-drill.html">round 13, dynamic memory, and round 8, pointers</a>). A singly list has one way in and one way out. Two small changes to the node fix its two weak spots: a <b>circular</b> list closes the loop so the rear is reachable in O(1), and a <b>doubly</b> list adds a second pointer so you can walk back.
+<ol><li>A circular list: the last node points at the first</li><li>Walking one lap, and the empty list</li><li>Inserting and deleting at the ends of a ring</li><li>A doubly linked node</li><li>Inserting after a node</li><li>Unlinking a node</li><li>Which list costs what</li></ol></div>
+
+<h3 data-id="r04.ring">1. A circular list: the last node points at the first</h3>
+<p>In a circular list the <code>next</code> of the last node is not <code>NULL</code>: it is the first node. A non-empty ring has <b>no</b> <code>NULL</code> anywhere, so there is no end to detect. The list is tracked by <code>rear</code>, a pointer to the <b>last</b> node, and the first node is always <code>rear-&gt;next</code>.</p>
+<pre class="code"><code>struct cell { int v; struct cell *next; };
+struct cell p = {.v = 10}, q = {.v = 20}, r = {.v = 30};
+q.next = &amp;r;
+r.next = &amp;p;                 /* closes the loop */
+p.next = &amp;q;
+struct cell *rear = &amp;r;
+printf("rear %d, front %d\n", rear-&gt;v, rear-&gt;next-&gt;v);</code></pre><pre class="out"><code>rear 30, front 10</code></pre>
+<ol><li>Track the <b>rear</b>, not the front. From <code>rear</code> you reach both ends in one step: the rear is <code>rear</code>, the front is <code>rear-&gt;next</code>. Tracking only the front makes the rear a walk.</li><li>A one-node ring points at itself: <code>x.next = &amp;x</code>.</li><li>Walking <code>next</code> n times around an n-node ring lands you where you started, so a walk of k steps ends k mod n steps along.</li></ol>
+
+<h3 data-id="r04.ring-guard">2. Walking one lap, and the empty list</h3>
+<p>The loop that walks a singly list, <code>while (it != NULL)</code>, never ends on a ring: no node has a <code>NULL</code> to stop on. A ring walk stops when it gets <b>back to where it began</b>. That test must come <b>after</b> the first step, because the walk starts on the node it must stop at, so use <code>do … while</code>. Guard the empty list first: an empty ring is <code>rear == NULL</code>, and <code>rear-&gt;next</code> on it is a crash.</p>
+<pre class="code"><code>struct cell { int v; struct cell *next; };
+struct cell x = {.v = 4}, y = {.v = 9}, z = {.v = 1};
+x.next = &amp;y; y.next = &amp;z; z.next = &amp;x;
+struct cell *rear = &amp;z;
+if (rear != NULL) {                  /* an empty ring has no front */
+    struct cell *it = rear-&gt;next;
+    do {
+        printf("%d ", it-&gt;v);
+        it = it-&gt;next;
+    } while (it != rear-&gt;next);      /* one lap done */
+}
+printf("\n");</code></pre><pre class="out"><code>4 9 1</code></pre>
+<ol><li>The stop test compares with the <b>front</b>, <code>rear-&gt;next</code>. Compare with <code>rear</code> and the walk stops one node early, so the rear is never printed.</li><li>An operation that empties the ring must hand the caller <code>NULL</code> for <code>rear</code>, by returning the new rear or by taking <code>struct cell **</code>. A function that frees the only node but receives <code>rear</code> by value leaves the caller holding a dangling pointer.</li></ol>
+
+<h3 data-id="r04.ring-ops">3. Inserting and deleting at the ends of a ring</h3>
+<p>Inserting at the <b>front</b> and at the <b>rear</b> are the same two pointer writes: point the new node at the old front, then point <code>rear</code> at the new node. The only difference is the last step: for a rear insert the new node also becomes <code>rear</code>. Read the order carefully: writing <code>rear-&gt;next</code> first overwrites the only copy of the old front's address, and the new node ends up pointing at itself. Deleting the front is one write. Deleting the <b>rear</b> is the one operation that must walk: <code>rear</code> has no pointer back, so you walk from the front to the node before it.</p>
+<pre class="code"><code>struct cell { int v; struct cell *next; };
+struct cell x = {.v = 2}, y = {.v = 3}, f = {.v = 1}, g = {.v = 4};
+x.next = &amp;y; y.next = &amp;x;
+struct cell *rear = &amp;y;                  /* two nodes */
+struct cell *first = rear-&gt;next;
+f.next = first;                          /* front insert: first saved, ... */
+rear-&gt;next = &amp;f;                         /* ... then link the old tail to f */
+first = rear-&gt;next;
+g.next = first;                          /* rear insert: same writes ... */
+rear-&gt;next = &amp;g;
+rear = &amp;g;                               /* ... rear moves on */
+struct cell *gone = rear-&gt;next;          /* head delete: one write */
+rear-&gt;next = gone-&gt;next;
+struct cell *pred = rear-&gt;next;          /* tail delete: find its predecessor */
+int hops = 0;
+while (pred-&gt;next != rear) {
+    pred = pred-&gt;next;
+    hops++;
+}
+first = rear-&gt;next;
+pred-&gt;next = first;
+rear = pred;
+printf("rear %d, front %d, hops %d\n", rear-&gt;v, rear-&gt;next-&gt;v, hops);</code></pre><pre class="out"><code>rear 3, front 2, hops 1</code></pre>
+<ol><li>Front insert, rear insert and front delete cost O(1). Rear delete costs O(n): n − 2 hops to find the predecessor, here 1 for 3 nodes after the front delete.</li><li>The singleton is the special case of every operation: inserting into <code>NULL</code> makes the node point at itself, and deleting the only node leaves <code>rear = NULL</code>. A delete that finds <code>rear-&gt;next == rear</code> must set <code>rear</code> to <code>NULL</code>, not splice.</li></ol>
+
+<h3 data-id="r04.dnode">4. A doubly linked node</h3>
+<p>A doubly linked node holds the payload and <b>two</b> pointers: <code>prev</code> to the node before it and <code>next</code> to the node after it. The first node's <code>prev</code> is <code>NULL</code> and the last node's <code>next</code> is <code>NULL</code>. The price is one extra pointer per node; the payoff is that you can walk both ways and remove a node you already hold without finding its predecessor.</p>
+<pre class="code"><code>struct seg { char ch; struct seg *prev, *next; };
+struct seg p = {.ch = 'p'}, q = {.ch = 'q'}, r = {.ch = 'r'};
+p.next = &amp;q; q.prev = &amp;p;
+q.next = &amp;r; r.prev = &amp;q;
+for (struct seg *it = &amp;p; it != NULL; it = it-&gt;next) putchar(it-&gt;ch);
+putchar('\n');
+for (struct seg *it = &amp;r; it != NULL; it = it-&gt;prev) putchar(it-&gt;ch);
+putchar('\n');
+printf("%c %c\n", q.prev-&gt;next-&gt;ch, q.next-&gt;prev-&gt;ch);</code></pre><pre class="out"><code>pqr
+rqp
+q q</code></pre>
+<ol><li>For any node with both neighbours, <code>x-&gt;next-&gt;prev</code> and <code>x-&gt;prev-&gt;next</code> are <code>x</code> itself. A chain that goes forward and back lands on a node you can predict: count each <code>next</code> as +1 and each <code>prev</code> as −1.</li><li>Every link is stored twice, once in each direction. An update has to change <b>both</b> copies, or the list reads differently forwards and backwards.</li></ol>
+
+<h3 data-id="r04.dins">5. Inserting after a node</h3>
+<p>To put <code>nd</code> after the node <code>at</code>, four pointers change: the new node's own two, <code>at-&gt;next</code>, and the <code>prev</code> of the node that used to follow <code>at</code>. That last write is the one that gets forgotten, and it only exists when <code>at</code> is not the last node.</p>
+<pre class="code"><code>struct seg { int v; struct seg *prev, *next; };
+struct seg a = {.v = 1}, b = {.v = 2}, c = {.v = 3}, nd = {.v = 9};
+a.next = &amp;b; b.prev = &amp;a; b.next = &amp;c; c.prev = &amp;b;
+struct seg *at = &amp;b;
+nd.prev = at;                        /* new node: back link */
+nd.next = at-&gt;next;                  /* its forward link */
+if (at-&gt;next != NULL)
+    at-&gt;next-&gt;prev = &amp;nd;            /* old follower: back link */
+at-&gt;next = &amp;nd;                      /* predecessor links forward */
+for (struct seg *it = &amp;c; it != NULL; it = it-&gt;prev)
+    printf("%d ", it-&gt;v);
+printf("\n");</code></pre><pre class="out"><code>3 9 2 1</code></pre>
+<ol><li>Order matters for steps 2 to 4: <code>at-&gt;next</code> must be read (step 2 and 3) before step 4 overwrites it.</li><li>Leave step 3 out and the forward walk still prints 1, 2, 9, 3; only the <b>backward</b> walk, which skips 9, shows the bug. A forward-only test never finds it.</li><li>To insert at the front, the new node's <code>prev</code> is <code>NULL</code>, the old head's <code>prev</code> becomes the new node (if there is an old head), and the head pointer moves.</li></ol>
+
+<h3 data-id="r04.ddel">6. Unlinking a node</h3>
+<p>To remove a node you already hold, make its two neighbours point at each other: the one before it skips forward, the one after it skips back. The ends are the special cases. If the node is the first, there is no predecessor and the <b>head pointer</b> moves to <code>next</code>. If it is the last, there is no follower and nothing needs writing there. Removing a node you have to <b>find</b> first is still O(n); removing one you hold is O(1), which a singly list cannot do.</p>
+<pre class="code"><code>struct seg { int v; struct seg *prev, *next; };
+struct seg d = {.v = 4}, c = {.v = 3, .next = &amp;d}, b = {.v = 2, .next = &amp;c}, a = {.v = 1, .next = &amp;b};
+b.prev = &amp;a; c.prev = &amp;b; d.prev = &amp;c;
+struct seg *start = &amp;a;
+struct seg *dead = &amp;a;                   /* remove the head */
+if (dead-&gt;prev != NULL)
+    dead-&gt;prev-&gt;next = dead-&gt;next;
+else
+    start = dead-&gt;next;
+if (dead-&gt;next != NULL)
+    dead-&gt;next-&gt;prev = dead-&gt;prev;
+for (struct seg *it = start; it != NULL; it = it-&gt;next)
+    printf("%d ", it-&gt;v);
+printf("| start %d, its prev is %s\n", start-&gt;v, start-&gt;prev == NULL ? "NULL" : "set");</code></pre><pre class="out"><code>2 3 4 | start 2, its prev is NULL</code></pre>
+<ol><li>The two <code>if</code> tests are the whole difference between a node in the middle and a node at an end. Write both, in either order, and the middle case works with them too.</li><li>A one-node list is both first and last: the head becomes <code>NULL</code> and neither neighbour exists. The test <code>(*start)-&gt;prev = NULL</code> written without a guard crashes there, because <code>*start</code> is now <code>NULL</code>.</li><li>Free the node only after both repairs.</li></ol>
+
+<h3 data-id="r04.compare">7. Which list costs what</h3>
+<table><tr><th>Operation</th><th>Singly (head only)</th><th>Circular (rear)</th><th>Doubly</th></tr>
+<tr><td>Insert at the front</td><td>O(1)</td><td>O(1)</td><td>O(1)</td></tr>
+<tr><td>Insert at the rear</td><td>O(n)</td><td>O(1)</td><td>O(n), or O(1) if you also keep a tail pointer</td></tr>
+<tr><td>Delete the first</td><td>O(1)</td><td>O(1)</td><td>O(1)</td></tr>
+<tr><td>Delete the last</td><td>O(n)</td><td>O(n)</td><td>O(n) to find it, O(1) to unlink; O(1) with a tail pointer</td></tr>
+<tr><td>Delete a node you hold</td><td>O(n): find the one before</td><td>O(n)</td><td>O(1)</td></tr>
+<tr><td>Walk backwards</td><td>not possible</td><td>not possible</td><td>O(n)</td></tr>
+<tr><td>Search for a value</td><td>O(n)</td><td>O(n)</td><td>O(n)</td></tr>
+<tr><td>Extra pointers per node</td><td>none</td><td>none</td><td>one</td></tr></table>
+<p>A circular list gives you O(1) at <b>both</b> ends for inserting and deleting the front, with no extra memory per node. It does not give you a way back, and deleting the last still walks. A doubly list is the only one that walks both ways and unlinks a held node in O(1), and it pays one pointer per node and two writes per link. Neither one beats O(n) for search.</p>

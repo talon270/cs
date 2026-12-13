@@ -1,0 +1,385 @@
+<div class="lesson-map"><b>What you need first:</b> round 5's queue (an array with a front and a back), round 3's insert at the head of a list, and round 6's recursion on a tree. A <b>graph</b> is a set of things and the links between them, with no root and no parent: any vertex may link to any other. Everything in this round is one question asked three ways: how do you <i>store</i> those links, and how do you <i>visit</i> every vertex once.
+<ol><li>The words</li><li>The adjacency matrix</li><li>The adjacency list</li><li>Matrix or list?</li><li>Breadth-first search</li><li>Depth-first search</li><li>What a walk costs, and what it reaches</li></ol></div>
+
+<h3 data-id="r08.terms">1. The words</h3>
+<p>A graph is a set of <b>vertices</b> and a set of <b>edges</b>, each edge a pair of vertices. In an <b>undirected</b> graph the edge <code>p-q</code> is the same as <code>q-p</code>; in a <b>directed</b> graph it is an arrow with a tail and a head. From here on, graphs are <b>simple</b>: no edge from a vertex to itself, no pair joined twice. Vertices are numbered from 0, as C arrays are.</p>
+<table><tr><th>Term</th><th>Meaning</th><th>A number to hold on to</th></tr>
+<tr><td>Degree</td><td>how many edges touch the vertex (in a directed graph: in-degree and out-degree)</td><td>the degrees of an undirected graph add up to <b>2 × edges</b>, since each edge has two ends</td></tr>
+<tr><td>Path</td><td>vertices in a row, each pair joined by an edge; its length counts edges</td><td>a <b>simple</b> path repeats no vertex</td></tr>
+<tr><td>Cycle</td><td>a path that comes back to its first vertex</td><td>a simple cycle repeats only that first vertex</td></tr>
+<tr><td>Connected</td><td>a path joins every pair of vertices</td><td>otherwise the graph falls into <b>components</b>; a vertex with no neighbours is a component by itself</td></tr>
+<tr><td>Complete graph</td><td>every pair of vertices is joined</td><td>n vertices, <b>n(n − 1)/2</b> edges: 6 vertices, 15 edges</td></tr>
+<tr><td>Tree</td><td>connected, with no cycle</td><td>n vertices, <b>n − 1</b> edges</td></tr></table>
+<p>The last two rows give a test. A connected graph needs <b>at least n − 1 edges</b>. A connected graph with exactly n − 1 is a tree. One more edge gives a cycle. The cell below counts degrees from an edge list: the graph has a triangle on 0, 1, 2 and a path on 3, 4, 5, so two components.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+#define VERTS 6
+
+int main(void) {
+    const char *wires[] = {"01", "02", "12", "34", "35"};
+    int degree[VERTS] = {0};
+    for (int at = 0; at &lt; 5; at++) {
+        degree[wires[at][0] - '0']++;
+        degree[wires[at][1] - '0']++;
+    }
+    int sum = 0;
+    for (int at = 0; at &lt; VERTS; at++) {
+        printf("%d ", degree[at]);
+        sum += degree[at];
+    }
+    printf("\nsum %d, edges %d\n", sum, 5);
+    return 0;
+}</code></pre><pre class="out"><code>2 2 2 2 1 1
+sum 10, edges 5</code></pre>
+<div class="warn"><b>An even sum is not enough for a list of degrees.</b> The list 3 3 3 1 adds up to 10, and still no simple graph on 4 vertices has it: each of the three vertices of degree 3 touches every other vertex, so the fourth would have degree 3, not 1. Two things must hold: an even sum, and a way to wire the degrees without repeating an edge. The usual test: take the largest degree d, remove that vertex, subtract 1 from the next d largest degrees, and repeat; a negative number means no graph.</div>
+<details class="check"><summary>A graph on 9 vertices is connected and has 8 edges. Can it have a cycle?</summary><p>No. A connected graph on n vertices has at least n − 1 edges, and with exactly n − 1 it is a tree, so it has no cycle. Every edge added after the 8th closes a cycle.</p></details>
+
+<h3 data-id="r08.matrix">2. The adjacency matrix</h3>
+<p>The <b>adjacency matrix</b> is a V × V array: <code>grid[row][col]</code> is 1 when there is an edge from <code>row</code> to <code>col</code>, else 0. For an undirected graph the edge is stored <b>twice</b>, in both cells, so the matrix equals its own transpose. A simple graph has a 0 diagonal.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+#define VERTS 5
+
+int grid[VERTS][VERTS];
+
+void join(int row, int col) {
+    grid[row][col] = 1;
+    grid[col][row] = 1;
+}
+
+int main(void) {
+    join(0, 1);
+    join(1, 2);
+    join(1, 3);
+    join(3, 4);
+    for (int row = 0; row &lt; VERTS; row++) {
+        int along = 0;
+        for (int col = 0; col &lt; VERTS; col++) {
+            printf("%d", grid[row][col]);
+            along += grid[row][col];
+        }
+        printf("  row sum %d\n", along);
+    }
+    return 0;
+}</code></pre><pre class="out"><code>01000  row sum 1
+10110  row sum 3
+01000  row sum 1
+01001  row sum 2
+00010  row sum 1</code></pre>
+<p>Read the cell: each row sum is the degree of that vertex (vertex 1 has 3 neighbours: 0, 2 and 3), and the whole matrix holds <b>2E</b> ones, here 8 for 4 edges. In a <b>directed</b> graph an edge is stored once: a row sum is the out-degree and a column sum is the in-degree.</p>
+<div class="warn"><b>Forget the mirror write and the graph becomes directed without telling you.</b> If <code>join</code> sets only <code>grid[row][col]</code>, every edge points one way. The row sums then count only edges that leave the vertex, which is how a degree list comes out too small. The fix-line card shows this.</div>
+<details class="check"><summary>Is "is 3 adjacent to 4?" a loop or one read?</summary><p>One read: <code>grid[3][4]</code>. That is the matrix's strength. Listing all neighbours of 3 is a loop over a whole row of V cells, even when 3 has one neighbour.</p></details>
+
+<h3 data-id="r08.list">3. The adjacency list</h3>
+<p>The <b>adjacency list</b> keeps, for each vertex, a linked list of its neighbours: <code>nbr[p]</code> is the head of p's list. An undirected edge is stored <b>twice</b>, once in each endpoint's list, so the lists hold <b>2E</b> nodes in all; a directed edge is stored once, in its tail's list, so they hold E. The lesson's <code>join</code> inserts at the <b>head</b>, as round 3's insert-at-front does, which takes constant time.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+#define VERTS 5
+
+struct arc { int dest; struct arc *rest; };
+struct arc *nbr[VERTS];
+
+void push_arc(int src, int tip) {
+    struct arc *fresh = malloc(sizeof *fresh);
+    fresh-&gt;dest = tip;
+    fresh-&gt;rest = nbr[src];
+    nbr[src] = fresh;
+}
+
+void join(int p, int q) {
+    push_arc(p, q);
+    push_arc(q, p);
+}
+
+void wipe(void) {
+    for (int at = 0; at &lt; VERTS; at++) {
+        struct arc *it = nbr[at];
+        while (it != NULL) {
+            struct arc *gone = it;
+            it = it-&gt;rest;
+            free(gone);
+        }
+        nbr[at] = NULL;
+    }
+}
+
+int main(void) {
+    join(1, 2);
+    join(1, 3);
+    join(1, 4);
+    join(3, 4);
+    for (int at = 0; at &lt; VERTS; at++) {
+        printf("%d:", at);
+        for (struct arc *it = nbr[at]; it != NULL; it = it-&gt;rest)
+            printf(" %d", it-&gt;dest);
+        printf("\n");
+    }
+    wipe();
+    return 0;
+}</code></pre><pre class="out"><code>0:
+1: 4 3 2
+2: 1
+3: 4 1
+4: 3 1</code></pre>
+<p>Look at vertex 1: the calls named 2, then 3, then 4, and the list reads <code>4 3 2</code>. <b>Prepending reverses the order the edges arrived in.</b> That matters later, because BFS and DFS take neighbours in list order, so the order you call <code>join</code> in changes the walk.</p>
+<div class="warn"><b>An empty list is NULL, and NULL has no <code>rest</code>.</b> Vertex 0 above has no neighbours. A loop that walks to the last node with <code>it->rest != NULL</code> reads through NULL on vertex 0 and stops the program. Test the head first.</div>
+<details class="check"><summary>The calls are <code>join(0, 1)</code>, <code>join(0, 2)</code>, <code>join(0, 3)</code> in that order. What is vertex 0's list?</summary><p><code>3 2 1</code>. Each call puts the new neighbour in front of the others.</p></details>
+
+<h3 data-id="r08.compare">4. Matrix or list?</h3>
+<table><tr><th>Question</th><th>Matrix</th><th>Lists</th></tr>
+<tr><td>Are p and q adjacent?</td><td>one read, O(1)</td><td>walk p's list, O(degree of p)</td></tr>
+<tr><td>All neighbours of p</td><td>scan a row, O(V)</td><td>walk p's list, O(degree of p)</td></tr>
+<tr><td>Memory</td><td>V × V cells, O(V²)</td><td>V heads and 2E nodes (E if directed), O(V + E)</td></tr>
+<tr><td>Add an edge</td><td>one or two writes, O(1)</td><td>one prepend or two, O(1)</td></tr>
+<tr><td>Fits best</td><td>a <b>dense</b> graph, E near V²</td><td>a <b>sparse</b> graph, E near V</td></tr></table>
+<p>Most real graphs are sparse, which is why lists are the default. The cell counts a path-like graph of 8 vertices and 7 edges both ways.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+#define VERTS 8
+
+struct arc { int dest; struct arc *rest; };
+struct arc store[40];
+int taken;
+struct arc *nbr[VERTS];
+
+void push_arc(int src, int tip) {
+    store[taken].dest = tip;
+    store[taken].rest = nbr[src];
+    nbr[src] = &amp;store[taken++];
+}
+
+void join(int p, int q) {
+    push_arc(p, q);
+    push_arc(q, p);
+}
+
+int main(void) {
+    join(0, 1);
+    join(0, 2);
+    join(1, 3);
+    join(2, 4);
+    join(3, 5);
+    join(4, 6);
+    join(5, 7);
+    printf("matrix cells %d, list nodes %d, list heads %d\n", VERTS * VERTS, taken, VERTS);
+    return 0;
+}</code></pre><pre class="out"><code>matrix cells 64, list nodes 14, list heads 8</code></pre>
+<p>The matrix has 64 cells for a graph that has 7 edges; the lists hold 14 nodes, twice the edge count. With 1,000 vertices and 1,500 edges the gap is 1,000,000 cells against 3,000 nodes and 1,000 heads. The matrix wins when the graph is nearly complete: at E near V² the lists hold about as many nodes as the matrix has cells, and each node is bigger than a cell.</p>
+<details class="check"><summary>A directed graph has 13 vertices and 21 edges. How many list nodes? And the same count of edges, undirected?</summary><p>21 nodes when directed, one per edge. 42 when undirected, two per edge. The heads are 13 in both cases and are not list nodes.</p></details>
+
+<h3 data-id="r08.bfs">5. Breadth-first search</h3>
+<p><b>BFS</b> visits a vertex, then every vertex one edge away, then every vertex two edges away, and so on. It keeps a <b>queue</b>: take a vertex from the front, and put each neighbour not seen before at the back. The rule that makes it work is to <b>mark a vertex when you put it in the queue</b>, not when you take it out. Mark late and a vertex that two queued vertices both reach goes in the queue twice.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+#define VERTS 7
+
+struct arc { int dest; struct arc *rest; };
+struct arc store[40];
+int taken;
+struct arc *nbr[VERTS];
+
+void push_arc(int src, int tip) {
+    store[taken].dest = tip;
+    store[taken].rest = nbr[src];
+    nbr[src] = &amp;store[taken++];
+}
+
+void join(int p, int q) {
+    push_arc(p, q);
+    push_arc(q, p);
+}
+
+int main(void) {
+    join(0, 1);
+    join(0, 2);
+    join(1, 3);
+    join(2, 3);
+    join(2, 4);
+    join(4, 5);
+    int known[VERTS] = {0}, hops[VERTS] = {0}, line[VERTS];
+    int lead = 0, tail = 0;
+    known[0] = 1;
+    line[tail++] = 0;
+    while (lead &lt; tail) {
+        int spot = line[lead++];
+        printf("%d:%d ", spot, hops[spot]);
+        for (struct arc *it = nbr[spot]; it != NULL; it = it-&gt;rest)
+            if (!known[it-&gt;dest]) {
+                known[it-&gt;dest] = 1;
+                hops[it-&gt;dest] = hops[spot] + 1;
+                line[tail++] = it-&gt;dest;
+            }
+    }
+    printf("\n");
+    return 0;
+}</code></pre><pre class="out"><code>0:0 2:1 1:1 4:2 3:2 5:3</code></pre>
+<p>The cell prints each vertex with its <b>level</b>, the number of edges on the shortest path from the start. Trace the queue; each row takes the front vertex and shows what is queued after it.</p>
+<table><tr><th>Step</th><th>Taken from the front</th><th>Put at the back</th><th>Queue afterwards</th></tr>
+<tr><td>0</td><td>(start)</td><td>0</td><td>0</td></tr>
+<tr><td>1</td><td>0</td><td>2, 1 (the list of 0 is <code>2 1</code>)</td><td>2 1</td></tr>
+<tr><td>2</td><td>2</td><td>4, 3 (0 is already marked)</td><td>1 4 3</td></tr>
+<tr><td>3</td><td>1</td><td>nothing: 3 and 0 are marked</td><td>4 3</td></tr>
+<tr><td>4</td><td>4</td><td>5</td><td>3 5</td></tr>
+<tr><td>5</td><td>3</td><td>nothing</td><td>5</td></tr>
+<tr><td>6</td><td>5</td><td>nothing</td><td>(empty)</td></tr></table>
+<p>The order is the order of the dequeues: <code>0 2 1 4 3 5</code>. Vertex 6 has no edge, so the walk never reaches it: <b>a walk from one vertex reaches only that vertex's component.</b> Because BFS finishes every level before the next, the level it prints is the fewest edges from the start. That is its use: shortest paths when every edge counts the same.</p>
+<div class="warn"><b>BFS finds fewest edges, not least weight.</b> If edges carry costs, the path with fewest edges can cost more. Round 9's Dijkstra is the answer to weighted paths.</div>
+<details class="check"><summary>In the trace, why does vertex 3 appear once even though both 1 and 2 have it as a neighbour?</summary><p>Vertex 2 marks it when it queues it (step 2). When 1 is taken, 3 is already marked and is skipped. With late marking, 1 would queue it a second time.</p></details>
+
+<h3 data-id="r08.dfs">6. Depth-first search</h3>
+<p><b>DFS</b> goes as deep as it can along one edge before it tries another: visit the vertex, mark it, and for each neighbour not yet marked, run DFS on it. The recursion <i>is</i> the stack: the calls waiting to resume are the path from the start to the vertex you are at.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+#define VERTS 7
+
+struct arc { int dest; struct arc *rest; };
+struct arc store[40];
+int taken;
+struct arc *nbr[VERTS];
+
+void push_arc(int src, int tip) {
+    store[taken].dest = tip;
+    store[taken].rest = nbr[src];
+    nbr[src] = &amp;store[taken++];
+}
+
+void join(int p, int q) {
+    push_arc(p, q);
+    push_arc(q, p);
+}
+
+int known[VERTS], active, peak;
+
+void dfs(int spot) {
+    known[spot] = 1;
+    active++;
+    if (active &gt; peak)
+        peak = active;
+    printf("%d ", spot);
+    for (struct arc *it = nbr[spot]; it != NULL; it = it-&gt;rest)
+        if (!known[it-&gt;dest])
+            dfs(it-&gt;dest);
+    active--;
+}
+
+int main(void) {
+    join(0, 1);
+    join(0, 2);
+    join(1, 3);
+    join(2, 3);
+    join(2, 4);
+    join(4, 5);
+    dfs(0);
+    printf("\npeak %d active calls\n", peak);
+    return 0;
+}</code></pre><pre class="out"><code>0 2 4 5 3 1
+peak 4 active calls</code></pre>
+<p>Same graph, same lists as the BFS cell, a different order: <code>0 2 4 5 3 1</code>. At 0 the list is <code>2 1</code>, so 2 is tried first, and the walk goes 0, 2, 4, 5 before it has to come back. When 5 has no unmarked neighbour the call returns to 4, then to 2, which tries 3, and 3 tries 1. <b>The peak of 4 active calls is the longest chain of waiting calls</b>, here 0, 2, 4, 5; a chain 0, 2, 3, 1 is just as long.</p>
+<p>Without recursion, use an array as a stack: look at the vertex on top; if it has an unmarked neighbour, mark it, print it and push it; if not, pop. It takes the same neighbour order, so it prints the same walk.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+#define VERTS 7
+
+struct arc { int dest; struct arc *rest; };
+struct arc store[40];
+int taken;
+struct arc *nbr[VERTS];
+
+void push_arc(int src, int tip) {
+    store[taken].dest = tip;
+    store[taken].rest = nbr[src];
+    nbr[src] = &amp;store[taken++];
+}
+
+void join(int p, int q) {
+    push_arc(p, q);
+    push_arc(q, p);
+}
+
+int main(void) {
+    join(0, 1);
+    join(0, 2);
+    join(1, 3);
+    join(2, 3);
+    join(2, 4);
+    join(4, 5);
+    int known[VERTS] = {0}, stack[VERTS], top = 0;
+    known[0] = 1;
+    printf("0 ");
+    stack[top++] = 0;
+    while (top &gt; 0) {
+        int spot = stack[top - 1];
+        struct arc *it = nbr[spot];
+        while (it != NULL &amp;&amp; known[it-&gt;dest])
+            it = it-&gt;rest;
+        if (it == NULL)
+            top--;
+        else {
+            known[it-&gt;dest] = 1;
+            printf("%d ", it-&gt;dest);
+            stack[top++] = it-&gt;dest;
+        }
+    }
+    printf("\n");
+    return 0;
+}</code></pre><pre class="out"><code>0 2 4 5 3 1</code></pre>
+<div class="warn"><b>DFS and BFS both need the marks.</b> Without <code>known</code>, a graph with a cycle sends DFS around it forever: the recursion never returns and the stack runs out. Marking is also what keeps each vertex visited once.</div>
+<details class="check"><summary>The lists are built by <code>join(0, 3)</code> then <code>join(0, 5)</code>. Which does <code>dfs(0)</code> try first?</summary><p>5. The list of 0 is <code>5 3</code>, because the second call went in front. DFS follows list order.</p></details>
+
+<h3 data-id="r08.cost">7. What a walk costs, and what it reaches</h3>
+<p>With lists, BFS and DFS cost <b>O(V + E)</b>: each vertex is taken once, and each list node is looked at once from the vertex that holds it, which is 2E nodes in all. With a matrix they cost <b>O(V²)</b>, since every vertex means a scan of a row of V cells. The extra memory is O(V): the marks, and a queue or a stack.</p>
+<table><tr><th></th><th>BFS</th><th>DFS</th></tr>
+<tr><td>Holds</td><td>a queue</td><td>a stack, or the recursion</td></tr>
+<tr><td>Memory shape</td><td>wide: a whole level at once</td><td>narrow: one path from the start</td></tr>
+<tr><td>Visits in the order</td><td>by distance from the start</td><td>branch by branch</td></tr>
+<tr><td>Best for</td><td>fewest-edge paths, levels</td><td>exploring everything, and (named only, not taught here) cycles and ordering</td></tr></table>
+<p>One start reaches one component. To <b>count components</b>, try every vertex as a start: each time you meet an unmarked vertex, you have found a new component, so count it and walk it.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+#define VERTS 8
+
+struct arc { int dest; struct arc *rest; };
+struct arc store[40];
+int taken;
+struct arc *nbr[VERTS];
+
+void push_arc(int src, int tip) {
+    store[taken].dest = tip;
+    store[taken].rest = nbr[src];
+    nbr[src] = &amp;store[taken++];
+}
+
+void join(int p, int q) {
+    push_arc(p, q);
+    push_arc(q, p);
+}
+
+int known[VERTS];
+
+void touch(int spot) {
+    known[spot] = 1;
+    for (struct arc *it = nbr[spot]; it != NULL; it = it-&gt;rest)
+        if (!known[it-&gt;dest])
+            touch(it-&gt;dest);
+}
+
+int main(void) {
+    join(0, 5);
+    join(5, 2);
+    join(1, 6);
+    join(3, 7);
+    int parts = 0;
+    for (int at = 0; at &lt; VERTS; at++)
+        if (!known[at]) {
+            parts++;
+            touch(at);
+            printf("component %d starts at %d\n", parts, at);
+        }
+    return 0;
+}</code></pre><pre class="out"><code>component 1 starts at 0
+component 2 starts at 1
+component 3 starts at 3
+component 4 starts at 4</code></pre>
+<p>Four components, not three: vertex 4 has no edge, and a vertex alone counts. The loop starts a walk at 0, 1, 3 and 4 and at no other vertex, because 5, 2, 6 and 7 were marked by those walks.</p>
+<details class="check"><summary>Why is a walk O(V + E) and not O(V × E)?</summary><p>No vertex is taken twice, and no list node is looked at twice. Work per vertex is its own list, and the lists add up to 2E nodes. V × E would mean walking all E edges for every vertex.</p></details>
