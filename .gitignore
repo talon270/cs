@@ -20,3 +20,6 @@ duolingcc-progress.*.json
 
 # CSD102 course material (PLAN-ds-drill.md A3): the lecturer's slides, papers and keys; read, never redistributed.
 CSD102/
+
+# build/build_site.py output, deployed to Vercel (PLAN-ds-drill.md follow-up)
+site/
