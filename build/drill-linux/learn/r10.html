@@ -1,0 +1,229 @@
+<div class="lesson-map"><b>What you need first:</b> round 3 (pipes and <code>grep</code>), round 4 (<code>$( )</code> and <code>$?</code>) and round 8 (root and <code>sudo</code>). On Windows you download an installer from a web site. On Arch you ask one program, <code>pacman</code>, for every piece of software, and it remembers which file came from which package. This round is that program: what it knows, how to install and remove, how to update without breaking the system, and the AUR, which pacman does not touch.
+<ol><li>A package, and the database that tracks it</li><li>Repositories, and searching them</li><li>Install and remove</li><li>Explicit, dependency, orphan</li><li>Update the whole system, never half of it</li><li>Version numbers</li><li>Config files: .pacnew and .pacsave</li><li>The cache, and going back a version</li><li>The AUR: recipes that nobody checked</li></ol></div>
+
+<h3>1. A package, and the database that tracks it</h3>
+<!-- box: fx=installed -->
+<p><b>A package is an archive of files, with a label.</b> The label names the package, its version, what it needs (its dependencies), and which of its files are config files. <code>pacman</code> unpacks the files into place and writes the label into its database, under <code>/var/lib/pacman/local</code>. So it can always answer two questions: what is installed, and which package put a file there.</p>
+<p><b>The box has its own small repository,</b> called <code>drill</code>, with three made-up packages: <code>libdemo</code>, a library; <code>hello</code>, a program that needs it; and <code>newtool</code>. Your machine's packages put their files in <code>/usr</code>; the box's <code>/usr</code> is read-only, so these put theirs in <code>/opt</code> and <code>/etc</code>. In this idea, <code>hello</code> and <code>libdemo</code> are installed.</p>
+<p>pacman's flags have a pattern. <b>A capital letter is the operation</b>, and lower-case letters change it:</p>
+<table><tr><th>Operation</th><th>Means</th><th>Needs root</th></tr>
+<tr><td><code>-Q</code></td><td>query: ask the local database what is installed</td><td>no</td></tr>
+<tr><td><code>-S</code></td><td>sync: talk to the repositories, and install from them</td><td>to install</td></tr>
+<tr><td><code>-R</code></td><td>remove</td><td>yes</td></tr>
+<tr><td><code>-U</code></td><td>upgrade from a file: install a package file you already have</td><td>yes</td></tr></table>
+<p><b>On your machine, <code>pacman -Q</code> prints hundreds of lines,</b> one per package, so you send it through <code>head</code>, <code>grep</code> or <code>wc</code>. The box does that too, for a second reason: when pacman writes to a terminal, it also sends two codes that hide and show the cursor. You never see them, but the drill compares every byte. So in this round, each pacman command whose output is shown ends in a pipe, here and on the cards. A pipe that only passes the text on is <code>| cat</code>; leave it off on your machine.</p>
+<pre class="code"><code>pacman -Q | head</code></pre>
+<pre class="out"><code>hello 1.0-1
+libdemo 2.1-3</code></pre>
+<pre class="code"><code>pacman -Qq | wc -l</code></pre>
+<pre class="out"><code>2</code></pre>
+<p><code>-q</code> (quiet) drops the version, so the names can feed another command. <code>-Qi</code> prints the label of one package. It is long; pick out lines with <code>grep</code>:</p>
+<pre class="code"><code>pacman -Qi hello | grep -E '^(Version|Depends On|Required By)'</code></pre>
+<pre class="out"><code>Version         : 1.0-1
+Depends On      : libdemo
+Required By     : None</code></pre>
+<p><code>-Ql</code> lists the files a package owns, and <code>-Qo</code> goes the other way, from a file to its package:</p>
+<pre class="code"><code>pacman -Ql hello | grep -v '/$'</code></pre>
+<pre class="out"><code>hello /etc/hello.conf
+hello /opt/hello/hello</code></pre>
+<pre class="code"><code>pacman -Qo /opt/hello/hello | cat</code></pre>
+<pre class="out"><code>/opt/hello/hello is owned by hello 1.0-1</code></pre>
+<p>Every <code>-Q</code> only reads, so ada runs them all without <code>sudo</code>.</p>
+<details class="check"><summary>A file <code>/etc/foo.conf</code> is on your disk and you do not know where it came from. Which command asks?</summary><p><code>pacman -Qo /etc/foo.conf</code>. If no package owns it, pacman says so: you, or a program, made it by hand.</p></details>
+
+<h3>2. Repositories, and searching them</h3>
+<!-- box: fx=installed -->
+<p><b>A repository is a server with packages and one list of them, the database.</b> pacman keeps a copy of each repository's list in <code>/var/lib/pacman/sync</code>. Arch's main ones are <code>core</code> and <code>extra</code>; the box has <code>drill</code>, which is a folder, <code>/srv/repo</code>, and not a server:</p>
+<pre class="code"><code>ls /var/lib/pacman/sync</code></pre>
+<pre class="out"><code>drill.db</code></pre>
+<p><b><code>-s</code> means search, and the operation decides where.</b> <code>-Ss</code> searches the repositories' lists: what could I install? <code>-Qs</code> searches the installed packages: what do I have? Each match is two lines, the name and the description:</p>
+<pre class="code"><code>pacman -Ss demo | cat</code></pre>
+<pre class="out"><code>drill/libdemo 2.1-3 [installed]
+    libdemo, made for the drill</code></pre>
+<pre class="code"><code>pacman -Qs demo | cat</code></pre>
+<pre class="out"><code>local/libdemo 2.1-3
+    libdemo, made for the drill</code></pre>
+<p>On your machine the first word reads <code>core/</code> or <code>extra/</code>. <code>-Si</code> prints a repository package's label, as <code>-Qi</code> does for an installed one:</p>
+<pre class="code"><code>pacman -Si hello | grep -E '^(Repository|Version|Depends On)'</code></pre>
+<pre class="out"><code>Repository      : drill
+Version         : 1.0-1
+Depends On      : libdemo</code></pre>
+<p><b>Searches read the copy, not the server.</b> If the copy is old, <code>-Ss</code> shows old versions. The next ideas show why you still must not refresh the copy on its own.</p>
+<details class="check"><summary><code>pacman -Qs samba</code> prints nothing, but <code>pacman -Ss samba</code> prints a match. What does that tell you?</summary><p>Samba is in a repository, and it is not installed on this machine.</p></details>
+
+<h3>3. Install and remove</h3>
+<!-- box: root fx=repo -->
+<p><b>Installing and removing change the system, so they need root.</b> ada would get an error; on your machine you type <code>sudo pacman -S hello</code>. The box is root here (round 8). In this idea, nothing is installed yet.</p>
+<p><code>-S name</code> installs a package <i>and everything it depends on</i>. pacman shows the whole list and asks <code>Proceed with installation? [Y/n]</code>. The box has no keyboard, so it answers with <code>--noconfirm</code>, which you do not need:</p>
+<pre class="code"><code>pacman -S --noconfirm hello 2&gt;&amp;1 | grep -E '^(Packages|installing)'</code></pre>
+<pre class="out"><code>Packages (2) libdemo-2.1-3  hello-1.0-1
+installing libdemo...
+installing hello...</code></pre>
+<p>You asked for one package and got two: <code>libdemo</code> came along as a dependency. <b><code>--needed</code></b> skips a package that is already up to date, so a list of packages can be installed twice safely:</p>
+<pre class="code"><code>pacman -S --needed --noconfirm hello 2&gt;&amp;1 | cat</code></pre>
+<pre class="out"><code>warning: hello-1.0-1 is up to date -- skipping
+ there is nothing to do</code></pre>
+<p><b>pacman refuses to remove a package that another one needs:</b></p>
+<pre class="code"><code>pacman -R --noconfirm libdemo 2&gt;&amp;1 | cat</code></pre>
+<pre class="out"><code>checking dependencies...
+error: failed to prepare transaction (could not satisfy dependencies)
+:: removing libdemo breaks dependency 'libdemo' required by hello</code></pre>
+<p>Three ways to remove:</p>
+<table><tr><th>Command</th><th>Removes</th></tr>
+<tr><td><code>pacman -R hello</code></td><td>hello only; libdemo stays</td></tr>
+<tr><td><code>pacman -Rs hello</code></td><td>hello, and each dependency that nothing else needs now</td></tr>
+<tr><td><code>pacman -Rns hello</code></td><td>the same, and it also deletes their config files (idea 7)</td></tr></table>
+<p>After a transaction, pacman runs <b>hooks</b>: small jobs that packages ask for, such as rebuilding the boot image after a kernel update. The box turns them off, because they belong to your machine.</p>
+<details class="check"><summary>A setup script runs <code>pacman -S --needed git base-devel</code> a second time. What changes?</summary><p>Nothing. Both are up to date, so <code>--needed</code> skips them.</p></details>
+
+<h3>4. Explicit, dependency, orphan</h3>
+<!-- box: root fx=installed -->
+<p><b>pacman records why each package is installed.</b> One you named is <i>explicitly installed</i>; one that came along is <i>installed as a dependency</i>. <code>-Qe</code> and <code>-Qd</code> list each kind:</p>
+<pre class="code"><code>pacman -Qe | cat</code></pre>
+<pre class="out"><code>hello 1.0-1</code></pre>
+<pre class="code"><code>pacman -Qd | cat</code></pre>
+<pre class="out"><code>libdemo 2.1-3</code></pre>
+<p>Remove <code>hello</code> with a plain <code>-R</code>, and <code>libdemo</code> stays: a dependency that nothing needs now. That is an <b>orphan</b>. <code>-Qdt</code> lists them (<code>t</code>: not required by anything), and <code>-q</code> gives the names alone:</p>
+<pre class="code"><code>pacman -R --noconfirm hello &gt; /dev/null</code></pre>
+<pre class="code"><code>pacman -Qdtq | cat</code></pre>
+<pre class="out"><code>libdemo</code></pre>
+<p>Feed those names to <code>-Rns</code> with <code>$( )</code> (round 4), and the orphans go:</p>
+<pre class="code"><code>pacman -Rns --noconfirm $(pacman -Qdtq) &gt; /dev/null
+pacman -Qq | wc -l</code></pre>
+<pre class="out"><code>0</code></pre>
+<p>With no orphans left, <code>$( )</code> gives no words, and pacman has nothing to work on. That is an error message, and harmless:</p>
+<pre class="code"><code>pacman -Rns $(pacman -Qdtq) 2&gt;&amp;1 | cat</code></pre>
+<pre class="out"><code>error: no targets specified (use -h for help)</code></pre>
+<p>You can change the record. <code>pacman -D --asexplicit name</code> keeps a package out of the orphan list for good; <code>pacman -D --asdeps name</code> makes it an orphan as soon as nothing needs it.</p>
+<p class="tip"><b>In your fish.</b> fish 3.4 and later read <code>$( )</code> as bash does. fish also has its own form, bare brackets: <code>sudo pacman -Rns (pacman -Qdtq)</code>.</p>
+<pre class="code"><code>fish --no-config -c 'echo (echo one) $(echo two)'</code></pre>
+<pre class="out"><code>one two</code></pre>
+<details class="check"><summary>You installed <code>samba</code> and it brought <code>smbclient</code> along. You remove samba with <code>pacman -R samba</code>. What does <code>pacman -Qdtq</code> list now?</summary><p><code>smbclient</code>, if nothing else needs it: it came as a dependency, and its reason is gone.</p></details>
+
+<h3>5. Update the whole system, never half of it</h3>
+<!-- box: root fx=newer -->
+<p><b><code>pacman -Syu</code> is how you update Arch.</b> It is three things in one: <code>-S</code> sync, <code>y</code> fetch fresh copies of the repositories' lists, <code>u</code> upgrade every installed package that the fresh lists have a newer version of.</p>
+<p>In this idea the <code>drill</code> repository has moved on since the box's copy was made: <code>libdemo 3.0-1</code> replaces its library file <code>libdemo.so.2</code> with <code>libdemo.so.3</code>, and <code>hello 1.1-1</code> is built for the new one. <code>newtool</code> needs the new libdemo. Fetch the lists with <code>-Sy</code>, then <code>-Qu</code> lists what is out of date:</p>
+<pre class="code"><code>pacman -Sy &gt; /dev/null</code></pre>
+<pre class="code"><code>pacman -Qu | cat</code></pre>
+<pre class="out"><code>hello 1.0-1 -&gt; 1.1-1
+libdemo 2.1-3 -&gt; 3.0-1</code></pre>
+<p><b>Now the mistake: install one package against the fresh lists, and upgrade nothing else.</b> pacman pulls in the new libdemo for newtool, and leaves hello as it was:</p>
+<pre class="code"><code>pacman -S --noconfirm newtool 2&gt;&amp;1 | grep '^Packages'</code></pre>
+<pre class="out"><code>Packages (2) libdemo-3.0-1  newtool-1.0-1</code></pre>
+<pre class="code"><code>/opt/hello/hello</code></pre>
+<pre class="out"><code>hello: error while loading shared libraries: libdemo.so.2: cannot open shared object file: No such file or directory</code></pre>
+<p>hello 1.0 still wants <code>libdemo.so.2</code>, and that file went with the old libdemo. <code>hello</code> is a two-line script that stands in for a real program and prints the loader's real message; on your machine, the program you did not upgrade stops starting with exactly that line. pacman did not stop it, because hello's label says only "needs libdemo", and a libdemo is installed. <b>This is a partial upgrade.</b> Arch is built and tested as one set, so it is never safe.</p>
+<p><code>-Su</code> upgrades the rest against the lists you already have, and hello works again:</p>
+<pre class="code"><code>pacman -Su --noconfirm &gt; /dev/null 2&gt;&amp;1</code></pre>
+<pre class="code"><code>/opt/hello/hello</code></pre>
+<pre class="out"><code>hello 1.1-1</code></pre>
+<p>So:</p>
+<table><tr><th>You want</th><th>Type</th></tr>
+<tr><td>to update</td><td><code>sudo pacman -Syu</code></td></tr>
+<tr><td>to update and install something new</td><td><code>sudo pacman -Syu samba</code></td></tr>
+<tr><td>to see what is waiting, without touching the lists</td><td><code>checkupdates</code> (package <code>pacman-contrib</code>)</td></tr>
+<tr><td>never</td><td><code>sudo pacman -Sy samba</code></td></tr></table>
+<p><b>Read the Arch news before a big update.</b> Now and then an update needs a step by hand, and the news page says which.</p>
+<p><b>The one exception is the keyring.</b> After months away, an update can stop with <code>invalid or corrupted package (PGP signature)</code>: your copy of the packagers' keys is too old to check the new packages. The keyring is only a set of keys, so refreshing it alone is safe; then upgrade the rest at once. The box cannot run this: it has no network and no keyring.</p>
+<!-- no-check -->
+<pre class="code"><code>sudo pacman -Sy archlinux-keyring
+sudo pacman -Su</code></pre>
+<details class="check"><summary>You ran <code>sudo pacman -Sy</code> by itself to see what is new, and then went to lunch. What must the next pacman command you type be?</summary><p><code>sudo pacman -Su</code> (or <code>-Syu</code>). Your lists are now newer than your system, so any <code>-S name</code> before that is a partial upgrade.</p></details>
+
+<h3>6. Version numbers</h3>
+<p><b>An Arch version has up to three parts:</b> <code>epoch:pkgver-pkgrel</code>. <code>pkgver</code> is the program's own version. <code>pkgrel</code> counts Arch's rebuilds of that same version. <code>epoch</code>, rare, is a number that outranks everything else; a package gets one when its version numbering changed and would otherwise compare wrongly. samba has one: <code>2:4.25.0-1</code>.</p>
+<p><code>vercmp a b</code> prints how pacman orders two versions: <code>-1</code> when a is older, <code>0</code> the same, <code>1</code> newer. It is not text order:</p>
+<pre class="code"><code>vercmp 1.10-1 1.9-1
+vercmp 1.0-2 1.0-10</code></pre>
+<pre class="out"><code>1
+-1</code></pre>
+<p>Each part between dots is compared as a number, so 10 beats 9. Letters after a number mark a pre-release, which comes before the release:</p>
+<pre class="code"><code>vercmp 1.0rc1-1 1.0-1</code></pre>
+<pre class="out"><code>-1</code></pre>
+<p>And the epoch wins over everything after it:</p>
+<pre class="code"><code>vercmp 2:4.25.0-1 4.26.0-1</code></pre>
+<pre class="out"><code>1</code></pre>
+<details class="check"><summary>Which is newer to pacman, <code>2.0-1</code> or <code>1:1.0-1</code>?</summary><p><code>1:1.0-1</code>. No epoch counts as epoch 0, and 1 beats 0 before the rest is read.</p></details>
+
+<h3>7. Config files: .pacnew and .pacsave</h3>
+<!-- box: root fx=newer -->
+<p><b>pacman never overwrites a config file you changed.</b> A package names its config files in its label. On an upgrade, pacman compares each one with what it installed last time. If you have not touched it, the new one replaces it. If you have, yours stays, and the package's new one is saved beside it as <code>.pacnew</code>:</p>
+<pre class="code"><code>echo 'greeting = hello there' &gt; /etc/hello.conf</code></pre>
+<pre class="code"><code>pacman -Syu --noconfirm 2&gt;&amp;1 | grep warning</code></pre>
+<pre class="out"><code>warning: /etc/hello.conf installed as /etc/hello.conf.pacnew</code></pre>
+<pre class="code"><code>diff /etc/hello.conf /etc/hello.conf.pacnew</code></pre>
+<pre class="out"><code>1c1,2
+&lt; greeting = hello there
+---
+&gt; greeting = hi
+&gt; colour = auto</code></pre>
+<p>The new default has a line yours lacks. <b>pacman does not merge them; that is your job.</b> Find every leftover file, then copy across what you want and delete the <code>.pacnew</code>:</p>
+<pre class="code"><code>find /etc -name '*.pacnew' -o -name '*.pacsave'</code></pre>
+<pre class="out"><code>/etc/hello.conf.pacnew</code></pre>
+<p><code>pacdiff</code> (package <code>pacman-contrib</code>) walks through each one with you. Its default viewer is <code>vim -d</code>, which base Arch lacks, so name one: <code>sudo DIFFPROG='diff -u' pacdiff</code>.</p>
+<p><b>A changed config file also survives <code>-R</code>,</b> as <code>.pacsave</code>, in case you install the package again:</p>
+<pre class="code"><code>pacman -R --noconfirm hello 2&gt;&amp;1 | grep saved</code></pre>
+<pre class="out"><code>warning: /etc/hello.conf saved as /etc/hello.conf.pacsave</code></pre>
+<p>That is what the <code>n</code> in <code>-Rns</code> changes: with it, pacman deletes changed config files too, and leaves no <code>.pacsave</code>.</p>
+<details class="check"><summary>An upgrade prints nothing about <code>/etc/hello.conf</code>, and the file now holds the new default. What does that tell you?</summary><p>You had never changed it, so pacman replaced it. Only a changed file gets a <code>.pacnew</code>.</p></details>
+
+<h3>8. The cache, and going back a version</h3>
+<!-- box: root fx=newer -->
+<p><b>Every package file pacman downloads stays in <code>/var/cache/pacman/pkg</code>.</b> So after an upgrade, the version before it is still on disk:</p>
+<pre class="code"><code>pacman -Syu --noconfirm &gt; /dev/null 2&gt;&amp;1</code></pre>
+<pre class="code"><code>ls /var/cache/pacman/pkg | grep hello</code></pre>
+<pre class="out"><code>hello-1.0-1-any.pkg.tar.zst
+hello-1.1-1-any.pkg.tar.zst</code></pre>
+<p>If an update breaks something, <code>-U</code> installs an old file again. On your machine the name has the architecture, <code>x86_64</code>, where the box's has <code>any</code>, and samba's carries its epoch: copy the name exactly. But going back one package alone is a partial upgrade too:</p>
+<pre class="code"><code>pacman -U --noconfirm /var/cache/pacman/pkg/hello-1.0-1-any.pkg.tar.zst 2&gt;&amp;1 | grep warning</code></pre>
+<pre class="out"><code>warning: downgrading package hello (1.1-1 =&gt; 1.0-1)</code></pre>
+<pre class="code"><code>/opt/hello/hello</code></pre>
+<pre class="out"><code>hello: error while loading shared libraries: libdemo.so.2: cannot open shared object file: No such file or directory</code></pre>
+<p><b>Go back together what was upgraded together:</b></p>
+<pre class="code"><code>pacman -U --noconfirm /var/cache/pacman/pkg/libdemo-2.1-3-any.pkg.tar.zst &gt; /dev/null 2&gt;&amp;1</code></pre>
+<pre class="code"><code>/opt/hello/hello</code></pre>
+<pre class="out"><code>hello 1.0-1</code></pre>
+<p>The next <code>-Syu</code> upgrades both again. To hold a package back, list it on an <code>IgnorePkg =</code> line in <code>/etc/pacman.conf</code>, and take it off once the fix is out: a package held back for long is a partial upgrade that grows.</p>
+<p><b>The cache grows for ever.</b> <code>-Sc</code> deletes every cached file of a version that is not installed now:</p>
+<pre class="code"><code>pacman -Sc --noconfirm &gt; /dev/null 2&gt;&amp;1
+ls /var/cache/pacman/pkg</code></pre>
+<pre class="out"><code>hello-1.0-1-any.pkg.tar.zst  libdemo-2.1-3-any.pkg.tar.zst</code></pre>
+<p>That threw away every way back. The kinder tool is <code>paccache -r</code> (package <code>pacman-contrib</code>), which keeps the three newest versions of each package; <code>sudo systemctl enable --now paccache.timer</code> runs it every week. <code>-Scc</code> empties the cache completely.</p>
+<details class="check"><summary>Samba 4.26 breaks your share, and the cache holds samba 4.25. What two things do you do so the downgrade lasts past the next update?</summary><p><code>sudo pacman -U</code> on the 4.25 file (with any package that was upgraded with it), and samba on an <code>IgnorePkg</code> line until a fixed version is out.</p></details>
+
+<h3>9. The AUR: recipes that nobody checked</h3>
+<!-- box: fx=aur -->
+<p><b>The AUR, the Arch User Repository, holds recipes, not packages.</b> Each recipe is a file called <code>PKGBUILD</code> that says how to fetch and build one program. Anyone may upload one, and nobody at Arch reviews them. pacman knows nothing about the AUR.</p>
+<p><b>A PKGBUILD is a bash script, and it runs on your machine, as you.</b> Here is one with an extra line at the top, outside any function:</p>
+<pre class="code"><code>cat memo/PKGBUILD</code></pre>
+<pre class="out"><code>pkgname=memo
+pkgver=0.9
+pkgrel=1
+pkgdesc="memo, made for the drill"
+arch=(any)
+license=(MIT)
+echo "this ran when the PKGBUILD was read" &gt;&gt; "$HOME/side-effect.txt"
+
+package() {
+  mkdir -p "$pkgdir/opt/memo"
+  echo 'echo memo 0.9' &gt; "$pkgdir/opt/memo/memo"
+}</code></pre>
+<p><code>makepkg</code> builds a package from a PKGBUILD. <code>--printsrcinfo</code> only prints its fields, and builds nothing. It still runs the script:</p>
+<pre class="code"><code>cd memo
+makepkg --printsrcinfo &gt; /dev/null
+cat ~/side-effect.txt</code></pre>
+<pre class="out"><code>this ran when the PKGBUILD was read</code></pre>
+<p>A bad recipe could put anything in that line. <b>So read every PKGBUILD before you build it.</b> Then build as yourself; <code>makepkg</code> refuses to run as root at all:</p>
+<pre class="code"><code>makepkg &gt; /dev/null 2&gt;&amp;1
+ls</code></pre>
+<pre class="out"><code>PKGBUILD  memo-0.9-1-any.pkg.tar.zst  pkg  src</code></pre>
+<p>The finished file goes to pacman with <code>-U</code>. On your machine, <code>makepkg -si</code> does all of it: <code>-s</code> installs what the build needs, <code>-i</code> installs the result, each with sudo only for that step. The box's setup installed memo that way already. pacman now tracks it like any other package, and <code>-Qm</code> lists the ones that are in no repository, which on your machine means the AUR:</p>
+<pre class="code"><code>pacman -Qm | cat</code></pre>
+<pre class="out"><code>memo 0.9-1</code></pre>
+<p><b><code>yay</code> does these steps for every AUR package:</b> it fetches the recipe, shows it to you, builds it with makepkg as you, and hands the file to pacman. <code>yay -S name</code> installs from the AUR or the repositories, and <code>yay</code> alone updates both. yay is itself in the AUR, so the first time you build it by hand with <code>git clone</code> and <code>makepkg -si</code>, after <code>sudo pacman -S --needed git base-devel</code>. The box has no network and no yay.</p>
+<!-- no-check -->
+<pre class="code"><code>yay -S some-aur-package
+yay</code></pre>
+<p><b>Never put <code>sudo</code> in front of yay or makepkg.</b> They ask for root themselves, for the one step that needs it. Run as root, the recipe's every line would run as root too.</p>
+<details class="check"><summary>yay shows you a PKGBUILD whose <code>package()</code> runs <code>curl ... | sh</code>. What do you do?</summary><p>Stop, and do not build it. That line would fetch and run a script you have not read, on your machine, as you.</p></details>

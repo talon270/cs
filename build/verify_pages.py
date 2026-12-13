@@ -331,7 +331,8 @@ def check_counts(b) -> None:
     # said four until 2026-09-03 and had been failing since cuolingo joined the
     # launcher — the count, not the totals, was the stale part.
     # Six since 2026-10-25, when the C drill joined.
-    check(len(declared) == 6, f"index.html declares six totals: {declared}")
+    # Eight since the DS drill joined (2026-12-13).
+    check(len(declared) == 8, f"index.html declares eight totals: {declared}")
 
     import content_bridge
     BR = {"c": content_bridge.totals_for("c"),
@@ -359,6 +360,13 @@ def check_counts(b) -> None:
     cd_total = sum(len(r["items"]) for r in dc.ROUNDS)
     check(declared.get("cdrill") == cd_total,
           f"index.html's C drill total is its card count: {declared.get('cdrill')} vs {cd_total}")
+
+    spec = importlib.util.spec_from_file_location("linux_content", CS / "build" / "drill-linux" / "content.py")
+    lc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(lc)
+    ld_total = sum(len(r["items"]) for r in lc.ROUNDS)
+    check(declared.get("ldrill") == ld_total,
+          f"index.html's Linux drill total is its card count: {declared.get('ldrill')} vs {ld_total}")
 
     for f in LANG_PAGES:
         slug = f[:-5]

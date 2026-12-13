@@ -1,0 +1,156 @@
+<div class="lesson-map"><b>What you need first:</b> round 5 (users and groups), round 7 (the setgid bit and the umask) and round 13 (port 445 is where SMB listens). A Samba share is two things that must agree: a <b>directory on disk</b> with the right owner, group and mode, and a <b>block in <code>smb.conf</code></b> that names it. This round builds both. It stops before the service starts; round 16 starts it. The box has no <code>smbd</code> and no <code>testparm</code>, so every claim about what the server does is marked "not run here". The directory and the config parser are real.
+<ol><li>A share is a directory and a group</li><li>The setgid bit: new files join the group</li><li>The mode a new file starts with</li><li>Two accounts for one person</li><li>smb.conf: sections and parameters</li><li>The share block, line by line</li><li>Masks: a ceiling and a floor</li><li>Checking the file with smbclient</li><li>What the check cannot see</li></ol></div>
+
+<h3>1. A share is a directory and a group</h3>
+<!-- box: root -->
+<p><b>A share is a folder that a group may use, so you build the group side first.</b> The file side does not know Samba exists: Samba is a program that opens files as a Linux user. Whatever the kernel lets that user do, the share allows, and no more. So the first job is plain Linux. The box has a group <code>share</code> with two members:</p>
+<pre class="code"><code>getent group share</code></pre>
+<pre class="out"><code>share:x:1100:ada,lin</code></pre>
+<p>Field 4 lists the members. A member must log in again before a new group shows in their session, which matters for round 16. Now make the directory, hand it to the group, and set the mode. The root user stays the owner, so a member cannot rename or delete the share itself; the group has full rights inside it. <code>2770</code> is three things: the leading <code>2</code> is setgid (idea 2), then <code>7</code> for the owner, <code>7</code> for the group and <code>0</code> for everyone else:</p>
+<pre class="code"><code>mkdir /srv/notes
+chown root:share /srv/notes
+chmod 2770 /srv/notes
+stat -c '%A %U %G' /srv/notes</code></pre>
+<pre class="out"><code>drwxrws--- root share</code></pre>
+<p>Read <code>drwxrws---</code>: a directory; owner <code>rwx</code>; group <code>rws</code> (the <code>s</code> is setgid sitting on the group's execute slot, lowercase because execute is also on); others nothing. <b>The share lives under <code>/srv</code></b>, the directory the filesystem layout keeps for data a machine serves. A home directory would work, but a share inside someone's home takes that person's mode with it. The guide's name for the group is <code>smbshare</code>; the box's is <code>share</code>, and any name does, as long as <code>smb.conf</code> uses the same one.</p>
+<details class="check"><summary>Why is the share's owner <code>root</code> and not a person?</summary><p>An owner can change the mode and the group. With root as owner, no share member can lock the others out. The group's <code>rwx</code> gives them everything they need inside the folder.</p></details>
+
+<h3>2. The setgid bit: new files join the group</h3>
+<!-- box: fx=both -->
+<p><b>A new file takes its creator's primary group, unless the directory says otherwise.</b> Ada's primary group is <code>ada</code>, and nobody else is in it. A file she saves into a plain group directory is hers alone as far as the group goes. The box has two directories, both group <code>share</code>: <code>/srv/flat</code> at <code>770</code>, and <code>/srv/notes</code> at <code>2770</code>. Ada makes one file in each:</p>
+<pre class="code"><code>touch /srv/flat/a /srv/notes/a
+stat -c '%n %G' /srv/flat/a /srv/notes/a</code></pre>
+<pre class="out"><code>/srv/flat/a ada
+/srv/notes/a share</code></pre>
+<p><b>The setgid bit on a directory makes every new entry take the directory's group.</b> In <code>/srv/flat</code> the group <code>share</code> cannot even read Ada's file, if its mode says so. In <code>/srv/notes</code> every member reaches it. A folder made inside inherits the bit as well, so the rule holds all the way down:</p>
+<pre class="code"><code>umask 022
+mkdir /srv/notes/sub
+mkdir /srv/notes/sub/deep
+stat -c '%A %G' /srv/notes/sub /srv/notes/sub/deep</code></pre>
+<pre class="out"><code>drwxr-sr-x share
+drwxr-sr-x share</code></pre>
+<p>Both folders carry the <code>s</code> and the group <code>share</code>. Round 7 showed this on a folder of its own; here it is the whole point of the share.</p>
+<details class="check"><summary>Ada's file in <code>/srv/flat</code> is group <code>ada</code>. What does that do to Lin?</summary><p>Lin is not in group <code>ada</code>, so Lin counts as "other" on that file. Under the usual mode <code>644</code>, other can read and cannot save. The setgid bit prevents this: the file would be group <code>share</code>, and Lin is in it.</p></details>
+
+<h3>3. The mode a new file starts with</h3>
+<!-- box: fx=share -->
+<p><b>The group is right now, but the mode may still be too tight.</b> A program asks for <code>666</code> when it makes a file, and the umask removes bits. With the usual umask <code>022</code>, the group's write bit goes:</p>
+<pre class="code"><code>umask 022
+touch /srv/notes/f
+stat -c '%A %G' /srv/notes/f</code></pre>
+<pre class="out"><code>-rw-r--r-- share</code></pre>
+<p>The file belongs to <code>share</code>, as hoped, and the group can read it but not change it. Ada can save it; Lin cannot. Everyone reads each other's work and nobody edits it, which is the commonest "the share half works" report. The cure for your own shell is a umask of <code>007</code>, which removes nothing from owner or group:</p>
+<pre class="code"><code>umask 007
+touch /srv/notes/g
+stat -c '%A %G' /srv/notes/g</code></pre>
+<pre class="out"><code>-rw-rw---- share</code></pre>
+<p><b>Files that arrive over the network are made by <code>smbd</code>, not by your shell, so your umask does not apply to them.</b> The share block carries its own masks (idea 7). The umask matters here only for files you make at the machine. Idea 3 is the file side; ideas 6 and 7 are the Samba side.</p>
+<p class="tip"><b>In your fish.</b> <code>umask 007</code> works in fish and changes the current session only. To keep it, put the line in <code>~/.config/fish/config.fish</code>; fish does not read <code>~/.bashrc</code>.</p>
+<details class="check"><summary>With umask <code>007</code>, what mode does a new folder get?</summary><p><code>770</code>: a folder asks for <code>777</code> and the umask removes the three "other" bits. The setgid bit is added by the parent directory, not by the umask.</p></details>
+
+<h3>4. Two accounts for one person</h3>
+<!-- box: root -->
+<p><b>A Samba login needs a Linux account and a separate Samba password.</b> The Linux side gives the user an owner name for files and a place in groups. The Samba side is a password list that only <code>smbd</code> reads: Samba never uses the Linux password, because the network protocol needs the password in a different form than Linux stores it. So the order is fixed: create the Linux user, then add that same name to Samba. A name in Samba's list with no Linux user has nobody to own its files.</p>
+<p>A user that exists only to connect needs no home and no shell. <code>-M</code> skips the home directory and <code>-s</code> sets a shell that refuses logins:</p>
+<pre class="code"><code>useradd -M -s /usr/bin/nologin smb1
+getent passwd smb1</code></pre>
+<pre class="out"><code>smb1:x:1002:1002::/home/smb1:/usr/bin/nologin</code></pre>
+<p>Field 7 is the shell. The line still names <code>/home/smb1</code>; <code>-M</code> only stops the directory being made. Next, the user joins the share's group, and <code>-a</code> matters: <code>-G</code> alone replaces every group the user has.</p>
+<pre class="code"><code>usermod -aG share smb1
+id smb1</code></pre>
+<pre class="out"><code>uid=1002(smb1) gid=1002(smb1) groups=1002(smb1),1100(share)</code></pre>
+<p>The Samba half cannot run in the box: it has no password database. On your machine, as root, <code>smbpasswd -a smb1</code> asks for a password twice and adds the user, <code>smbpasswd -e smb1</code> enables the entry, and <code>pdbedit -L</code> lists every entry. Not run here:</p>
+<!-- no-check -->
+<pre class="code"><code>smbpasswd -a smb1
+smbpasswd -e smb1
+pdbedit -L</code></pre>
+<p>A user who exists in Linux and was never added to Samba cannot connect, and the error does not say why: it reads as a wrong password. That is the commonest "login fails for no reason" cause. The password you type at <code>smbpasswd</code> can differ from the Linux one, and nothing keeps them in step.</p>
+<details class="check"><summary>You change a person's Linux password. Does their Samba password change?</summary><p>No. They are two stores. <code>passwd</code> changes the Linux one; <code>smbpasswd</code> changes the Samba one.</p></details>
+
+<h3>5. smb.conf: sections and parameters</h3>
+<p><b>The file is a list of <code>[sections]</code>, each holding <code>name = value</code> lines.</b> It lives at <code>/etc/samba/smb.conf</code>, and Arch ships none: the server will not start until you write one. There are two kinds of section:</p>
+<table><tr><th>Section</th><th>What it holds</th></tr>
+<tr><td><code>[global]</code></td><td>Settings for the whole server: workgroup name, which protocol versions to accept, where logs go</td></tr>
+<tr><td>any other name</td><td>One share. The name in the brackets is the name clients type, so <code>[notes]</code> is reached as <code>\\server\notes</code></td></tr></table>
+<p>A line starting with <code>#</code> or <code>;</code> is a comment. Parameter names are case-insensitive, and their spaces count once: <code>create mask</code>, <code>Create Mask</code> and <code>create  mask</code> are the same. A small file with one share looks like this. It is a model, and the box does not run a server from it:</p>
+<!-- no-check -->
+<pre class="code"><code>[global]
+   workgroup = WORKGROUP
+   server role = standalone server
+   security = user
+   map to guest = never
+   server min protocol = SMB2
+
+[notes]
+   path = /srv/notes
+   read only = no
+   guest ok = no
+   valid users = @share</code></pre>
+<p><b>Indent is only for the reader.</b> Samba ignores leading spaces. Put comments on their own lines (idea 9 says why). <code>standalone server</code> means this machine checks its own users, with no Windows domain behind it, and <code>security = user</code> means a name and password are required.</p>
+<details class="check"><summary>A client types <code>\\server\team</code>. Which line of <code>smb.conf</code> makes that name exist?</summary><p>A section header, <code>[team]</code>. The name in the brackets is the share name; <code>path</code> inside it says which directory it shows.</p></details>
+
+<h3>6. The share block, line by line</h3>
+<p><b>Each line of the block closes one door, and a default may leave another open.</b> The block above has five lines; each one answers a question the file side cannot:</p>
+<table><tr><th>Line</th><th>What it decides</th><th>Why it is there</th></tr>
+<tr><td><code>path = /srv/notes</code></td><td>Which directory the share shows</td><td>The only line the share cannot work without</td></tr>
+<tr><td><code>read only = no</code></td><td>Whether clients may write</td><td><b>The default is read-only.</b> Leave the line out and every client can read and none can save</td></tr>
+<tr><td><code>guest ok = no</code></td><td>Whether a client with no password may connect</td><td>Closes anonymous access</td></tr>
+<tr><td><code>valid users = @share</code></td><td>Who may connect at all</td><td><code>@</code> means a Linux group: every member of <code>share</code>, read from <code>/etc/group</code></td></tr>
+<tr><td><code>browseable = yes</code></td><td>Whether the share shows in a list</td><td>Hides a share from the list, not from a client that types the name</td></tr></table>
+<p><b>Two permission systems answer one request, and the stricter one wins.</b> The share block says who may come in and whether they may write. The directory's owner, group and mode say what the Linux user behind the connection may do on disk. A share with <code>read only = no</code> over a directory the user cannot write to still refuses; a directory open to everyone behind <code>valid users = @share</code> still turns a stranger away. Neither runs in the box. The directory half is idea 1, and the box has shown it.</p>
+<details class="check"><summary>A share block has <code>path</code> and <code>valid users = @share</code> only. Can Lin save a file?</summary><p>No. With no <code>read only = no</code>, the share is read-only, whatever the directory's mode says.</p></details>
+
+<h3>7. Masks: a ceiling and a floor</h3>
+<!-- box: root -->
+<p><b>Samba builds each new file's mode from the client's request and four parameters.</b> A Windows file has no Unix mode, so Samba makes one. The rule, in the order Samba applies it, is: take the requested mode; <b>and</b> it with <code>create mask</code>; then <b>or</b> in <code>force create mode</code>. Folders use <code>directory mask</code> and <code>force directory mode</code> the same way. In shell arithmetic, the box can show the numbers (it does not run Samba, so this is the rule and not its output):</p>
+<pre class="code"><code>printf '%04o\n' $((0666 &amp; 0660)) $((0644 &amp; 0660)) $(((0644 &amp; 0660) | 0020))</code></pre>
+<pre class="out"><code>0660
+0640
+0660</code></pre>
+<p>Line 1: a request for <code>0666</code> becomes <code>0660</code>. Line 2: a request for <code>0644</code> becomes <code>0640</code>, <b>not</b> <code>0660</code>, because a mask only takes bits away. Line 3: the force mode then ors the group's write bit back in. So <code>create mask = 0660</code> alone never gives group write to a file that did not ask for it; <code>force create mode = 0660</code> does.</p>
+<p>The same holds for folders, and the setgid bit rides along: <code>directory mask = 2770</code> permits it, and <code>force directory mode = 2000</code> makes sure it is on. Files made over Samba then arrive in the group, readable and writable by every member. <code>force group = share</code> goes further and gives every new file that group no matter who made it.</p>
+<details class="check"><summary>The share has <code>create mask = 0660</code>. A client asks for <code>0600</code>. What mode results?</summary><p><code>0600</code>. A mask only removes bits; it cannot add the group's. That is why <code>force create mode</code> exists.</p></details>
+
+<h3>8. Checking the file with smbclient</h3>
+<p><b>The full checker is <code>testparm</code>; the box has only the client's parser.</b> <code>testparm</code> reads the whole file, warns about every bad line and prints the settings Samba would use. It ships with the server package and is not in the box. The client tool <code>smbclient</code> loads the same file with the same reader, and <code>-s</code> names the file. <code>-d 1</code> keeps the output short; <code>-L</code> and an address are needed so it has something to do. In the box nothing listens, so it ends in a connection error, which tells you nothing about the file. <code>grep</code> keeps the lines that do.</p>
+<p>A file with one good line gives no warning:</p>
+<pre class="code"><code>cat &gt; smb.conf &lt;&lt;'EOF'
+[global]
+   workgroup = WORKGROUP
+   server min protocol = SMB2
+EOF
+smbclient -s smb.conf -d 1 -L 127.0.0.1 -N 2&gt;&amp;1 | grep -c -E 'WARNING|Unknown'</code></pre>
+<pre class="out"><code>0</code></pre>
+<p>A misspelt parameter name is reported by name. Samba then ignores the line, so the setting you wanted is not in force:</p>
+<pre class="code"><code>cat &gt; smb.conf &lt;&lt;'EOF'
+[global]
+   workgroup = WORKGROUP
+   server min protocl = SMB2
+EOF
+smbclient -s smb.conf -d 1 -L 127.0.0.1 -N 2&gt;&amp;1 | grep -E 'WARNING|Unknown'</code></pre>
+<pre class="out"><code>Unknown parameter encountered: "server min protocl"</code></pre>
+<p><b>On your machine, run <code>testparm</code>.</b> It prints the file's problems, then the effective settings, and asks for Enter before it dumps them. <code>testparm -s</code> skips the question. Use <code>smbclient -s</code> as a stand-in only where it is the one tool you have.</p>
+<details class="check"><summary>The check prints a line about "Connection refused". Is the file bad?</summary><p>No. That line says nothing is listening, which is true of every file in the box. Only lines with <code>WARNING</code> or <code>Unknown</code> are about the file.</p></details>
+
+<h3>9. What the check cannot see</h3>
+<p><b>A comment after a value becomes part of the value.</b> Samba reads <code>#</code> as a comment only at the start of a line. After a value it is more text, and a value that is a fixed word, such as a protocol name, stops being valid. The guide's own sample carried this fault:</p>
+<pre class="code"><code>cat &gt; smb.conf &lt;&lt;'EOF'
+[global]
+   workgroup = WORKGROUP
+   client min protocol = SMB2 # refuse SMB1
+EOF
+smbclient -s smb.conf -d 1 -L 127.0.0.1 -N 2&gt;&amp;1 | grep WARNING</code></pre>
+<pre class="out"><code>WARNING: Ignoring invalid value 'SMB2 # refuse SMB1' for parameter 'client min protocol'</code></pre>
+<p>The setting is dropped and the default stands, so the protection you thought you had is not there. <b>A free-text value gets no warning at all.</b> The client printed nothing for <code>workgroup = WORKGROUP # lab</code>, so the check cannot tell you the <code>#</code> is now part of the name. Put a comment on a line of its own, and the check stays quiet for the right reason.</p>
+<p><b>The client reads <code>[global]</code> only.</b> A typo in a share block, such as <code>craete mask</code>, passes with no warning, so a clean run does not prove the share block is right:</p>
+<pre class="code"><code>cat &gt; smb.conf &lt;&lt;'EOF'
+[global]
+   workgroup = WORKGROUP
+[share]
+   path = /srv/notes
+   craete mask = 0660
+EOF
+smbclient -s smb.conf -d 1 -L 127.0.0.1 -N 2&gt;&amp;1 | grep -c -E 'WARNING|Unknown'</code></pre>
+<pre class="out"><code>0</code></pre>
+<p>Run <code>testparm</code> on your machine before you start the service; it reads every block. Round 16 starts the service and opens the port.</p>
+<details class="check"><summary>You wrote <code>read only = no   # allow writing</code> in a share block. What does the client's parser say?</summary><p>Nothing: it never reads share blocks. Whether Samba accepts that value is for <code>testparm</code> to say. The safe habit is the same: comments on their own lines.</p></details>

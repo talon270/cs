@@ -1,0 +1,257 @@
+<div class="lesson-map"><b>What you need first:</b> rounds 1 to 3 (paths and <code>./</code>, globs and quotes, redirection and exit status). This round puts commands in a file and lets the file decide what to do: variables, quoting, tests, <code>if</code>, loops and arguments. Every cell runs as <code>ada</code> in a fresh, empty <code>/home/ada</code>.
+<ol><li>A script is a file of commands</li><li>Variables</li><li>Quotes decide what the shell expands</li><li>Exit status: $?, &amp;&amp; and ||</li><li>if, and the test command [ ]</li><li>for loops</li><li>Arguments: $1, $# and "$@"</li></ol></div>
+
+<h3>1. A script is a file of commands</h3>
+<p>A <b>script</b> is a text file of commands. bash runs them top to bottom, as if you typed them. The cell writes one with a <b>here-document</b>: every line between <code>cat &gt; hello.sh &lt;&lt;'EOF'</code> and the line <code>EOF</code> goes into the file. The quotes around <code>'EOF'</code> keep each <code>$</code> as typed, so the script gets <code>$0</code>, not its value.</p>
+<pre class="code"><code>cat &gt; hello.sh &lt;&lt;'EOF'
+#!/bin/bash
+# a comment: bash skips from # to the end of the line
+echo "hello from $0"
+EOF
+bash hello.sh</code></pre>
+<pre class="out"><code>hello from hello.sh</code></pre>
+<p><code>bash hello.sh</code> starts bash and hands it the file. <code>$0</code> is the name the script was started by. To start the script by its own name, it needs two things: the <b>execute bit</b> (<code>chmod +x</code>; round 6 reads the <code>x</code> in the listing) and a path with a slash, <code>./hello.sh</code>:</p>
+<pre class="code"><code>chmod +x hello.sh
+./hello.sh
+ls -l hello.sh</code></pre>
+<pre class="out"><code>hello from ./hello.sh
+-rwxr-xr-x 1 ada ada 87 Jan  1  2026 hello.sh</code></pre>
+<p>The first line, <code>#!/bin/bash</code>, is the <b>shebang</b>. When you start the file as <code>./hello.sh</code>, the kernel reads that line and runs <code>/bin/bash</code> with the file. Two errors come from the two missing things. Without the execute bit, <code>./hello.sh</code> stops with <code>Permission denied</code>. Without the <code>./</code>, plain <code>hello.sh</code> stops with <code>command not found</code>: the shell looks for a bare command name only in the directories in <code>PATH</code> (round 1), and the current directory is not one of them.</p>
+<p class="tip"><b>In your fish.</b> fish starts a script the same way. The kernel reads the shebang, so <code>./hello.sh</code> runs under bash even from a fish prompt, and every script in this round works there unchanged:</p>
+<pre class="code"><code>fish --no-config -c './hello.sh'</code></pre>
+<pre class="out"><code>hello from ./hello.sh</code></pre>
+<details class="check"><summary>You run <code>./backup.sh</code> and get <code>Permission denied</code>. What is missing, and why does <code>bash backup.sh</code> work anyway?</summary><p>The execute bit: <code>chmod +x backup.sh</code>. <code>bash backup.sh</code> works without it because bash only reads the file; the kernel is not asked to run it.</p></details>
+
+<h3>2. Variables</h3>
+<p><code>name=value</code> stores a value. <code>$name</code> reads it back. A variable that was never set reads as nothing, with no error:</p>
+<pre class="code"><code>name=ada
+echo "hello $name"
+echo "$name.txt ${name}s"
+echo "[$nobody]"</code></pre>
+<pre class="out"><code>hello ada
+ada.txt adas
+[]</code></pre>
+<p><code>$name.txt</code> works because a dot cannot be part of a variable name, so the name ends there. Before a letter it does not end: <code>$names</code> reads a variable called <code>names</code>. Braces mark where the name stops: <code>${name}s</code>.</p>
+<p>There are <b>no spaces around <code>=</code></b>. With spaces, bash reads the line as the command <code>name</code> with the two arguments <code>=</code> and <code>ada</code>:</p>
+<pre class="code"><code>cat &gt; s.sh &lt;&lt;'EOF'
+name = ada
+echo "hi $name"
+EOF
+bash s.sh</code></pre>
+<pre class="out"><code>s.sh: line 1: name: command not found
+hi</code></pre>
+<p>The script goes on after the error, and <code>$name</code> is empty, because the assignment never happened. bash prints the script's name and the line number, so you can find the line.</p>
+<p>A variable lives in the shell that set it. <code>export</code> hands it to every program that shell starts from then on. <code>bash -c '…'</code> below starts a second bash, a <b>child</b>, to show what a program sees:</p>
+<pre class="code"><code>x=5
+bash -c 'echo "[$x]"'
+export x
+bash -c 'echo "[$x]"'</code></pre>
+<pre class="out"><code>[]
+[5]</code></pre>
+<p><code>PATH</code> and <code>HOME</code> are exported variables. That is how every program you start knows them.</p>
+<p class="tip"><b>In your fish.</b> fish has no <code>name=value</code>. It refuses the line and names the fix. <code>set x 5</code> sets a variable, and <code>set -x x 5</code> sets and exports it:</p>
+<pre class="code"><code>fish --no-config -c 'x=5'
+fish --no-config -c 'set x 5; echo "x is $x"'</code></pre>
+<pre class="out"><code>fish: Unsupported use of '='. In fish, please use 'set x 5'.
+x=5
+^~^
+x is 5</code></pre>
+<details class="check"><summary>A script has the line <code>count = 3</code>. What does bash do with it?</summary><p>It runs a command called <code>count</code> with the arguments <code>=</code> and <code>3</code>, prints <code>count: command not found</code>, and goes on to the next line. <code>count</code> stays unset. <code>count=3</code> is the assignment.</p></details>
+
+<h3>3. Quotes decide what the shell expands</h3>
+<p>Three ways to write a word, three results:</p>
+<table><tr><th>Written</th><th>$ and $( )</th><th>Spaces and globs</th></tr>
+<tr><td><code>'single'</code></td><td>kept as typed</td><td>kept: one word</td></tr>
+<tr><td><code>"double"</code></td><td>expanded</td><td>kept: one word</td></tr>
+<tr><td>no quotes</td><td>expanded</td><td>the value is split at spaces, then globs expand</td></tr></table>
+<pre class="code"><code>name=ada
+echo '$name' "$name"</code></pre>
+<pre class="out"><code>$name ada</code></pre>
+<p>The third row is where scripts break. A variable that holds a name with a space becomes two names when you leave the quotes off:</p>
+<pre class="code"><code>f="my notes.txt"
+touch "$f"
+rm $f
+ls</code></pre>
+<pre class="out"><code>rm: cannot remove 'my': No such file or directory
+rm: cannot remove 'notes.txt': No such file or directory
+'my notes.txt'</code></pre>
+<p><code>rm</code> received two names, <code>my</code> and <code>notes.txt</code>, and the real file is still there. The rule: put double quotes around every <code>$variable</code>, unless you want it split.</p>
+<p><code>$(command)</code> runs the command and puts what it prints in its place. This is <b>command substitution</b>:</p>
+<pre class="code"><code>rm "$f"
+touch a.txt b.txt
+dir=$(pwd)
+echo "I am in $dir, with $(ls | wc -l) files"</code></pre>
+<pre class="out"><code>I am in /home/ada, with 2 files</code></pre>
+<p>The sandbox's home is <code>/home/ada</code>; on your machine, <code>pwd</code> prints your own home.</p>
+<p class="tip"><b>In your fish.</b> fish never splits a variable at spaces, so there <code>touch $f</code> makes one file, <code>ls $f</code> finds it, and <code>count $f</code> prints 1. fish writes command substitution as <code>(pwd)</code>, and also accepts <code>$(pwd)</code>.</p>
+<pre class="code"><code>fish --no-config -c 'set f "my notes.txt"; touch $f; ls $f; count $f'</code></pre>
+<pre class="out"><code>'my notes.txt'
+1</code></pre>
+<details class="check"><summary>After <code>f="a b"</code>, how many files does <code>touch $f</code> make, and how many does <code>touch "$f"</code> make?</summary><p>Two, then one. Unquoted, <code>$f</code> splits into <code>a</code> and <code>b</code>. Quoted, it stays one name, <code>a b</code>.</p></details>
+
+<h3>4. Exit status: $?, &amp;&amp; and ||</h3>
+<p>Every command ends with an <b>exit status</b>: 0 means it worked, anything else means it failed. <code>$?</code> holds the last one, and every command replaces it, <code>echo</code> too:</p>
+<pre class="code"><code>false
+echo $?
+echo $?</code></pre>
+<pre class="out"><code>1
+0</code></pre>
+<p>The second <code>echo</code> prints the status of the first <code>echo</code>, which worked. Save it at once if you need it later: <code>s=$?</code>.</p>
+<p><code>a &amp;&amp; b</code> runs <code>b</code> only if <code>a</code> worked. <code>a || b</code> runs <code>b</code> only if <code>a</code> failed:</p>
+<pre class="code"><code>mkdir a &amp;&amp; echo one
+mkdir a &amp;&amp; echo two
+mkdir a || echo three</code></pre>
+<pre class="out"><code>one
+mkdir: cannot create directory 'a': File exists
+mkdir: cannot create directory 'a': File exists
+three</code></pre>
+<p>This guards a dangerous line. In <code>cd build &amp;&amp; rm -r *</code>, the <code>rm</code> runs only if the <code>cd</code> worked. With <code>;</code> in place of <code>&amp;&amp;</code>, a failed <code>cd</code> leaves you where you were, and <code>rm -r *</code> empties that directory instead.</p>
+<p class="tip"><b>In your fish.</b> The status is <code>$status</code>. <code>$?</code> is an error in fish, and fish says so. <code>&amp;&amp;</code> and <code>||</code> work as in bash:</p>
+<pre class="code"><code>fish --no-config -c 'false; echo $status; false || echo fallback'</code></pre>
+<pre class="out"><code>1
+fallback</code></pre>
+<details class="check"><summary><code>cd /nope &amp;&amp; rm -r *</code>: <code>/nope</code> does not exist. What is removed?</summary><p>Nothing. <code>cd</code> fails, so <code>&amp;&amp;</code> skips the <code>rm</code>. With <code>;</code> the <code>rm</code> would run in the current directory.</p></details>
+
+<h3>5. if, and the test command [ ]</h3>
+<p><code>if command; then …; fi</code> runs the block when the command exits 0. Any command can go after <code>if</code>; <code>else</code> runs when it fails:</p>
+<pre class="code"><code>if mkdir logs; then echo "made logs"; fi
+if mkdir logs; then echo "made logs"; else echo "logs already there"; fi</code></pre>
+<pre class="out"><code>made logs
+mkdir: cannot create directory 'logs': File exists
+logs already there</code></pre>
+<p>Most <code>if</code> lines use <code>[</code>. It is a command, the same as <code>test</code>: it checks one condition, prints nothing, and exits 0 for true and 1 for false.</p>
+<pre class="code"><code>type [</code></pre>
+<pre class="out"><code>[ is a shell builtin</code></pre>
+<table><tr><th>Test</th><th>True when</th></tr>
+<tr><td><code>[ -e p ]</code></td><td><code>p</code> exists</td></tr>
+<tr><td><code>[ -f p ]</code></td><td><code>p</code> is a regular file</td></tr>
+<tr><td><code>[ -d p ]</code></td><td><code>p</code> is a directory</td></tr>
+<tr><td><code>[ -z "$s" ]</code></td><td><code>$s</code> is empty</td></tr>
+<tr><td><code>[ "$a" = "$b" ]</code></td><td>the two strings are the same (<code>!=</code>: they differ)</td></tr>
+<tr><td><code>[ "$n" -lt 10 ]</code></td><td>the number is less than 10 (also <code>-eq -ne -le -gt -ge</code>)</td></tr></table>
+<pre class="code"><code>touch config.txt
+[ -f config.txt ] &amp;&amp; echo "config.txt is a file"
+[ -d config.txt ] || echo "config.txt is not a directory"
+[ 7 -lt 10 ] &amp;&amp; echo "7 is less than 10"
+n=3
+if [ $n -gt 5 ]; then
+  echo big
+elif [ $n -gt 1 ]; then
+  echo middle
+else
+  echo small
+fi</code></pre>
+<pre class="out"><code>config.txt is a file
+config.txt is not a directory
+7 is less than 10
+middle</code></pre>
+<p>Three traps, all from forgetting that <code>[</code> is a command. First, it needs a space after it, as any command does. <code>[$x = 1]</code> becomes one word, <code>[1</code>, and there is no command by that name:</p>
+<pre class="code"><code>cat &gt; s.sh &lt;&lt;'EOF'
+x=1
+if [$x = 1]; then echo yes; else echo no; fi
+EOF
+bash s.sh</code></pre>
+<pre class="out"><code>s.sh: line 2: [1: command not found
+no</code></pre>
+<p>Second, an empty variable with no quotes disappears, and <code>[</code> sees only <code>= 1</code>. Quoted, <code>"$x"</code> stays an empty word, and the test is false, as it should be:</p>
+<pre class="code"><code>cat &gt; s.sh &lt;&lt;'EOF'
+x=
+if [ $x = 1 ]; then echo one; else echo "not one"; fi
+if [ "$x" = 1 ]; then echo one; else echo "not one"; fi
+EOF
+bash s.sh</code></pre>
+<pre class="out"><code>s.sh: line 2: [: =: unary operator expected
+not one
+not one</code></pre>
+<p>Third, <code>&gt;</code> inside <code>[ ]</code> is a redirection, not "greater than". <code>[ 10 &gt; 9 ]</code> runs <code>[ 10 ]</code>, which is true because <code>10</code> is not an empty word, and sends its (empty) output into a new file named <code>9</code>:</p>
+<pre class="code"><code>if [ 10 &gt; 9 ]; then echo yes; fi
+ls 9</code></pre>
+<pre class="out"><code>yes
+9</code></pre>
+<p>For numbers, use <code>-gt</code>.</p>
+<p class="tip"><b>In your fish.</b> fish has <code>test</code> and <code>[</code> too, but its blocks have no <code>then</code> or <code>fi</code>: each one ends with <code>end</code>.</p>
+<pre class="code"><code>fish --no-config -c 'if test -f config.txt; echo yes; end'</code></pre>
+<pre class="out"><code>yes</code></pre>
+<details class="check"><summary>Why does <code>[ "$a" = "$b" ]</code> need the spaces and the quotes that <code>[$a=$b]</code> leaves out?</summary><p><code>[</code> is a command, so it must be a word of its own, and its arguments must be separate words: <code>"$a"</code>, <code>=</code>, <code>"$b"</code>, <code>]</code>. The quotes keep an empty or spaced value as exactly one word.</p></details>
+
+<h3>6. for loops</h3>
+<p><code>for name in words; do …; done</code> runs the body once for each word, with <code>name</code> set to that word:</p>
+<pre class="code"><code>for n in 1 2 3; do echo "pass $n"; done
+for w in "a b" c; do echo "[$w]"; done</code></pre>
+<pre class="out"><code>pass 1
+pass 2
+pass 3
+[a b]
+[c]</code></pre>
+<p>The words can come from a glob or from braces (round 2). A glob in a loop is the usual way to do one thing to many files:</p>
+<pre class="code"><code>touch b.txt a.txt
+for f in *.txt; do echo "file: $f"; done
+for n in {1..3}; do echo "day$n"; done</code></pre>
+<pre class="out"><code>file: a.txt
+file: b.txt
+day1
+day2
+day3</code></pre>
+<p>The next cell runs under the step recorder. Before each command, a frame prints <code>@@</code>, the line number, the command, and then <code>ls -lA</code> of the directory as it is at that moment. The loop's first line is a frame on every pass, the way a debugger stops on a loop's line each time round:</p>
+<pre class="code" data-steps><code>mkdir days
+cd days
+for n in 1 2; do
+  touch "day$n.txt"
+done
+ls</code></pre>
+<pre class="out"><code>@@ 1	mkdir days
+-rw-r--r-- 1 ada ada 0 Jan  1 09:00 a.txt
+-rw-r--r-- 1 ada ada 0 Jan  1 09:00 b.txt
+@@ 2	cd days
+-rw-r--r-- 1 ada ada  0 Jan  1 09:00 a.txt
+-rw-r--r-- 1 ada ada  0 Jan  1 09:00 b.txt
+drwxr-xr-x 2 ada ada 40 Jan  1 09:00 days
+@@ 3	for n in 1 2
+@@ 4	touch "day$n.txt"
+@@ 3	for n in 1 2
+-rw-r--r-- 1 ada ada 0 Jan  1 09:00 day1.txt
+@@ 4	touch "day$n.txt"
+-rw-r--r-- 1 ada ada 0 Jan  1 09:00 day1.txt
+@@ 6	ls
+-rw-r--r-- 1 ada ada 0 Jan  1 09:00 day1.txt
+-rw-r--r-- 1 ada ada 0 Jan  1 09:00 day2.txt
+day1.txt  day2.txt
+@@ end
+-rw-r--r-- 1 ada ada 0 Jan  1 09:00 day1.txt
+-rw-r--r-- 1 ada ada 0 Jan  1 09:00 day2.txt</code></pre>
+<p>The <code>40</code> beside <code>days</code> is the sandbox's tmpfs size for an empty directory; round 6 explains why your disk prints another number.</p>
+<div class="warn"><b>A glob that matches nothing still makes one pass.</b> bash leaves an unmatched glob as it is (round 2), so the loop runs once, with the pattern itself in the variable.</div>
+<pre class="code"><code>cd ..
+for f in *.log; do echo "found $f"; done</code></pre>
+<pre class="out"><code>found *.log</code></pre>
+<p><code>shopt -s nullglob</code> tells bash to drop an unmatched glob, so the loop makes no pass at all:</p>
+<pre class="code"><code>shopt -s nullglob
+for f in *.log; do echo "found $f"; done
+echo end</code></pre>
+<pre class="out"><code>end</code></pre>
+<p class="tip"><b>In your fish.</b> A fish loop is <code>for f in *.txt; …; end</code>, with no <code>do</code>. In a <code>for</code> line, a glob that matches nothing is not an error: the loop makes no pass.</p>
+<pre class="code"><code>fish --no-config -c 'for f in *.log; echo "found $f"; end; echo end'</code></pre>
+<pre class="out"><code>end</code></pre>
+<details class="check"><summary>A directory has no <code>.log</code> files. How many times does bash run the body of <code>for f in *.log; do …; done</code>?</summary><p>Once, with <code>f</code> set to the text <code>*.log</code>. With <code>shopt -s nullglob</code>, or in fish, it runs zero times.</p></details>
+
+<h3>7. Arguments: $1, $# and "$@"</h3>
+<p>The words after a script's name reach it as <b>arguments</b>: <code>$1</code>, <code>$2</code> and so on. <code>$#</code> counts them. <code>"$@"</code>, in double quotes, is all of them, each kept as one word:</p>
+<pre class="code"><code>cat &gt; args.sh &lt;&lt;'EOF'
+#!/bin/bash
+echo "script: $0"
+echo "count: $#"
+echo "first: $1"
+for a in "$@"; do echo "[$a]"; done
+for a in $@; do echo "&lt;$a&gt;"; done
+EOF
+bash args.sh "my notes.txt" b</code></pre>
+<pre class="out"><code>script: args.sh
+count: 2
+first: my notes.txt
+[my notes.txt]
+[b]
+&lt;my&gt;
+&lt;notes.txt&gt;
+&lt;b&gt;</code></pre>
+<p>The quotes on the command line made <code>my notes.txt</code> one argument, so <code>$#</code> is 2. Quoted, <code>"$@"</code> keeps it whole. Unquoted, <code>$@</code> splits it again, as an unquoted variable does in idea 3. A loop over a script's arguments is almost always <code>for a in "$@"</code>.</p>
+<details class="check"><summary>What is <code>$#</code> in <code>bash greet.sh "ada lovelace"</code>, and what is <code>$1</code>?</summary><p><code>$#</code> is 1, and <code>$1</code> is <code>ada lovelace</code>. The quotes on the command line make the two words one argument.</p></details>

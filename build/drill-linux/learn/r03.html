@@ -1,0 +1,221 @@
+<div class="lesson-map"><b>What you need first:</b> rounds 1 and 2 (paths, <code>ls</code>, making and removing files). Linux keeps its settings and its logs as plain text, so most of the work in later rounds is reading text: a line in <code>smb.conf</code>, the last errors in a log, one service in a long list. This round gives you the tools for that, and the two ideas that join them: pipes and redirection.
+<ol><li>Printing a file: cat</li><li>The start and the end: head and tail</li><li>Counting: wc</li><li>Finding lines: grep</li><li>Pipes: one command's output into the next</li><li>Redirection: output into a file</li><li>Errors have their own stream</li><li>Exit status: did it work?</li></ol></div>
+
+<h3>1. Printing a file: cat</h3>
+<!-- box: fx=text -->
+<p>The home directory in this round holds two text files: <code>app.log</code>, a short log of twelve lines, and <code>share.conf</code>, a settings file in the shape Samba uses. <code>cat</code> prints a file whole:</p>
+<pre class="code"><code>cat share.conf</code></pre>
+<pre class="out"><code># drill share, read by Samba in round 15
+[global]
+   workgroup = WORKGROUP
+   # only the documentation net
+   hosts allow = 192.0.2.
+
+[notes]
+   path = /srv/notes
+   read only = no</code></pre>
+<p>Given two files, <code>cat</code> prints one after the other, with nothing between them. That is its real job, and its name: con<b>cat</b>enate. <code>-n</code> numbers the lines, which helps when an error message names a line number.</p>
+<pre class="code"><code>cat -n share.conf</code></pre>
+<pre class="out"><code>     1	# drill share, read by Samba in round 15
+     2	[global]
+     3	   workgroup = WORKGROUP
+     4	   # only the documentation net
+     5	   hosts allow = 192.0.2.
+     6
+     7	[notes]
+     8	   path = /srv/notes
+     9	   read only = no</code></pre>
+<p>A file of a few hundred lines scrolls off the screen. For those, <code>less app.log</code> opens the file in the same viewer <code>man</code> uses: arrow keys or space to move, <code>/word</code> to search, <code>q</code> to quit. The drill does not show it here, because <code>less</code> draws a screen rather than printing lines.</p>
+<details class="check"><summary>You run <code>cat a.txt b.txt</code>. <code>a.txt</code> holds <code>one</code> and <code>b.txt</code> holds <code>two</code>. What do you see?</summary><p><code>one</code>, then <code>two</code> on the next line: <code>cat</code> prints the files in the order you named them, joined with nothing between.</p></details>
+
+<h3>2. The start and the end: head and tail</h3>
+<!-- box: fx=text -->
+<p><code>head</code> prints the first lines of a file, <code>tail</code> the last. Both print <b>10 lines</b> unless you say otherwise with <code>-n</code>.</p>
+<pre class="code"><code>head -n 3 app.log</code></pre>
+<pre class="out"><code>INFO boot complete
+INFO mounted /srv
+WARN disk 81% full</code></pre>
+<pre class="code"><code>tail -n 2 app.log</code></pre>
+<pre class="out"><code>error share notes: path not found
+INFO user ada logged out</code></pre>
+<p><code>app.log</code> has twelve lines, so plain <code>tail</code> leaves out only the first two:</p>
+<pre class="code"><code>tail app.log</code></pre>
+<pre class="out"><code>WARN disk 81% full
+INFO user ada logged in
+ERROR share notes: access denied for lin
+INFO user lin logged in
+WARN disk 86% full
+ERROR share notes: access denied for lin
+INFO backup started
+INFO backup done
+error share notes: path not found
+INFO user ada logged out</code></pre>
+<p><code>tail</code> is the tool for logs, because a log grows at the end and the newest lines are the ones you want. <code>tail -f app.log</code> prints the last lines and then <b>keeps running</b>, printing each new line as a program writes it, until you press <b>Ctrl+C</b>. Your notes use it to watch Samba's logs while a client connects. The drill cannot show it, because it never ends by itself.</p>
+<details class="check"><summary>A file has 4 lines. What does <code>tail</code> with no <code>-n</code> print?</summary><p>All 4 lines. <code>tail</code> prints up to 10; a shorter file is printed whole, with no error.</p></details>
+
+<h3>3. Counting: wc</h3>
+<!-- box: fx=text -->
+<p><code>wc</code> (word count) prints three numbers, then the name: <b>lines, words, bytes</b>.</p>
+<pre class="code"><code>wc app.log</code></pre>
+<pre class="out"><code> 12  55 301 app.log</code></pre>
+<p>Usually you want one of the three: <code>-l</code> lines, <code>-w</code> words, <code>-c</code> bytes.</p>
+<pre class="code"><code>wc -l app.log</code></pre>
+<pre class="out"><code>12 app.log</code></pre>
+<p><code>wc</code> counts what is in the file, and every line ends in an invisible <b>newline</b> character. <code>echo</code> adds one, so <code>hi</code> takes three bytes:</p>
+<pre class="code"><code>echo hi &gt; hi.txt
+wc -c hi.txt</code></pre>
+<pre class="out"><code>3 hi.txt</code></pre>
+<p>That is also how <code>wc -l</code> counts: it counts newlines. A last line with no newline after it is not counted.</p>
+<details class="check"><summary><code>wc -w</code> on a file holding the one line <code>valid users = @share</code> prints what number?</summary><p><code>4</code>. A word is anything between spaces, so <code>=</code> and <code>@share</code> are words too.</p></details>
+
+<h3>4. Finding lines: grep</h3>
+<!-- box: fx=text -->
+<p><code>grep PATTERN FILE</code> prints every line of the file that contains the pattern, and no other line. It is the command you will type most in this drill after <code>ls</code>.</p>
+<pre class="code"><code>grep ERROR app.log</code></pre>
+<pre class="out"><code>ERROR share notes: access denied for lin
+ERROR share notes: access denied for lin</code></pre>
+<p>The match is <b>case-sensitive</b>: line 11 says <code>error</code> in lower case, so it was left out. <code>-i</code> ignores case. Four more options do most of the rest of the work:</p>
+<table><tr><th>Option</th><th>Prints</th></tr>
+<tr><td><code>-i</code></td><td>matches in any case</td></tr>
+<tr><td><code>-v</code></td><td>the lines that do <b>not</b> match</td></tr>
+<tr><td><code>-n</code></td><td>each line with its line number</td></tr>
+<tr><td><code>-c</code></td><td>only the number of matching lines</td></tr>
+<tr><td><code>-E</code></td><td>reads <code>a|b</code> in the pattern as "a or b"</td></tr></table>
+<pre class="code"><code>grep -in error app.log</code></pre>
+<pre class="out"><code>5:ERROR share notes: access denied for lin
+8:ERROR share notes: access denied for lin
+11:error share notes: path not found</code></pre>
+<pre class="code"><code>grep -c WARN app.log</code></pre>
+<pre class="out"><code>2</code></pre>
+<pre class="code"><code>grep -E 'path|read only' share.conf</code></pre>
+<pre class="out"><code>   path = /srv/notes
+   read only = no</code></pre>
+<p>The pattern is a <b>regular expression</b>, a small language for text. Two characters of it are worth learning now: <code>^</code> means "the start of the line" and <code>$</code> means "the end". <code>grep -v '^#'</code> is the usual way to hide comment lines in a settings file. Look at what it misses:</p>
+<pre class="code"><code>grep -v '^#' share.conf</code></pre>
+<pre class="out"><code>[global]
+   workgroup = WORKGROUP
+   # only the documentation net
+   hosts allow = 192.0.2.
+
+[notes]
+   path = /srv/notes
+   read only = no</code></pre>
+<p>The comment <code>   # only the documentation net</code> starts with spaces, not <code>#</code>, so <code>^#</code> does not match it and it stays. <code>^ *#</code> means "start of line, any number of spaces, then <code>#</code>", and catches both. A second <code>-v</code> pattern, given with <code>-e</code>, drops the empty line too: <code>^$</code> is a line with nothing between its start and its end.</p>
+<pre class="code"><code>grep -v -e '^ *#' -e '^$' share.conf</code></pre>
+<pre class="out"><code>[global]
+   workgroup = WORKGROUP
+   hosts allow = 192.0.2.
+[notes]
+   path = /srv/notes
+   read only = no</code></pre>
+<p>Put the pattern in single quotes whenever it holds a space or any of <code>| * ? $ [</code>. Without quotes the shell reads those characters first: <code>grep read only share.conf</code> looks for <code>read</code> in two files, one called <code>only</code>.</p>
+<details class="check"><summary>Which command prints the lines of <code>app.log</code> that do not contain <code>INFO</code>?</summary><p><code>grep -v INFO app.log</code>. <code>-v</code> turns the match round: every line without the pattern is printed.</p></details>
+
+<h3>5. Pipes: one command's output into the next</h3>
+<!-- box: fx=text -->
+<p>Every program starts with three open streams: <b>standard input</b> (stdin), which it reads; <b>standard output</b> (stdout), where it prints its results; and <b>standard error</b> (stderr), where it prints its complaints. At the prompt, stdin is your keyboard and both outputs go to your screen.</p>
+<p>The <b>pipe</b>, <code>|</code>, connects the stdout of the command on its left to the stdin of the command on its right. A command given no file name reads stdin, so <code>grep</code>, <code>head</code>, <code>tail</code> and <code>wc</code> all work on the right of a pipe:</p>
+<pre class="code"><code>grep -i error app.log | wc -l</code></pre>
+<pre class="out"><code>3</code></pre>
+<pre class="code"><code>head -n 5 app.log | tail -n 1</code></pre>
+<pre class="out"><code>ERROR share notes: access denied for lin</code></pre>
+<p>Read a pipe from left to right: the first five lines, and of those the last one, which is line 5. A pipe can be as long as you need. This one finds the lines about <code>lin</code>, keeps the errors among them and counts them:</p>
+<pre class="code"><code>grep lin app.log | grep ERROR | wc -l</code></pre>
+<pre class="out"><code>2</code></pre>
+<p>Round 1 said that <code>ls</code> prints in columns on a terminal and one name per line into another program. Here is that difference. The right-hand <code>cat</code> just passes its input through, but <code>ls</code> now writes into a pipe, not a terminal:</p>
+<pre class="code"><code>ls</code></pre>
+<pre class="out"><code>app.log  share.conf</code></pre>
+<pre class="code"><code>ls | cat</code></pre>
+<pre class="out"><code>app.log
+share.conf</code></pre>
+<p>That is why <code>ls | grep conf</code> works line by line, as in your notes' <code>ls /var/cache/pacman/pkg | grep samba</code>.</p>
+<details class="check"><summary>How do you print only line 2 of <code>app.log</code>, with the tools from this round?</summary><p><code>head -n 2 app.log | tail -n 1</code>. <code>head</code> keeps lines 1 and 2; <code>tail -n 1</code> keeps the last of those.</p></details>
+
+<h3>6. Redirection: output into a file</h3>
+<p><code>&gt; file</code> sends a command's stdout into a file instead of the screen. The file is made if it is missing, and <b>emptied first</b> if it exists. <code>&gt;&gt; file</code> adds to the end instead.</p>
+<pre class="code"><code>echo one &gt; list.txt
+echo two &gt; list.txt
+cat list.txt</code></pre>
+<pre class="out"><code>two</code></pre>
+<pre class="code"><code>echo three &gt;&gt; list.txt
+cat list.txt</code></pre>
+<pre class="out"><code>two
+three</code></pre>
+<p>A redirected command prints nothing on the screen; its output went to the file. Your notes use <code>&gt;&gt;</code> where losing the file would hurt: the Arch install appends the new disk table to <code>/mnt/etc/fstab</code> with <code>genfstab -U /mnt &gt;&gt; /mnt/etc/fstab</code>.</p>
+<p><b>The trap.</b> The shell empties the file named after <code>&gt;</code> <b>before</b> the command starts. So a command that reads a file and writes back into the same file reads an empty file, and the contents are gone:</p>
+<pre class="code"><code>cat list.txt &gt; list.txt
+wc -c list.txt</code></pre>
+<pre class="out"><code>0 list.txt</code></pre>
+<p>No error, and zero bytes. Write to a new name, then <code>mv</code> it over the old one.</p>
+<p><code>&lt; file</code> does the opposite: the file becomes the command's stdin. The command then sees no file name, which shows in <code>wc</code>:</p>
+<pre class="code"><code>printf '%s\n' a b c &gt; abc.txt
+wc -l abc.txt</code></pre>
+<pre class="out"><code>3 abc.txt</code></pre>
+<pre class="code"><code>wc -l &lt; abc.txt</code></pre>
+<pre class="out"><code>3</code></pre>
+<p><code>printf '%s\n' a b c</code> prints each argument on its own line; it is a quick way to make a short test file.</p>
+<details class="check"><summary>You want to add a line to the end of <code>/etc/fstab</code>. Which operator, and what happens if you use the other one?</summary><p><code>&gt;&gt;</code>, which appends. <code>&gt;</code> empties the file first, so the whole table would be replaced by your one line.</p></details>
+
+<h3>7. Errors have their own stream</h3>
+<p>A command writes its results to stdout and its error messages to stderr. <code>&gt;</code> moves only stdout, so errors still reach the screen. Here <code>a.txt</code> exists and <code>nope</code> does not:</p>
+<pre class="code"><code>touch a.txt
+ls a.txt nope &gt; out.txt</code></pre>
+<pre class="out"><code>ls: cannot access 'nope': No such file or directory</code></pre>
+<pre class="code"><code>cat out.txt</code></pre>
+<pre class="out"><code>a.txt</code></pre>
+<p>That split is useful: a file of results is not polluted by complaints, and you still see the complaints. To move stderr, put its number in front: stdout is stream <b>1</b>, stderr is stream <b>2</b>.</p>
+<table><tr><th>Write</th><th>Does</th></tr>
+<tr><td><code>2&gt; err.txt</code></td><td>errors into <code>err.txt</code></td></tr>
+<tr><td><code>2&gt;/dev/null</code></td><td>errors thrown away: <code>/dev/null</code> swallows anything written to it</td></tr>
+<tr><td><code>&gt; all.txt 2&gt;&amp;1</code></td><td>both into <code>all.txt</code>: "send 2 where 1 goes now"</td></tr>
+<tr><td><code>&amp;&gt; all.txt</code></td><td>the same, in bash's short form</td></tr></table>
+<pre class="code"><code>ls a.txt nope 2&gt;/dev/null</code></pre>
+<pre class="out"><code>a.txt</code></pre>
+<pre class="code"><code>ls a.txt nope &gt; all.txt 2&gt;&amp;1
+cat all.txt</code></pre>
+<pre class="out"><code>ls: cannot access 'nope': No such file or directory
+a.txt</code></pre>
+<p><b>Order matters.</b> The shell reads redirections from left to right. <code>2&gt;&amp;1</code> means "send errors to wherever stdout goes <i>at this moment</i>". Written first, that is still the screen, and the later <code>&gt;</code> moves only stdout:</p>
+<pre class="code"><code>ls a.txt nope 2&gt;&amp;1 &gt; all.txt</code></pre>
+<pre class="out"><code>ls: cannot access 'nope': No such file or directory</code></pre>
+<p>A pipe carries stdout only, too. Your notes' <code>testparm -s 2&gt;/dev/null | grep -iE 'hosts allow|interfaces'</code> throws away <code>testparm</code>'s chatter on stderr and searches only its results.</p>
+<details class="check"><summary>You run <code>grep share /etc/* 2&gt;/dev/null</code>. What do you see, and what do you not see?</summary><p>You see the matching lines. You do not see the complaints about files you may not read or directories <code>grep</code> skips: those went to stderr, and <code>2&gt;/dev/null</code> threw them away.</p></details>
+
+<h3>8. Exit status: did it work?</h3>
+<p>Every command ends with a number, its <b>exit status</b>: <b>0 means success</b>, anything else means failure. The shell keeps the last one in <code>$?</code>.</p>
+<pre class="code"><code>ls / &gt; /dev/null
+echo $?</code></pre>
+<pre class="out"><code>0</code></pre>
+<pre class="code"><code>ls nope
+echo $?</code></pre>
+<pre class="out"><code>ls: cannot access 'nope': No such file or directory
+2</code></pre>
+<p><code>$?</code> belongs to the <b>last</b> command, and <code>echo</code> is a command. Ask twice and the second answer is about the first <code>echo</code>, which worked:</p>
+<pre class="code"><code>false
+echo $?
+echo $?</code></pre>
+<pre class="out"><code>1
+0</code></pre>
+<p><code>grep</code> uses three values, and scripts lean on the difference: <b>0</b> a line matched, <b>1</b> no line matched, <b>2</b> something went wrong, such as a missing file. "No match" is a failure, not an error.</p>
+<pre class="code"><code>echo hello &gt; h.txt
+grep -q hello h.txt; echo $?
+grep -q bye h.txt; echo $?
+grep -q bye nope.txt; echo $?</code></pre>
+<pre class="out"><code>0
+1
+grep: nope.txt: No such file or directory
+2</code></pre>
+<p><code>-q</code> (quiet) prints nothing and only sets the status. <code>;</code> runs the next command whatever happened. Two other joins look at the status: <code>a &amp;&amp; b</code> runs <code>b</code> only if <code>a</code> succeeded, and <code>a || b</code> only if <code>a</code> failed.</p>
+<pre class="code"><code>grep -q hello h.txt &amp;&amp; echo found
+grep -q bye h.txt || echo missing</code></pre>
+<pre class="out"><code>found
+missing</code></pre>
+<p>In a pipe, <code>$?</code> is the status of the <b>last</b> command in it. Round 4 builds on this with <code>if</code>.</p>
+<p class="tip"><b>In your fish.</b> Pipes, <code>&gt;</code>, <code>&gt;&gt;</code>, <code>2&gt;</code>, <code>&amp;&amp;</code> and <code>||</code> work the same in fish. The exit status is not: fish keeps it in <code>$status</code>, and refuses <code>$?</code> with a message:</p>
+<pre class="code"><code>fish --no-config -c 'false; echo $status'</code></pre>
+<pre class="out"><code>1</code></pre>
+<pre class="code"><code>fish --no-config -c 'echo $?'</code></pre>
+<pre class="out"><code>fish: $? is not the exit status. In fish, please use $status.
+echo $?
+      ^</code></pre>
+<details class="check"><summary>You run <code>grep -q samba list.txt</code> and then <code>echo $?</code>, and it prints <code>1</code>. Did <code>grep</code> fail to read the file?</summary><p>No. <code>1</code> from <code>grep</code> means it read the file and found no line with <code>samba</code>. A missing or unreadable file gives <code>2</code>.</p></details>

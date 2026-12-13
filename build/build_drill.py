@@ -91,6 +91,7 @@ CC_BLIND_DS = {
 }
 
 ID = re.compile(r"^r\d\d\.[a-z0-9-]+$")
+OPT_CODE_TAG = re.compile(r"<code>(.*?)</code>", re.S)
 SECTION = re.compile(r'<section data-id="([^"]+)">(.*?)</section>', re.S)
 KINDS = {"mcq", "multi", "out", "fixline", "code"}
 # The kinds only a course with error outcomes and the exam's shapes asks (PLAN-ds-drill.md B1).
@@ -583,6 +584,12 @@ def authored(item: dict, tools: dict[str, str], course: str) -> dict:
         raise BuildError(f"{item['id']}: {t} cards and error outcomes are the DS drill's alone")
     keep = ("t", "q", "code", "opts", "a", "stdin", "warn", "args", "fails", "line", "bad", "fix", "alt")
     out = {k: item[k] for k in keep if k in item}
+    if "opts" in out:
+        # An option is plain text with backticks for code (content.py docstring); the page escapes
+        # every tag, so a <code> an author typed would show as the literal word. 74 options in
+        # three courses did, and verify_drill.py could not see it. Rewrite it here, once, for
+        # every course and for the mock papers, which copy options from these items.
+        out["opts"] = [OPT_CODE_TAG.sub(lambda m: f"`{m.group(1)}`", o) for o in out["opts"]]
     if course == "linux" and item.get("unproven"):
         # A6: what the box cannot run makes no output claim, so it is never an
         # output card, and the card says why it was not run.

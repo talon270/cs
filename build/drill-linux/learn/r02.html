@@ -1,0 +1,163 @@
+<div class="lesson-map"><b>What you need first:</b> round 1 (the prompt, <code>pwd</code>, <code>ls</code>, <code>cd</code> and paths). This round makes, copies, moves and removes files, and then names many files at once with a pattern. Every cell runs in a fresh, empty home directory, <code>/home/ada</code>.
+<ol><li>Making files and directories</li><li>Copying with cp</li><li>Moving and renaming with mv</li><li>Removing with rm and rmdir</li><li>Globs: the shell expands the pattern</li><li>Braces, spaces and quotes</li></ol></div>
+
+<h3>1. Making files and directories</h3>
+<p><code>touch</code> makes an empty file. <code>mkdir</code> makes a directory. <code>ls</code> lists both, sorted by name.</p>
+<pre class="code"><code>touch notes.txt
+mkdir docs
+ls</code></pre>
+<pre class="out"><code>docs  notes.txt</code></pre>
+<p><code>touch</code> on a file that already exists changes only the file's time. The contents stay. (<code>echo hello &gt; notes.txt</code> writes <code>hello</code> into the file; round 3 explains <code>&gt;</code>.)</p>
+<pre class="code"><code>echo hello &gt; notes.txt
+touch notes.txt
+cat notes.txt</code></pre>
+<pre class="out"><code>hello</code></pre>
+<p><code>mkdir</code> makes one level. If a parent in the path does not exist, it stops with an error and makes nothing:</p>
+<pre class="code"><code>mkdir proj/src</code></pre>
+<pre class="out"><code>mkdir: cannot create directory 'proj/src': No such file or directory</code></pre>
+<p><code>mkdir -p</code> makes every missing parent on the way. It also says nothing when the directory is already there, so a script can run it twice.</p>
+<pre class="code"><code>mkdir -p proj/src/lib
+mkdir -p proj/src/lib
+ls -d proj/src/lib</code></pre>
+<pre class="out"><code>proj/src/lib</code></pre>
+<details class="check"><summary>In an empty directory, you run <code>mkdir site/css</code>. What exists afterwards?</summary><p>Nothing. <code>site</code> does not exist, so <code>mkdir</code> stops with an error and makes neither directory. <code>mkdir -p site/css</code> makes both.</p></details>
+
+<h3>2. Copying with cp</h3>
+<p><code>cp source target</code> copies a file. If the target exists, <code>cp</code> overwrites it <b>without asking</b>:</p>
+<pre class="code"><code>echo draft one &gt; a.txt
+echo keep me &gt; b.txt
+cp a.txt b.txt
+cat b.txt</code></pre>
+<pre class="out"><code>draft one</code></pre>
+<p>When the last name is a directory, <code>cp</code> puts the copy inside it, under the same name. You can give several sources; the last name must then be a directory.</p>
+<pre class="code"><code>mkdir backup
+cp a.txt b.txt backup
+ls backup</code></pre>
+<pre class="out"><code>a.txt  b.txt</code></pre>
+<p>A directory needs <code>-r</code> (recursive: the directory and everything in it). Without it, <code>cp</code> skips the directory, says so, and exits with status 1:</p>
+<pre class="code"><code>cp backup backup2</code></pre>
+<pre class="out"><code>cp: -r not specified; omitting directory 'backup'</code></pre>
+<p>Now the trap. <code>cp -r notes bak</code> makes <code>bak</code> a copy of <code>notes</code> only when <code>bak</code> does not exist yet. Run the same line again and <code>bak</code> exists, so the second copy goes <i>inside</i> it:</p>
+<pre class="code"><code>mkdir notes
+touch notes/a.txt
+cp -r notes bak
+ls bak</code></pre>
+<pre class="out"><code>a.txt</code></pre>
+<pre class="code"><code>cp -r notes bak
+ls bak</code></pre>
+<pre class="out"><code>a.txt  notes</code></pre>
+<p class="tip"><b>Ask before overwriting:</b> <code>cp -i</code> asks <i>overwrite?</i> before it replaces a file, and waits for <code>y</code>.</p>
+<details class="check"><summary><code>bak</code> already exists. Where does <code>cp -r notes bak</code> put the copy?</summary><p>Inside it, at <code>bak/notes</code>. Only when <code>bak</code> does not exist does the copy become <code>bak</code> itself.</p></details>
+
+<h3>3. Moving and renaming with mv</h3>
+<p><code>mv</code> does two jobs with one rule. If the last name is a directory, the file moves into it. Otherwise the file gets the new name. Like <code>cp</code>, <code>mv</code> overwrites an existing target without asking:</p>
+<pre class="code"><code>echo old &gt; b.txt
+echo new &gt; a.txt
+mv a.txt b.txt
+ls
+cat b.txt</code></pre>
+<pre class="out"><code>b.txt
+new</code></pre>
+<p>A directory moves with no <code>-r</code>. On one file system, <code>mv</code> only changes the name in the directory; no data is copied, so moving a huge directory is instant.</p>
+<pre class="code"><code>mkdir drafts
+touch drafts/a.txt
+mv drafts final
+ls final</code></pre>
+<pre class="out"><code>a.txt</code></pre>
+<p>With three or more names, the last must be a directory that exists:</p>
+<pre class="code"><code>touch x.txt y.txt
+mv x.txt y.txt z.txt</code></pre>
+<pre class="out"><code>mv: target 'z.txt': No such file or directory</code></pre>
+<details class="check"><summary><code>old</code> is a directory and <code>new</code> does not exist. What does <code>mv old new</code> do?</summary><p>It renames the directory <code>old</code> to <code>new</code>, contents and all. No <code>-r</code> is needed. If <code>new</code> were an existing directory, <code>old</code> would move inside it, as <code>new/old</code>.</p></details>
+
+<h3>4. Removing with rm and rmdir</h3>
+<p><code>rm</code> removes files. There is <b>no trash and no undo</b>: the name is gone, and nothing on the command line brings it back.</p>
+<p><code>rm</code> refuses a directory, and <code>rmdir</code> removes only an empty one:</p>
+<pre class="code"><code>mkdir old
+touch old/a.txt
+rm old</code></pre>
+<pre class="out"><code>rm: cannot remove 'old': Is a directory</code></pre>
+<pre class="code"><code>rmdir old</code></pre>
+<pre class="out"><code>rmdir: failed to remove 'old': Directory not empty</code></pre>
+<p><code>rm -r</code> removes the directory and everything below it:</p>
+<pre class="code"><code>rm -r old
+ls -d old</code></pre>
+<pre class="out"><code>ls: cannot access 'old': No such file or directory</code></pre>
+<p><code>rm -f</code> (force) never asks and says nothing when a name does not exist. Without <code>-f</code>, a missing name is an error, and <code>$?</code> (the last command's exit status; round 3) is 1:</p>
+<pre class="code"><code>rm gone.txt
+echo $?
+rm -f gone.txt
+echo $?</code></pre>
+<pre class="out"><code>rm: cannot remove 'gone.txt': No such file or directory
+1
+0</code></pre>
+<div class="warn"><b>One stray space in <code>rm -r</code> removes everything.</b> You meant <code>*.bak</code> and typed <code>* .bak</code>. The <code>*</code> on its own matches every name in the directory, so <code>rm</code> removes them all, then complains about <code>.bak</code>:</div>
+<pre class="code"><code>touch a.bak b.bak report.txt
+rm -r * .bak
+ls</code></pre>
+<pre class="out"><code>rm: cannot remove '.bak': No such file or directory</code></pre>
+<p><code>report.txt</code> is gone too. Read an <code>rm -r</code> line once more before you press Enter. <code>rm -i</code> asks before each file.</p>
+<details class="check"><summary>Which command removes the empty directory <code>tmp2</code>, and fails safely if it is not empty?</summary><p><code>rmdir tmp2</code>. It removes only an empty directory and refuses one that holds anything, so it cannot remove more than you expect.</p></details>
+
+<h3>5. Globs: the shell expands the pattern</h3>
+<p>A <b>glob</b> is a pattern for file names. Three characters do the work:</p>
+<table><tr><th>Pattern</th><th>Matches</th><th>Example</th></tr>
+<tr><td><code>*</code></td><td>any run of characters, including none</td><td><code>*.txt</code>: every name that ends in <code>.txt</code></td></tr>
+<tr><td><code>?</code></td><td>exactly one character</td><td><code>a?</code>: <code>a1</code>, not <code>a10</code></td></tr>
+<tr><td><code>[ab]</code></td><td>one character from the set</td><td><code>[ab]1</code>: <code>a1</code> and <code>b1</code></td></tr></table>
+<pre class="code"><code>touch a1 a2 a10 b1 notes.txt
+echo a*
+echo a?
+echo [ab]1
+echo *.txt</code></pre>
+<pre class="out"><code>a1 a10 a2
+a1 a2
+a1 b1
+notes.txt</code></pre>
+<p><code>echo</code> knows nothing about files. It printed names because <b>the shell</b> replaced each pattern with the matching names, sorted, <i>before</i> <code>echo</code> started. Every command sees globs that way: <code>rm *.txt</code> hands <code>rm</code> a list of names, never a star.</p>
+<p><code>*</code> does not match a name that starts with a dot. Those are <b>hidden</b> files. <code>ls -A</code> lists them:</p>
+<pre class="code"><code>touch .env
+echo *
+ls -A</code></pre>
+<pre class="out"><code>a1 a10 a2 b1 notes.txt
+.env  a1  a10  a2  b1  notes.txt</code></pre>
+<p>When nothing matches, bash passes the pattern on unchanged, and the command sees a literal <code>*.log</code>:</p>
+<pre class="code"><code>echo *.log
+rm *.log</code></pre>
+<pre class="out"><code>*.log
+rm: cannot remove '*.log': No such file or directory</code></pre>
+<p class="tip"><b>In your fish:</b> a glob that matches nothing is an error, and the command does not run at all:</p>
+<pre class="code"><code>fish --no-config -c 'echo *.log'</code></pre>
+<pre class="out"><code>fish: No matches for wildcard '*.log'. See `help language#wildcards-globbing`.
+echo *.log
+     ^~~~^</code></pre>
+<p>Quotes turn globbing off. <code>'*.txt'</code> and <code>"*.txt"</code> both reach the command as the three characters <code>*.txt</code>:</p>
+<pre class="code"><code>echo '*.txt' "*.txt"</code></pre>
+<pre class="out"><code>*.txt *.txt</code></pre>
+<details class="check"><summary>The directory holds <code>a1</code>, <code>a2</code> and <code>a10</code>. Which names does <code>rm a?</code> remove?</summary><p><code>a1</code> and <code>a2</code>. <code>?</code> is exactly one character, so <code>a10</code> does not match. <code>a*</code> would remove all three.</p></details>
+
+<h3>6. Braces, spaces and quotes</h3>
+<p><b>Brace expansion</b> looks like a glob but is not one. <code>{src,docs}</code> makes one word per item whether or not any file exists, so it can name things you are about to make:</p>
+<pre class="code"><code>mkdir -p proj/{src,docs,tests}
+ls proj
+echo report{1,2,3}.txt</code></pre>
+<pre class="out"><code>docs  src  tests
+report1.txt report2.txt report3.txt</code></pre>
+<p class="tip"><b>In your fish:</b> braces work the same way, but fish's <code>ls</code> marks each directory with a <code>/</code>:</p>
+<pre class="code"><code>mkdir -p proj/{src,docs,tests}
+fish --no-config -c 'ls proj'</code></pre>
+<pre class="out"><code>docs/  src/  tests/</code></pre>
+<p>The shell splits a line into words at spaces. So a name with a space in it becomes two names:</p>
+<pre class="code"><code>mkdir words
+cd words
+touch my notes.txt
+ls</code></pre>
+<pre class="out"><code>my  notes.txt</code></pre>
+<p>Quote the name to keep it one word. On a terminal, <code>ls</code> then shows it in single quotes, so you can paste it back into a command. Into a pipe (round 3), <code>ls</code> prints the bare name:</p>
+<pre class="code"><code>rm my notes.txt
+touch "my notes.txt"
+ls
+ls | cat</code></pre>
+<pre class="out"><code>'my notes.txt'
+my notes.txt</code></pre>
+<details class="check"><summary>The directory is empty. What does <code>echo {x,y}.txt</code> print, and what does <code>echo [xy].txt</code> print?</summary><p><code>x.txt y.txt</code>, then <code>[xy].txt</code>. Braces make words without looking at the disk. A glob matches existing names only, and bash passes an unmatched glob on unchanged.</p></details>

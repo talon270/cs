@@ -1,0 +1,80 @@
+<section data-id="r06.digits-to-string">
+<p><b>The idea.</b> Each digit is one set of three, owner first, and each digit is a sum of 4 (<code>r</code>), 2 (<code>w</code>) and 1 (<code>x</code>).</p>
+<ol><li>7 is 4 + 2 + 1: the owner gets <code>rwx</code>.</li><li>5 is 4 + 1: the group gets <code>r-x</code>.</li><li>4 is 4: everyone else gets <code>r--</code>.</li><li>A regular file starts with <code>-</code>, and <code>touch</code> made it empty, so the size is 0.</li></ol>
+<p><b>Common wrong answer.</b> <code>-rwxr--r-x</code>, reading the digits from the right. The order is always owner, group, everyone else, left to right.</p>
+</section>
+<section data-id="r06.string-to-digits">
+<p><b>The idea.</b> <code>stat -c %a</code> prints the mode as digits. Turn each set of three letters into one digit.</p>
+<ol><li>Drop the type character <code>-</code>, and split <code>rw-r-----</code> into <code>rw-</code>, <code>r--</code>, <code>---</code>.</li><li><code>rw-</code> is 4 + 2 = 6.</li><li><code>r--</code> is 4.</li><li><code>---</code> is 0.</li></ol>
+<p><b>Common wrong answer.</b> <code>0640</code> or <code>-rw-r-----</code>. <code>%a</code> prints no leading zero when no special bit is set, and <code>%A</code> is the one that prints letters.</p>
+</section>
+<section data-id="r06.owner-first">
+<p><b>The idea.</b> The kernel uses exactly one set: the owner's if you own the file, else the group's if you are in the group, else everyone else's. The sets never add up.</p>
+<ol><li>ada owns <code>plan.txt</code>, so the first rule fits, and the kernel stops there.</li><li>The owner's set is <code>---</code>: no read.</li><li>That ada is also in <code>share</code>, whose set is <code>rwx</code>, is never looked at.</li></ol>
+<p><b>Common wrong answer.</b> <code>agenda</code>, on the idea that ada gets the group's read through <code>share</code>. lin, who is in <code>share</code> and not the owner, would read it.</p>
+</section>
+<section data-id="r06.other-read">
+<p><b>The idea.</b> ada is neither lin nor in the group <code>lin</code>, so the third set, <code>r--</code>, decides.</p>
+<ol><li><code>r</code> is there, so <code>cat</code> prints the contents.</li><li><code>touch</code> on a file that exists sets its time, which is a change to the file and needs <code>w</code>.</li><li>There is no <code>w</code> in <code>r--</code>, so <code>touch</code> is refused.</li></ol>
+<p><b>Common wrong answer.</b> Only <code>hello</code>, with <code>touch</code> silent. <code>touch</code> is silent when it may change the file, or when it makes a new one in a directory where you have <code>w</code>.</p>
+</section>
+<section data-id="r06.write-no-read">
+<p><b>The idea.</b> <code>r</code> and <code>w</code> are separate. Mode 200 (<code>-w-------</code>) lets the owner write and not read.</p>
+<ol><li><code>cat f</code> needs <code>r</code>, which 200 does not give: refused.</li><li><code>echo more &gt;&gt; f</code> adds to the file, which needs only <code>w</code>. It works and prints nothing.</li><li>After <code>chmod 600 f</code> the owner has <code>rw-</code>, and <code>cat</code> shows both lines.</li></ol>
+<p><b>Common wrong answer.</b> An error on the <code>&gt;&gt;</code> line, and only <code>secret</code> at the end. Adding to a file never needs to read it.</p>
+</section>
+<section data-id="r06.dir-no-x">
+<p><b>The idea.</b> On a directory, <code>r</code> reads the list of names and <code>x</code> lets you go through to a file. Mode 644 gives the owner <code>r</code> and no <code>x</code>.</p>
+<ol><li><code>ls d</code> only needs the names, so it prints <code>a</code>.</li><li><code>cat d/a</code> has to go through <code>d</code> to reach <code>a</code>, which needs <code>x</code> on <code>d</code>: refused.</li><li>The file's own mode, <code>rw-r--r--</code>, is never reached.</li></ol>
+<p><b>Common wrong answer.</b> <code>a</code> then <code>hi</code>, because the file itself is readable. A file's mode only counts once you can reach it.</p>
+</section>
+<section data-id="r06.dir-no-r">
+<p><b>The idea.</b> On a directory, <code>x</code> lets you go through to a name you know, and <code>r</code> lets you read the list of names. Mode 100 gives the owner <code>--x</code>: through, but no list.</p>
+<ol><li><code>ls d</code> has to read the list, which needs <code>r</code>: refused.</li><li><code>cat d/a</code> names the file, so it only goes through <code>d</code>, which <code>x</code> allows.</li><li><code>a</code> is <code>rw-r--r--</code>, so ada may read it: <code>hi</code>.</li></ol>
+<p><b>Common wrong answer.</b> Two errors, on the idea that a directory you cannot list is shut. Without <code>r</code> you cannot find out the names; a name you already know still works.</p>
+</section>
+<section data-id="r06.symlink">
+<p><b>The idea.</b> A symbolic link is a small file that holds a path. <code>ls -l</code> shows it with type <code>l</code>, the target after <code>-&gt;</code>, and the length of that path as its size.</p>
+<ol><li><code>ln -s notes.txt link</code> makes <code>link</code>, holding the text <code>notes.txt</code>.</li><li>The type is <code>l</code>, and a link's bits always show <code>rwxrwxrwx</code>; the target's mode is what counts.</li><li>The size is the number of characters in <code>notes.txt</code>: 9.</li></ol>
+<p><b>Common wrong answer.</b> A size of 3, the size of <code>notes.txt</code>'s contents (<code>hi</code> and a newline). <code>ls -lL link</code> would show the target's size and mode.</p>
+</section>
+<section data-id="r06.which-750">
+<p><b>The idea.</b> Turn each set into a digit: <code>r</code> 4, <code>w</code> 2, <code>x</code> 1.</p>
+<ol><li><code>rwx</code> is 7.</li><li><code>r-x</code> is 5.</li><li><code>---</code> is 0.</li></ol>
+<p><b>Common wrong answer.</b> <code>755</code>, the most common mode. That gives everyone else <code>r-x</code> as well; <code>rwxr-x---</code> gives them nothing.</p>
+</section>
+<section data-id="r06.share-group">
+<p><b>The idea.</b> ada is not lin but is in <code>share</code>, so the group's set applies, on the folder and on the file.</p>
+<ol><li>On the folder, the group has <code>r-x</code>: it may list the names and go through to a file.</li><li>On <code>m.txt</code>, the group has <code>r--</code>: it may read.</li><li>Adding a file changes the folder's list, which needs <code>w</code> on the folder. The group has none, so <code>touch</code> is refused.</li></ol>
+<p><b>Common wrong answer.</b> "Nothing: only lin may use it." Ownership picks the set; the group's set here is generous enough to read.</p>
+</section>
+<section data-id="r06.script-needs-r">
+<p><b>The idea.</b> A script is text that bash reads. <code>x</code> lets the kernel start it; <code>r</code> lets bash read it.</p>
+<ol><li>311 gives the owner <code>-wx</code>: execute, but no read.</li><li>The kernel sees <code>x</code>, reads the <code>#!/bin/bash</code> line itself, and starts bash with the file's name.</li><li>bash opens the file to read its lines, has no <code>r</code>, and prints <code>Permission denied</code>.</li><li>With 711 (<code>rwx</code> for the owner), it runs.</li></ol>
+<p><b>Common wrong answer.</b> "The owner has no <code>x</code>." 3 is 2 + 1, <code>-wx</code>: the <code>x</code> is there. A compiled program would run with it; a script needs <code>r</code> too.</p>
+</section>
+<section data-id="r06.delete-bit">
+<p><b>The idea.</b> Deleting a file removes its name from the directory's list. That is a change to the directory, so it needs <code>w</code> (and <code>x</code>) on the directory, and nothing on the file.</p>
+<ol><li>With <code>d</code> at 555 (no <code>w</code>), ada cannot delete even ada's own file: refused.</li><li>With <code>d</code> at 755 and the file at 444 (no <code>w</code> for anyone), <code>rm -f</code> deletes it.</li></ol>
+<p><b>Common wrong answer.</b> "<code>w</code> on the file." That decides who may change the contents. A file nobody may write can still be deleted by anyone who may write its directory.</p>
+</section>
+<section data-id="r06.print-octal">
+<p><b>The idea.</b> <code>stat -c</code> takes a format, and <code>%a</code> is the mode as octal digits.</p>
+<ol><li><code>stat -c %a report.txt</code> prints <code>640</code> and nothing more.</li></ol>
+<p><b>Common wrong answer.</b> <code>ls -l report.txt</code>. It shows the mode as letters, with the rest of the line; reading digits off it is your job, not the command's.</p>
+</section>
+<section data-id="r06.private-dir">
+<p><b>The idea.</b> On a directory, listing is <code>r</code>, going in is <code>x</code> and changing it is <code>w</code>. All three for the owner is 7; nothing for the others is 0 and 0.</p>
+<ol><li><code>mkdir diary</code> makes it, 755 by default.</li><li><code>chmod 700 diary</code> sets <code>rwx------</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>chmod 600 diary</code>. With no <code>x</code>, even you cannot reach the files inside.</p>
+</section>
+<section data-id="r06.script-mode">
+<p><b>The idea.</b> You get <code>rwx</code>, 7; the group and everyone else get <code>r-x</code>, 5 each.</p>
+<ol><li><code>chmod 755 run.sh</code> sets <code>rwxr-xr-x</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>chmod 711 run.sh</code>. The others then have <code>x</code> and no <code>r</code>, and bash cannot read a script it may not open.</p>
+</section>
+<section data-id="r06.list-modes">
+<p><b>The idea.</b> <code>stat -c</code> prints one line per name it is given, in the format you write; <code>*</code> gives it every name in the directory.</p>
+<ol><li><code>%a</code> is the octal mode, <code>%A</code> the letters, <code>%n</code> the name.</li><li>bash expands <code>*</code> to <code>a b</code>, in sorted order.</li></ol>
+<p><b>Common wrong answer.</b> <code>ls -l</code>. It shows the letters but not the digits, and on a whole directory it adds a <code>total</code> line.</p>
+</section>

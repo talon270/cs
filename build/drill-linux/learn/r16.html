@@ -1,0 +1,163 @@
+<div class="lesson-map"><b>What you need first:</b> round 15 (the share and its <code>smb.conf</code>), round 14 (a firewall rule is a test and a verdict) and round 11 (a service runs under systemd). The share exists. This round makes it run, reachable and hard to misuse. <b>The box has no Samba server,</b> so every output below comes from a real tool that needs none: the config parser inside <code>smbclient</code>, <code>findmnt</code>, <code>ss</code>, <code>nft</code> and file modes. What <code>smbd</code> does, <code>mount</code> and the Windows and macOS clients are written as text and marked.
+<ol><li>Start the services</li><li>Check the file before you start</li><li>Is anything listening?</li><li>Open the firewall to the LAN only</li><li>Connect from Linux</li><li>The credentials file</li><li>Mount at boot: fstab</li><li>Windows and macOS addresses</li><li>Harden the share</li></ol></div>
+
+<h3>1. Start the services</h3>
+<p><b>Two services make a Samba server, and a unit has to be both enabled and started.</b> <code>smb</code> runs <code>smbd</code>, which serves files on TCP 445 and handles logins. <code>nmb</code> runs <code>nmbd</code>, which answers NetBIOS name lookups on UDP 137 and 138; modern clients that connect by address do not need it, but old ones and browsing do. <code>enable</code> arranges the start at every boot. <code>--now</code> also starts it now. Without <code>--now</code>, nothing runs until the next boot.</p>
+<p>The box runs no systemd, so these two cells show no output. Run them as root on your machine.</p>
+<!-- no-check -->
+<pre class="code"><code>sudo systemctl enable --now smb nmb
+systemctl status smb nmb</code></pre>
+<p><b>Prove it on the server first, before the firewall or any client is involved.</b> If the local test passes and a remote client fails, the fault lies between the two machines. Round 17 turns that into a flow.</p>
+<!-- no-check -->
+<pre class="code"><code>smbclient -L //localhost -U lin
+smbclient //localhost/notes -U lin -c 'ls'</code></pre>
+<p><b>A reload and a restart are not the same.</b> <code>sudo smbcontrol all reload-config</code> makes the running daemons read <code>smb.conf</code> again without dropping anyone, and covers most settings, such as <code>hosts allow</code>. <code>interfaces</code> and the listening ports are opened at start-up, so they need <code>sudo systemctl restart smb</code>. This is the guide's rule; it is not run here.</p>
+<details class="check"><summary>You ran <code>sudo systemctl enable smb</code> and no client can connect. What is the likely reason?</summary><p>The service was enabled, not started. <code>--now</code> starts it as well.</p></details>
+
+<h3>2. Check the file before you start</h3>
+<p><b>A bad line in <code>smb.conf</code> is ignored, not fatal,</b> so the server starts with a weaker setting than you thought. On your machine <code>testparm</code> is the check. The box has no <code>testparm</code>, but <code>smbclient</code> reads the file with the same parser, and the option <code>-s FILE</code> names it. The command then tries to connect, and with nothing listening it ends with a refusal. The first line is the one to read.</p>
+<pre class="code"><code>cat &gt; smb.conf &lt;&lt;'EOF'
+[global]
+   server min protocol = SMB2   # refuse SMB1
+EOF
+smbclient -s smb.conf -L 127.0.0.1 -N 2&gt;&amp;1 | head -n 1</code></pre>
+<pre class="out"><code>WARNING: Ignoring invalid value 'SMB2 # refuse SMB1' for parameter 'server min protocol'</code></pre>
+<p><b>A comment after a value is part of the value.</b> A <code>#</code> starts a comment only at the start of a line. The warning shows the value Samba read, with the comment inside it. The line was ignored, and the server would run with its default minimum.</p>
+<p>The dialect names are <code>NT1</code> (SMB1), <code>SMB2</code>, <code>SMB2_02</code>, <code>SMB2_10</code>, <code>SMB3</code>, <code>SMB3_00</code>, <code>SMB3_02</code> and <code>SMB3_11</code>. <code>SMB1</code> looks right and is not a name. A misspelt setting name gets a different message:</p>
+<pre class="code"><code>printf '[global]\n   server min protocol = SMB1\n' &gt; smb.conf
+smbclient -s smb.conf -L 127.0.0.1 -N 2&gt;&amp;1 | head -n 1
+printf '[global]\n   hosts alow = 192.0.2.0/24\n' &gt; smb.conf
+smbclient -s smb.conf -L 127.0.0.1 -N 2&gt;&amp;1 | head -n 2</code></pre>
+<pre class="out"><code>WARNING: Ignoring invalid value 'SMB1' for parameter 'server min protocol'
+Unknown parameter encountered: "hosts alow"
+Ignoring unknown parameter "hosts alow"</code></pre>
+<p><b>This parser is a partial check.</b> It reads <code>[global]</code>, and a mistake inside a share section can pass it, so run <code>testparm</code> on your machine before every restart. What the box proves here is the spelling of the <code>[global]</code> lines that matter most.</p>
+<p class="tip"><b>In your fish.</b> fish has no here-document: <code>&lt;&lt;'EOF'</code> is an error. Write the file with <code>printf '%s\n' 'line one' 'line two' &gt; smb.conf</code>, which works in bash too.</p>
+<details class="check"><summary>The parser prints <code>Ignoring invalid value 'SMB1'</code>. What do you change?</summary><p>The value. <code>SMB1</code> is not a dialect name. Use <code>SMB2</code> to refuse SMB1.</p></details>
+
+<h3>3. Is anything listening?</h3>
+<!-- box: root net -->
+<p><b>With no server running, a client is refused at once, and the message says nothing about a password.</b> The box has no server, so this is exactly what it shows:</p>
+<pre class="code"><code>printf '[global]\n   server min protocol = SMB2\n' &gt; smb.conf
+smbclient -s smb.conf -L 127.0.0.1 -N 2&gt;&amp;1
+echo "exit $?"</code></pre>
+<pre class="out"><code>do_connect: Connection to 127.0.0.1 failed (Error NT_STATUS_CONNECTION_REFUSED)
+exit 1</code></pre>
+<p><b><code>ss</code> lists what listens.</b> <code>-t</code> is TCP, <code>-l</code> is listening sockets, <code>-n</code> keeps numbers. On your machine the guide's command is <code>ss -tlnp | grep smbd</code>, and you expect 445 and 139. The box has no smbd, so <code>nc</code> stands in: it is netcat, a tool that listens on a port, and it is <b>not Samba</b>. It listens on loopback only, so you can see how an address limits a listener.</p>
+<pre class="code"><code>(nc -l -s 127.0.0.1 -p 445 &gt; /dev/null 2&gt;&amp;1 &amp;)
+sleep 0.3
+ss -tln 'sport = :445'</code></pre>
+<pre class="out"><code>State     Recv-Q    Send-Q       Local Address:Port        Peer Address:Port    
+LISTEN    0         1                127.0.0.1:445              0.0.0.0:*       </code></pre>
+<p>The local address column reads <code>127.0.0.1:445</code>. A client on another machine cannot use that. <code>0.0.0.0:445</code> would answer on every address of the machine. In <code>smb.conf</code>, <code>interfaces</code> and <code>bind interfaces only</code> decide it. The box's own LAN address is <code>192.0.2.10</code>; a connection to it does not reach a loopback listener:</p>
+<pre class="code"><code>timeout 2 bash -c 'echo &gt; /dev/tcp/192.0.2.10/445' 2&gt;/dev/null; echo $?</code></pre>
+<pre class="out"><code>1</code></pre>
+<p>1 means refused. (0 would mean connected.) The box shows what an address does to a listener, not what Samba does.</p>
+<details class="check"><summary><code>ss -tln</code> shows <code>127.0.0.1:445</code> and a client on the LAN is refused. What do you change?</summary><p>The address the server listens on: <code>interfaces</code> and <code>bind interfaces only</code> in <code>smb.conf</code>.</p></details>
+
+<h3>4. Open the firewall to the LAN only</h3>
+<!-- box: root net -->
+<p><b>A firewall rule for Samba names the LAN as its source, and one rule for replies comes first.</b> The ports, from the guide: 445/tcp is SMB itself; 139/tcp and 137, 138/udp are the NetBIOS layer, for old clients and name lookup; 3702/udp and 5357/tcp are for the Windows "Network" view; 5353/udp is mDNS for macOS and Linux discovery. The rule below uses 445. In the box, the machine is at <code>192.0.2.10</code>, so a connection to that address comes from a LAN source, and a connection to <code>127.0.0.1</code> does not.</p>
+<pre class="code"><code>probe() { timeout 2 bash -c "echo &gt; /dev/tcp/$1/445" 2&gt;/dev/null; echo "$1 $?"; }
+nft add table inet filter
+nft 'add chain inet filter input { type filter hook input priority 0; policy drop; }'
+nft add rule inet filter input ct state established,related accept
+nft add rule inet filter input ip saddr 192.0.2.0/24 tcp dport 445 accept
+probe 127.0.0.1
+probe 192.0.2.10</code></pre>
+<pre class="out"><code>127.0.0.1 124
+192.0.2.10 1</code></pre>
+<p>The LAN source passes: the answer is 1, "refused", because nothing listens. The loopback source matches no accept rule and meets the policy, so the probe times out: 124. <b>The reply rule matters.</b> Take it out and the kernel's own refusal is dropped as well, and both probes read 124.</p>
+<p>A rule with only <code>tcp dport 445 accept</code> would open the port to every address. <b>Never forward 139 or 445 on a router;</b> for files from outside the LAN, use a VPN. <code>ufw</code> writes this same kind of rule. It is not run here, and its rules do nothing until <code>ufw enable</code>.</p>
+<!-- no-check -->
+<pre class="code"><code>sudo ufw allow from 192.0.2.0/24 to any app CIFS
+sudo ufw enable</code></pre>
+<details class="check"><summary>The rule accepts 445 from the LAN, yet a probe from the LAN times out. What is missing?</summary><p>A rule for replies: <code>ct state established,related accept</code>, ahead of the rest.</p></details>
+
+<h3>5. Connect from Linux</h3>
+<p><b><code>smbclient</code> is an FTP-like client, and it asks for the Samba user, not the Linux login.</b> <code>-L</code> lists the shares of a server; the address after it is <code>//SERVER</code>. Without <code>-L</code>, the address names a share, and a prompt opens. <code>-U</code> names the Samba user and <code>-N</code> sends no password. The box has no server, so these cells show no output. Run them on your machine.</p>
+<!-- no-check -->
+<pre class="code"><code>smbclient -L //192.0.2.10 -U lin
+smbclient //192.0.2.10/notes -U lin
+smbclient //192.0.2.10/notes -U lin -c 'ls; get report.txt'</code></pre>
+<p>At the <code>smb: \&gt;</code> prompt: <code>ls</code>, <code>cd</code>, <code>get</code>, <code>put</code>, <code>mget *</code> and <code>mput *</code> (after <code>prompt</code>, which stops the y/n questions), <code>mkdir</code>, <code>rm</code>, <code>lcd</code> for the local folder, and <code>exit</code>. <code>-c 'ls; get x'</code> runs commands and leaves, which suits a script.</p>
+<p><b><code>-m</code> caps the newest dialect; it never sets a minimum.</b> The parser says which setting it is:</p>
+<pre class="code"><code>printf '[global]\n   workgroup = LAB\n' &gt; smb.conf
+smbclient -s smb.conf -m SMB9 -L 127.0.0.1 -N 2&gt;&amp;1 | head -n 1</code></pre>
+<pre class="out"><code>WARNING: Ignoring invalid value 'SMB9' for parameter 'client max protocol'</code></pre>
+<p>The value is refused for <code>client max protocol</code>. To reach an old SMB1 device you lower the client's floor, with <code>--option='client min protocol=NT1'</code>. That is insecure, so keep it for one command.</p>
+<details class="check"><summary>You pass <code>-m SMB2</code> to a client. Does it refuse a server that only speaks SMB1?</summary><p>No. <code>-m</code> sets the highest dialect the client offers. It does not set the lowest it accepts.</p></details>
+
+<h3>6. The credentials file</h3>
+<p><b>A password does not go in a command line or a world-readable file.</b> Put <code>username=</code> and <code>password=</code> in a file, set the mode to 600, and name the file with <code>credentials=</code>. If you create it with <code>&gt;</code> under the usual umask 022, it is mode 644 and any user can read the password until you run <code>chmod</code>. A subshell with <code>umask 077</code> makes it 600 from the start. The password here is a fixed fake.</p>
+<pre class="code"><code>umask 022
+printf '%s\n' 'username=lin' 'password=Fake-Pass-1' &gt; a.creds
+( umask 077; printf '%s\n' 'username=lin' 'password=Fake-Pass-1' &gt; b.creds )
+stat -c '%a %n' a.creds b.creds</code></pre>
+<pre class="out"><code>644 a.creds
+600 b.creds</code></pre>
+<p><b><code>install</code> makes the empty file at the mode you ask for,</b> so there is no window at all. On your machine, for a file that only root reads, run <code>sudo install -Dm600 /dev/null /etc/samba/creds</code>; <code>-D</code> makes the folder. Then edit it.</p>
+<pre class="code"><code>install -m600 /dev/null creds
+stat -c '%a %U' creds</code></pre>
+<pre class="out"><code>600 ada</code></pre>
+<p class="tip"><b>In your fish.</b> The brackets that start a subshell are bash. In fish, run <code>umask 077</code>, write the file, then run <code>umask 022</code> again, or use the <code>install</code> line, which works in both.</p>
+<p><b>The mount command takes the file by name, and gives the files a local owner.</b> It needs <code>cifs-utils</code> and root, and the box refuses a CIFS mount, so there is no output. <code>uid</code> and <code>gid</code> set who the files appear to belong to on your machine. <b>The server still enforces its own rules,</b> and acts as the Samba user from the file. <code>vers=3.1.1</code> pins the dialect; without it the kernel negotiates the newest that both sides speak.</p>
+<!-- no-check -->
+<pre class="code"><code>sudo mkdir -p /mnt/notes
+sudo mount -t cifs //192.0.2.10/notes /mnt/notes -o credentials=/etc/samba/creds,uid=1000,gid=1000
+findmnt -t cifs
+sudo umount /mnt/notes</code></pre>
+<details class="check"><summary>You mount with <code>uid=1000</code>. A file shows as yours, but writing to it fails. Whose rule is it?</summary><p>The server's. <code>uid</code> changes only how the file looks here; the Samba user needs the right on the server.</p></details>
+
+<h3>7. Mount at boot: fstab</h3>
+<p><b>An fstab line has six fields, split by spaces, so the options must be one word.</b> The fields are source, mount point, type, options, dump and pass. Options are joined by commas. A space inside them makes the line too long. <code>findmnt --verify</code> checks an fstab file and mounts nothing, and <code>--tab-file</code> names the file, so you can check a draft before it goes into <code>/etc/fstab</code>. A bad line there can stop a boot.</p>
+<pre class="code"><code>printf '%s\n' '//192.0.2.10/notes /home/ada/notes cifs credentials=/home/ada/creds uid=1000 0 0' &gt; fstab
+findmnt --verify --tab-file fstab 2&gt;&amp;1</code></pre>
+<pre class="out"><code>findmnt: fstab: parse error at line 1 -- ignored
+
+1 parse error, 0 errors, 0 warnings</code></pre>
+<p>That line has seven fields. With a comma the line parses, but <b>the mount point must exist, and <code>nofail</code> does not make it:</b></p>
+<pre class="code"><code>printf '%s\n' '//192.0.2.10/notes /home/ada/notes cifs credentials=/home/ada/creds,uid=1000,_netdev,nofail 0 0' &gt; fstab
+findmnt --verify --tab-file fstab 2&gt;&amp;1
+mkdir notes
+findmnt --verify --tab-file fstab 2&gt;&amp;1</code></pre>
+<pre class="out"><code>/home/ada/notes
+   [E] unreachable on boot required target: No such file or directory
+
+0 parse errors, 1 error, 0 warnings
+Success, no errors or warnings detected</code></pre>
+<p><code>_netdev</code> tells systemd to wait for the network, and <code>nofail</code> lets the machine finish booting when the server is down. On a laptop, add <code>noauto,x-systemd.automount</code>: nothing mounts at boot, and the first touch of the folder mounts it. After an edit, run <code>sudo systemctl daemon-reload</code> and <code>sudo mount -a</code>, and fix every error before you reboot; the box can run neither.</p>
+<details class="check"><summary>The fstab line has <code>nofail</code>, but the check reports an error for the mount point. Why?</summary><p>The directory does not exist. <code>nofail</code> covers an unreachable server, and a missing directory is a different fault.</p></details>
+
+<h3>8. Windows and macOS addresses</h3>
+<p><b>Each client has its own address form.</b> The box has neither client, so nothing here runs.</p>
+<table><tr><th>Client</th><th>Where you type it</th><th>Form</th></tr>
+<tr><td>Windows</td><td>File Explorer address bar</td><td><code>\\192.0.2.10\notes</code></td></tr>
+<tr><td>Windows</td><td>Command Prompt: a drive that survives a reboot</td><td><code>net use Z: \\192.0.2.10\notes /user:lin /persistent:yes</code></td></tr>
+<tr><td>macOS</td><td>Finder, Command-K</td><td><code>smb://192.0.2.10/notes</code></td></tr>
+<tr><td>macOS</td><td>Terminal</td><td><code>open 'smb://lin@192.0.2.10/notes'</code></td></tr>
+<tr><td>Linux</td><td>smbclient</td><td><code>//192.0.2.10/notes</code></td></tr></table>
+<!-- no-check -->
+<pre class="code"><code>net use * /delete /y</code></pre>
+<p><b>Windows keeps one login per server,</b> and caches it. Log in once as the wrong user and it answers with error 1219 or a stubborn "access denied". The line above drops every connection; connect again after it. The same reconnect is how a group change reaches a user, because the groups are read at login. <b>Current Windows 10 and 11 also refuse guest logins by default,</b> so a no-password share that works from Linux can fail from Windows. A real Samba account avoids both problems. On a Mac, a name instead of a number needs avahi on the server; the address by number works at once.</p>
+<details class="check"><summary>Which two faults look like Samba bugs but come from Windows?</summary><p>A cached wrong login (error 1219 or "access denied"), and a refused guest logon.</p></details>
+
+<h3>9. Harden the share</h3>
+<p><b>Four fences stop four kinds of mistake, and no one of them is enough.</b> The network fence is <code>hosts allow</code>. The account fence is <code>valid users</code>, with <code>guest ok = no</code> and <code>map to guest = never</code>. The file fence is the mode and group on the folder (round 15). The port fence is the firewall. A typo in one is caught by another.</p>
+<p><b><code>hosts allow</code> is an allow list: once it is set, an address that it does not name is refused,</b> before a login is tried, so no <code>hosts deny</code> is needed. <code>interfaces</code> with <code>bind interfaces only = yes</code> stops smbd opening sockets elsewhere. <code>server min protocol = SMB2</code> refuses SMB1. The parser accepts all of these; whether smbd then turns a stranger away is not run here.</p>
+<pre class="code"><code>cat &gt; smb.conf &lt;&lt;'EOF'
+[global]
+   server min protocol = SMB2
+   hosts allow = 192.0.2.0/24 127.0.0.1
+   interfaces = lo eth0
+   bind interfaces only = yes
+   map to guest = never
+[notes]
+   path = /srv/notes
+   valid users = @share
+   guest ok = no
+EOF
+smbclient -s smb.conf -L 127.0.0.1 -N 2&gt;&amp;1</code></pre>
+<pre class="out"><code>do_connect: Connection to 127.0.0.1 failed (Error NT_STATUS_CONNECTION_REFUSED)</code></pre>
+<p>Nothing in the file is flagged, so the only line is the refusal. <b>A guest share is a last resort.</b> <code>map to guest = bad user</code> turns a mistyped user name into a guest session instead of an error, so a person sees the public share and none of their own. Keep guest shares read-only. Round 17 uses all of this to find faults top-down.</p>
+<details class="check"><summary>A setting that you meant to harden is ignored, and the parser says nothing. What do you run next?</summary><p><code>testparm</code> on your machine. The box's <code>smbclient</code> parser reads <code>[global]</code> only, so a share-section mistake can pass it.</p></details>

@@ -1,0 +1,140 @@
+<div class="lesson-map"><b>What you need first:</b> nothing. This round is about where you are and how you look around, because every later round — permissions, packages, the Samba share — starts with a path typed at a prompt.
+<ol><li>The shell and the prompt</li><li>Commands, options and arguments</li><li>One tree, starting at /</li><li>Where you are: pwd and cd</li><li>Relative paths, . and ..</li><li>Seeing what is there: ls</li><li>What a command is: type, --help and man</li></ol></div>
+
+<h3>1. The shell and the prompt</h3>
+<p>The <b>terminal</b> is the window. The <b>shell</b> is the program inside it that reads each line you type, runs it, and waits for the next. Arch gives every new user <b>bash</b>. This drill teaches bash, because Arch's own scripts, the commands in your notes and every script that starts <code>#!/bin/bash</code> are bash.</p>
+<p>Two commands tell you who and where you are: <code>whoami</code> prints your user name, <code>hostname</code> the machine's name.</p>
+<pre class="code"><code>whoami</code></pre>
+<pre class="out"><code>ada</code></pre>
+<pre class="code"><code>hostname</code></pre>
+<pre class="out"><code>drillbox</code></pre>
+<p>Every output in this drill comes from a sandbox, a small Linux box with a fixed user <code>ada</code> on a machine called <code>drillbox</code>. On your machine the same two commands print your own names.</p>
+<p>The <b>prompt</b> is the text the shell prints when it is ready for a command. Arch's default <code>~/.bashrc</code> sets it to <code>[\u@\h \W]\$ </code>: user, machine, the last part of the current directory, then <code>$</code>. The sandbox has no live prompt, so the cell below asks bash to expand that setting and print it. You never need to type this.</p>
+<pre class="code"><code>PS1='[\u@\h \W]\$ '
+echo "${PS1@P}"</code></pre>
+<pre class="out"><code>[ada@drillbox ~]$</code></pre>
+<p>The <code>~</code> means "your home directory". The last character is the one to watch: <b><code>$</code> for a normal user, <code>#</code> for root</b>, the account that may change anything on the system. Guides use the same marks in front of commands: <code>$ ls</code> means run it as yourself, <code># pacman -Syu</code> means run it as root. Never type the mark itself. The cells in this drill carry no mark; they run as <code>ada</code> unless the lesson says root.</p>
+<p class="tip"><b>In your fish.</b> Your login shell is fish, and fish draws its own prompt: <code>user@machine</code>, the directory, then <code>&gt;</code> for a normal user and <code>#</code> for root. Type <code>bash</code> to start bash inside fish, and <code>exit</code> to come back. The cell below runs fish's default prompt function without your config; your real one is in colour.</p>
+<pre class="code"><code>fish --no-config -c fish_prompt</code></pre>
+<pre class="out"><code>ada@drillbox ~&gt;</code></pre>
+<details class="check"><summary>Your prompt ends in <code>#</code> instead of <code>$</code>. What does that tell you, and why does it matter?</summary><p>You are root. Every command now runs with the power to change or delete anything on the system, so a typo costs more. Do the work that needs root, then leave the root shell.</p></details>
+
+<h3>2. Commands, options and arguments</h3>
+<!-- box: fx=home -->
+<p>The shell splits a line into <b>words</b> at spaces. The first word is the <b>command</b>. The rest are <b>arguments</b>, and an argument that starts with <code>-</code> is an <b>option</b>: it changes how the command works rather than naming what it works on.</p>
+<pre class="code"><code>echo hello world</code></pre>
+<pre class="out"><code>hello world</code></pre>
+<p><code>echo</code> got two arguments, <code>hello</code> and <code>world</code>, and printed them with one space between. Extra spaces only separate words, so they vanish:</p>
+<pre class="code"><code>echo hello     world</code></pre>
+<pre class="out"><code>hello world</code></pre>
+<p>The home directory below holds a directory <code>notes</code>, a file <code>todo.txt</code>, and one more file you will meet in idea 6. <code>ls</code> lists names. Give it an option and it lists differently; give it an argument and it lists that instead.</p>
+<pre class="code"><code>ls</code></pre>
+<pre class="out"><code>notes  todo.txt</code></pre>
+<pre class="code"><code>ls notes</code></pre>
+<pre class="out"><code>week1.txt</code></pre>
+<pre class="code"><code>ls -l todo.txt</code></pre>
+<pre class="out"><code>-rw-r--r-- 1 ada ada 0 Jan  1  2026 todo.txt</code></pre>
+<p>Round 6 reads that long line column by column. When an argument names nothing, the command says so and goes on:</p>
+<pre class="code"><code>ls nope</code></pre>
+<pre class="out"><code>ls: cannot access 'nope': No such file or directory</code></pre>
+<p>Short options combine: <code>ls -l -A</code> and <code>ls -lA</code> are the same command. Case matters everywhere: <code>-a</code> and <code>-A</code> are different options, and <code>Notes</code> is not <code>notes</code>.</p>
+<details class="check"><summary>In <code>ls -l notes</code>, name the command, the option and the argument it works on.</summary><p>Command <code>ls</code>; option <code>-l</code> (long format); argument <code>notes</code>, the directory to list. <code>-l</code> is an argument too, but one that starts with <code>-</code>, so <code>ls</code> reads it as an option.</p></details>
+
+<h3>3. One tree, starting at /</h3>
+<p>Linux has <b>one tree</b> of directories. Its top is <code>/</code>, called the <b>root directory</b>. There are no drive letters: a second disk or a USB stick appears as a directory somewhere inside the tree. A path that starts with <code>/</code> is an <b>absolute path</b>: it names the same place whoever types it, from wherever.</p>
+<table><tr><th>Directory</th><th>Holds</th><th>Where it comes up</th></tr>
+<tr><td><code>/home</code></td><td>One directory per user: <code>/home/ada</code></td><td>Your own files</td></tr>
+<tr><td><code>/root</code></td><td>Root's home, not under <code>/home</code></td><td>Round 8</td></tr>
+<tr><td><code>/etc</code></td><td>System-wide settings, as plain text files</td><td><code>/etc/passwd</code> in round 5, <code>/etc/samba/smb.conf</code> in round 15</td></tr>
+<tr><td><code>/usr</code></td><td>Installed programs and their libraries: <code>/usr/bin</code></td><td>Round 10, packages</td></tr>
+<tr><td><code>/var</code></td><td>Data that changes: logs, caches, the package cache</td><td>Rounds 10 and 12</td></tr>
+<tr><td><code>/srv</code></td><td>Data this machine serves to others</td><td>The Samba share, round 15</td></tr>
+<tr><td><code>/tmp</code></td><td>Scratch files; on Arch it is emptied at every boot</td><td>Anywhere</td></tr>
+<tr><td><code>/proc</code>, <code>/dev</code>, <code>/run</code></td><td>Made by the kernel and systemd while the machine runs; nothing in them is stored on disk</td><td>Rounds 9 and 11</td></tr></table>
+<p>On Arch, <code>/bin</code> and <code>/sbin</code> are links to <code>/usr/bin</code>, so a guide that says <code>/bin/bash</code> and one that says <code>/usr/bin/bash</code> mean the same file.</p>
+<pre class="code"><code>ls /home</code></pre>
+<pre class="out"><code>ada  lin</code></pre>
+<p>The sandbox has two users, <code>ada</code> and <code>lin</code>. Your machine lists its own users here, usually just you.</p>
+<details class="check"><summary>A guide tells you to edit Samba's settings file. Before you read on, which top-level directory would you look in, and why?</summary><p><code>/etc</code>, because it holds the system-wide settings, as text. The file is <code>/etc/samba/smb.conf</code>.</p></details>
+
+<h3>4. Where you are: pwd and cd</h3>
+<p>The shell is always <b>in</b> one directory, the <b>current directory</b>. A new terminal starts in your home. <code>pwd</code> (print working directory) prints where you are; <code>cd</code> (change directory) moves you. A <code>cd</code> that works prints nothing.</p>
+<pre class="code"><code>pwd</code></pre>
+<pre class="out"><code>/home/ada</code></pre>
+<pre class="code"><code>cd /tmp</code></pre>
+<pre class="code"><code>pwd</code></pre>
+<pre class="out"><code>/tmp</code></pre>
+<p><code>cd</code> with nothing after it goes home, from anywhere. <code>cd -</code> goes back to the directory you were in before, and prints it, so you can see where you landed.</p>
+<pre class="code"><code>cd
+pwd</code></pre>
+<pre class="out"><code>/home/ada</code></pre>
+<pre class="code"><code>cd -</code></pre>
+<pre class="out"><code>/tmp</code></pre>
+<p>A <code>~</code> at the start of a word is your home directory. The shell replaces it before the command runs, so the command itself never sees the <code>~</code>:</p>
+<pre class="code"><code>echo ~ ~/notes</code></pre>
+<pre class="out"><code>/home/ada /home/ada/notes</code></pre>
+<details class="check"><summary>You are in <code>/home/ada</code>. You type <code>cd /tmp</code>, then <code>cd</code>, then <code>cd -</code>. Where are you, and what did the last command print?</summary><p>In <code>/tmp</code>. <code>cd</code> took you home; <code>cd -</code> went back to the directory before that, <code>/tmp</code>, and printed <code>/tmp</code>.</p></details>
+
+<h3>5. Relative paths, . and ..</h3>
+<!-- box: fx=home -->
+<p>A path that does not start with <code>/</code> is <b>relative</b>: the shell reads it from the current directory. <code>notes</code> from <code>/home/ada</code> is <code>/home/ada/notes</code>; the same word typed in <code>/tmp</code> means <code>/tmp/notes</code>.</p>
+<p>Every directory holds two special names. <code>.</code> is the directory itself, and <code>..</code> is its <b>parent</b>, the directory one level up.</p>
+<pre class="code"><code>cd notes
+pwd</code></pre>
+<pre class="out"><code>/home/ada/notes</code></pre>
+<pre class="code"><code>ls ..</code></pre>
+<pre class="out"><code>notes  todo.txt</code></pre>
+<pre class="code"><code>cd ../..
+pwd</code></pre>
+<pre class="out"><code>/home</code></pre>
+<p><code>../..</code> climbs two levels: from <code>/home/ada/notes</code> to <code>/home/ada</code>, then to <code>/home</code>. The root has no parent, so its <code>..</code> is itself:</p>
+<pre class="code"><code>cd /
+cd ..
+pwd</code></pre>
+<pre class="out"><code>/</code></pre>
+<p><code>./notes</code> and <code>notes</code> name the same directory. The <code>./</code> matters in one place you will meet in round 4: to run a script in the current directory you type <code>./script.sh</code>, because the shell does not look for commands there.</p>
+<details class="check"><summary>You are in <code>/home/ada/notes</code>. Write <code>../todo.txt</code> as an absolute path.</summary><p><code>..</code> from <code>/home/ada/notes</code> is <code>/home/ada</code>, so the path is <code>/home/ada/todo.txt</code>.</p></details>
+
+<h3>6. Seeing what is there: ls</h3>
+<!-- box: fx=home -->
+<p>A name that starts with <code>.</code> is <b>hidden</b>: plain <code>ls</code> leaves it out. Programs keep their settings and history in hidden files in your home, so a home that looks empty rarely is. <code>-a</code> (all) shows hidden names, with <code>.</code> and <code>..</code>; <code>-A</code> (almost all) shows them without those two.</p>
+<pre class="code"><code>ls</code></pre>
+<pre class="out"><code>notes  todo.txt</code></pre>
+<pre class="code"><code>ls -a</code></pre>
+<pre class="out"><code>.  ..  .bash_history  notes  todo.txt</code></pre>
+<pre class="code"><code>ls -A</code></pre>
+<pre class="out"><code>.bash_history  notes  todo.txt</code></pre>
+<p><code>.bash_history</code> is where bash saves the commands you typed. <code>-F</code> marks each kind of name: a <code>/</code> after a directory, a <code>*</code> after a program you can run.</p>
+<pre class="code"><code>ls -F</code></pre>
+<pre class="out"><code>notes/	todo.txt</code></pre>
+<p>Given a directory, <code>ls</code> lists what is inside it. <code>-d</code> lists the directory itself; you will use <code>ls -ld</code> often from round 6 on.</p>
+<pre class="code"><code>ls notes</code></pre>
+<pre class="out"><code>week1.txt</code></pre>
+<pre class="code"><code>ls -d notes</code></pre>
+<pre class="out"><code>notes</code></pre>
+<p><b>The date in <code>ls -l</code>.</b> For a file changed in the last six months, <code>ls -l</code> prints the time; for anything older it prints the year. Every file in the sandbox is dated 1 January 2026, 09:00, so the drill's listings print <code>2026</code>; a file you make on your machine today prints a time. Where a lesson needs the time, it asks for it:</p>
+<pre class="code"><code>ls -l todo.txt</code></pre>
+<pre class="out"><code>-rw-r--r-- 1 ada ada 0 Jan  1  2026 todo.txt</code></pre>
+<pre class="code"><code>ls -l --time-style='+%b %e %H:%M' todo.txt</code></pre>
+<pre class="out"><code>-rw-r--r-- 1 ada ada 0 Jan  1 09:00 todo.txt</code></pre>
+<p><code>ls -l</code> on a whole directory first prints a <code>total</code> line, a count of disk blocks. The sandbox's disk is a memory disk (tmpfs) and your <code>/home</code> is btrfs, and the two count blocks differently, so the drill lists single files or uses <code>ls -ld</code> and never asks about <code>total</code>.</p>
+<p>On a terminal <code>ls</code> lays names out in columns as wide as the window. Sent into another program, as in round 3, it prints one name per line. The drill's outputs are what an 80-column terminal shows.</p>
+<p class="tip"><b>In your fish.</b> fish wraps <code>ls</code> so that on a terminal it always adds the <code>-F</code> marks and colour. In fish, plain <code>ls</code> prints <code>notes/</code> where bash prints <code>notes</code>. The cell below shows fish's <code>ls</code> with the colour removed.</p>
+<pre class="code"><code>fish --no-config -c ls</code></pre>
+<pre class="out"><code>notes/	todo.txt</code></pre>
+<details class="check"><summary>Your home looks empty under <code>ls</code>, but a program says its settings file is there. Which command shows it, and why did <code>ls</code> not?</summary><p><code>ls -A</code> (or <code>ls -a</code>). The settings file's name starts with <code>.</code>, so it is hidden, and plain <code>ls</code> leaves hidden names out.</p></details>
+
+<h3>7. What a command is: type, --help and man</h3>
+<p>Most commands are <b>programs</b>, files in <code>/usr/bin</code>. A few are <b>builtins</b>, part of the shell itself. <code>type</code> tells you which:</p>
+<pre class="code"><code>type cd</code></pre>
+<pre class="out"><code>cd is a shell builtin</code></pre>
+<pre class="code"><code>type ls</code></pre>
+<pre class="out"><code>ls is /usr/bin/ls</code></pre>
+<pre class="code"><code>type pwd</code></pre>
+<pre class="out"><code>pwd is a shell builtin</code></pre>
+<p><code>cd</code> has to be a builtin. A program runs as a separate process, and a process can change only its own current directory, so a <code>cd</code> program would move itself and then exit, leaving your shell where it was.</p>
+<p>To learn a command, ask it: most print a summary of their options with <code>--help</code>. The full manual is <code>man ls</code>; it opens in a viewer where <code>/word</code> searches, <code>n</code> finds the next hit and <code>q</code> quits. For a builtin, <code>help cd</code> does the same job. The sandbox does not show these here, because the text changes with each version.</p>
+<p class="tip"><b>In your fish.</b> In fish, <code>type ls</code> does not name a file: it prints that <code>ls</code> is a function and then the function's whole text. That function is the wrapper that adds the <code>-F</code> marks from idea 6. <code>type -t</code> prints just the kind:</p>
+<pre class="code"><code>fish --no-config -c 'type -t ls'</code></pre>
+<pre class="out"><code>function</code></pre>
+<details class="check"><summary>Why can <code>ls</code> be a separate program, but <code>cd</code> cannot?</summary><p><code>ls</code> only reads a directory and prints, which any process can do. <code>cd</code> must change the shell's own current directory, and only the shell's own code can do that, so it is built in.</p></details>

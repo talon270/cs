@@ -1,0 +1,157 @@
+<div class="lesson-map"><b>What you need first:</b> round 3 (pipes and exit status) and round 9 (a program that keeps running is a process). A machine on a network needs four things, and this round takes them in order: an <b>address</b> for each network card, a <b>route</b> that says which way a packet goes, a <b>name</b> that turns into an address, and a <b>port</b> that picks one program on the machine. Each has one command that reads it.
+<ol><li>Interfaces and addresses</li><li>The prefix: what /24 means</li><li>Link state: up, down, unknown</li><li>Routes and the gateway</li><li>Reaching another machine: ping</li><li>Ports: ss and nc</li><li>Names in /etc/hosts</li><li>DNS, and why dig is not getent</li><li>Making a setting last</li></ol></div>
+
+<h3>1. Interfaces and addresses</h3>
+<!-- box: net -->
+<p><b>An interface is one network card, real or made up, and it carries addresses.</b> <code>lo</code> is the loopback: the machine talking to itself, always <code>127.0.0.1</code>. On a real machine you also see a card such as <code>enp3s0</code> or <code>wlan0</code>. <code>ip addr</code> lists every interface with every address; <code>-br</code> (brief) prints one line each, and <code>-4</code> keeps IPv4 only:</p>
+<pre class="code"><code>ip -4 -br addr</code></pre>
+<pre class="out"><code>lo               UNKNOWN        127.0.0.1/8
+eth0             UNKNOWN        192.0.2.10/24</code></pre>
+<p><b>The box has one card, <code>eth0</code>, and it is made up.</b> It holds <code>192.0.2.10</code>, an address from the range reserved for documentation: no real machine uses it, so it can appear in a book. Your machine prints your own LAN address, such as <code>192.168.1.50/24</code>, in its place. Ignore <code>lo</code> when you look for your address.</p>
+<p>Without <code>-4</code>, each card also shows an IPv6 address. The <code>fe80::</code> one is the <b>link-local</b> address, made from the card's MAC, which works on the local link only:</p>
+<pre class="code"><code>ip -br addr</code></pre>
+<pre class="out"><code>lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0             UNKNOWN        192.0.2.10/24 fe80::ff:fe00:a/64</code></pre>
+<p>The full form, <code>ip addr show eth0</code>, adds the MAC address and flags. <code>ip -o</code> prints each address on one line, which is easy to count with <code>wc -l</code>.</p>
+<p class="tip"><b>In your fish.</b> <code>ip</code> is a program, not a shell feature, so it prints the same in fish. <code>ifconfig</code>, <code>netstat</code> and <code>hostname -I</code>, from older guides, are not on a base Arch install: <code>ip</code>, <code>ss</code> and <code>hostnamectl</code> replace them.</p>
+<details class="check"><summary>Which line of <code>ip -4 -br addr</code> is your address on the LAN, and which do you ignore?</summary><p>Ignore <code>lo</code>, the loopback at <code>127.0.0.1</code>. The other line, a card such as <code>enp3s0</code>, holds the address other machines use to reach you.</p></details>
+
+<h3>2. The prefix: what /24 means</h3>
+<!-- box: root net -->
+<p><b>The number after the slash is how many bits of the address name the network.</b> An IPv4 address is 32 bits, written as four numbers of 8 bits each. In <code>192.0.2.10/24</code> the first 24 bits, <code>192.0.2</code>, are the network and the last 8, <code>10</code>, pick the machine on it. Every address that starts <code>192.0.2.</code> is on the same network, 256 of them; the first and last are taken (<code>.0</code> names the network and <code>.255</code> is for broadcast), so 254 can be machines.</p>
+<table><tr><th>Prefix</th><th>Network bits</th><th>Machine bits</th><th>Addresses</th></tr>
+<tr><td><code>/24</code></td><td>24</td><td>8</td><td>256: <code>192.0.2.0</code> to <code>192.0.2.255</code></td></tr>
+<tr><td><code>/16</code></td><td>16</td><td>16</td><td>65,536</td></tr>
+<tr><td><code>/32</code></td><td>32</td><td>0</td><td>1: that address only</td></tr></table>
+<p><b>Setting an address with a prefix makes the kernel add a route for the whole network.</b> This takes the box's address off and puts a new one on, then lists the routes:</p>
+<pre class="code"><code>ip addr del 192.0.2.10/24 dev eth0
+ip addr add 198.51.100.4/24 dev eth0
+ip route</code></pre>
+<pre class="out"><code>198.51.100.0/24 dev eth0 proto kernel scope link src 198.51.100.4</code></pre>
+<p>Read it as: for any address in <code>198.51.100.0/24</code>, send it out of <code>eth0</code>, directly, with the source address <code>198.51.100.4</code>. <code>proto kernel</code> means the kernel added it, not you. <code>ip addr add</code> and <code>ip addr del</code> need root; the box runs this idea as root.</p>
+<p><b>A card can hold more than one address.</b> <code>ip addr add</code> adds one and keeps the others:</p>
+<pre class="code"><code>ip addr add 203.0.113.9/24 dev eth0
+ip -4 -o addr show eth0 | wc -l</code></pre>
+<pre class="out"><code>2</code></pre>
+<details class="check"><summary>A card has <code>10.0.0.5/16</code>. Is <code>10.0.9.1</code> on its network?</summary><p>Yes. A /16 keeps two numbers, <code>10.0</code>, so every address starting <code>10.0.</code> is on the network. A /24 would put only <code>10.0.0.</code> on it.</p></details>
+
+<h3>3. Link state: up, down, unknown</h3>
+<!-- box: root net -->
+<p><b>A card has a state apart from its addresses.</b> <code>ip link set eth0 down</code> turns the card off and <code>up</code> turns it on. Down, the address stays on the card but nothing travels:</p>
+<pre class="code"><code>ip link set eth0 down
+ip -br addr show eth0</code></pre>
+<pre class="out"><code>eth0             DOWN           192.0.2.10/24</code></pre>
+<pre class="code"><code>ip link set eth0 up
+ip -br addr show eth0</code></pre>
+<pre class="out"><code>eth0             UNKNOWN        192.0.2.10/24 fe80::ff:fe00:a/64</code></pre>
+<p><b>On your machine a working card reads <code>UP</code>, not <code>UNKNOWN</code>.</b> The box's card is a <b>dummy</b>: a software card with no cable, and a card with no cable has no link state to report. The flags in <code>ip link</code> still say <code>UP,LOWER_UP</code>. Take <code>DOWN</code> literally; read <code>UNKNOWN</code> in the box as "up".</p>
+<details class="check"><summary>You run <code>ip link set eth0 down</code>. Is the address gone?</summary><p>No. The address stays on the card; the card stops carrying traffic. <code>ip addr del</code> is what removes an address.</p></details>
+
+<h3>4. Routes and the gateway</h3>
+<!-- box: root net -->
+<p><b>A route says which way a packet goes, chosen by its destination.</b> The table has one row per network. The kernel picks the row with the longest matching prefix, and <code>default</code> (= <code>0.0.0.0/0</code>, a prefix of no bits) matches everything, so it wins only when nothing longer does. The box starts with one route, the one its address made:</p>
+<pre class="code"><code>ip route</code></pre>
+<pre class="out"><code>192.0.2.0/24 dev eth0 proto kernel scope link src 192.0.2.10</code></pre>
+<p>Anything outside <code>192.0.2.0/24</code> has no route, so the kernel refuses it with <code>Network is unreachable</code>. A <b>gateway</b> is a machine on your network that passes packets on. Adding a default route that points at it covers everything else. On a home network the gateway is your router, and the <code>default via</code> line in <code>ip route</code> names it:</p>
+<pre class="code"><code>ip route add default via 192.0.2.1
+ip route</code></pre>
+<pre class="out"><code>default via 192.0.2.1 dev eth0
+192.0.2.0/24 dev eth0 proto kernel scope link src 192.0.2.10</code></pre>
+<p><b>The gateway must be on a network the card already reaches.</b> <code>via 192.0.2.1</code> works because <code>192.0.2.0/24</code> is a connected route. <code>ip route get</code> asks the kernel what it would do with one address. Each answer's first line is enough, so <code>awk</code> keeps its first five fields (the rest holds a user ID that is the box's):</p>
+<pre class="code"><code>ip route get 192.0.2.50 | head -1 | awk '{print $1,$2,$3,$4,$5}'
+ip route get 198.51.100.7 | head -1 | awk '{print $1,$2,$3,$4,$5}'</code></pre>
+<pre class="out"><code>192.0.2.50 dev eth0 src 192.0.2.10
+198.51.100.7 via 192.0.2.1 dev eth0</code></pre>
+<p>The first address is on the card's own network, so it goes straight out (<code>dev eth0</code>). The second is not, so it goes to the gateway (<code>via 192.0.2.1</code>). <b>A route you add this way is lost at reboot</b>; idea 9 says where to keep one.</p>
+<details class="check"><summary>The table has <code>default via 192.0.2.1</code> and <code>192.0.2.0/24 dev eth0</code>. Where does a packet for <code>192.0.2.77</code> go?</summary><p>Straight out of <code>eth0</code>. The <code>/24</code> row matches with 24 bits and the default row with none, and the longer match wins.</p></details>
+
+<h3>5. Reaching another machine: ping</h3>
+<!-- box: root net -->
+<p><b><code>ping</code> sends one small echo request and waits for the reply.</b> A reply proves the address, the route and the far machine all work; silence proves one of them does not, and does not say which. <code>-c 1</code> sends one request, so it stops by itself; without it <code>ping</code> runs until Ctrl-C. <code>-W 1</code> waits one second.</p>
+<p>The box has no second machine, so the only address that answers is its own. The exit status is the test, and the cell prints no times, which change every run:</p>
+<pre class="code"><code>ping -c 1 -W 1 192.0.2.10 &gt; /dev/null
+echo "own address: $?"
+ping -c 1 -W 1 192.0.2.99 &gt; /dev/null
+echo "nobody there: $?"</code></pre>
+<pre class="out"><code>own address: 0
+nobody there: 1</code></pre>
+<p><b>Status 0 is a reply, 1 is none.</b> This is the commonest network test in a script. The box runs it as root because <code>ping</code> needs a raw socket; on your machine, <code>ping</code> as a normal user works. The cheatsheet's <code>ping -c 4 192.168.1.1</code> asks your router; in the box, that address has no route, so it fails at once with <code>Network is unreachable</code>.</p>
+<details class="check"><summary>You ping a server and get no reply. Does that prove the server is down?</summary><p>No. Silence can be a wrong address, a missing route, a firewall that drops ping, or a machine that is off. A reply proves all of them are fine; silence proves only that one is not.</p></details>
+
+<h3>6. Ports: ss and nc</h3>
+<!-- box: net -->
+<p><b>An address finds a machine; a port finds one program on it.</b> A port is a number from 0 to 65,535, and a connection is the pair, such as <code>192.0.2.10:445</code>. A program that waits for connections <b>listens</b> on a port. Samba listens on 445 for SMB, and later rounds open that port in the firewall.</p>
+<p><code>ss</code> lists sockets. <code>-t</code> is TCP, <code>-l</code> listening only, <code>-n</code> numbers instead of names, so <code>ss -tln</code> is "which TCP ports wait for a connection". <code>nc -l -p 4455</code> makes a listener of our own to look at, and <code>&amp;</code> puts it in the background. <code>-H</code> drops the heading, and <code>awk</code> keeps the state and the local address:</p>
+<pre class="code"><code>nc -l -p 4455 &amp;
+sleep 0.3
+ss -H -tln | awk '{print $1, $4}'</code></pre>
+<pre class="out"><code>LISTEN 0.0.0.0:4455</code></pre>
+<p><code>0.0.0.0:4455</code> means the program listens on every address of the machine. A listener on <code>127.0.0.1:4455</code> would hear this machine only, which is how a program keeps a port private. Add <code>-p</code>, with root, to see the program that owns each port; the box leaves it out, because it prints a PID.</p>
+<p><b><code>nc -z</code> tests a port without sending data</b>; <code>-v</code> says what happened. An open port prints <code>succeeded</code>. A closed one answers at once with a refusal:</p>
+<pre class="code"><code>nc -zv 192.0.2.10 4456
+echo "status $?"</code></pre>
+<pre class="out"><code>nc: connect to 192.0.2.10 port 4456 (tcp) failed: Connection refused
+status 1</code></pre>
+<p><b><code>Connection refused</code> and a silent wait are different faults.</b> Refused means the machine answered and no program listens on that port. A wait that ends in <code>timed out</code> usually means a firewall dropped the packet, or the machine is not there. <code>nc -zv host 445</code> is how you ask whether a Samba server is reachable from here.</p>
+<p><b>A port below 1024 needs root to listen on.</b> A program run by an ordinary user cannot take 445 and gets a refusal:</p>
+<pre class="code"><code>nc -l -p 445
+echo "status $?"</code></pre>
+<pre class="out"><code>nc: Permission denied
+status 1</code></pre>
+<p>That is why <code>smbd</code> starts as root. Linux's usual limit is 1024, and the box shows it; a machine can lower it with a sysctl.</p>
+<details class="check"><summary><code>nc -zv server 445</code> prints <code>Connection refused</code>. Is the firewall blocking it?</summary><p>Probably not. A firewall that drops packets makes <code>nc</code> wait and time out. A refusal comes from the server itself: no program listens on 445. Check that <code>smbd</code> runs.</p></details>
+
+<h3>7. Names in /etc/hosts</h3>
+<!-- box: fx=names -->
+<p><b>A name becomes an address in two places, tried in an order.</b> The first is <code>/etc/hosts</code>, a plain file with one address per line and the names for it after. The box has none of its own, so this idea's box starts with one that holds three lines:</p>
+<pre class="code"><code>cat /etc/hosts</code></pre>
+<pre class="out"><code>127.0.0.1 localhost
+192.0.2.20 files.lab files
+198.51.100.5 web.lab</code></pre>
+<p><b><code>getent hosts</code> resolves a name the way programs do.</b> It asks the same system your programs ask, so it follows the order in <code>/etc/nsswitch.conf</code> and shows what <code>smbclient</code> or <code>ssh</code> would see. A line can carry several names, and each works:</p>
+<pre class="code"><code>getent hosts files
+getent hosts web.lab
+getent hosts 192.0.2.20</code></pre>
+<pre class="out"><code>192.0.2.20      files.lab files
+198.51.100.5    web.lab
+192.0.2.20      files.lab files</code></pre>
+<p>The last line goes the other way, from an address to its names. A name that nothing knows prints nothing, and <code>getent</code> exits with <b>2</b>:</p>
+<pre class="code"><code>getent hosts nope
+echo "status $?"</code></pre>
+<pre class="out"><code>status 2</code></pre>
+<p><b>The order is a line in <code>/etc/nsswitch.conf</code>.</b> The box's reads <code>hosts: files dns</code>: look in the hosts file first, then ask DNS. On Arch with systemd-resolved the line has more words (<code>mymachines resolve</code>), but <code>files</code> still comes before DNS. A line in <code>/etc/hosts</code> therefore overrides the network, which is the quickest way to give a server a name with no DNS.</p>
+<pre class="code"><code>cat /etc/nsswitch.conf</code></pre>
+<pre class="out"><code>hosts: files dns</code></pre>
+<p class="tip"><b>In your fish.</b> Nothing differs: <code>getent</code> and <code>cat</code> are programs. You write the file with <code>sudoedit /etc/hosts</code>, since a redirect with <code>sudo</code> opens the file as you, not as root.</p>
+<details class="check"><summary>A name is in <code>/etc/hosts</code> and also in DNS, with different addresses. Which one do programs use?</summary><p>The hosts file's, because the order is <code>files dns</code>. The first source that knows the name answers.</p></details>
+
+<h3>8. DNS, and why dig is not getent</h3>
+<!-- box: root net fx=names -->
+<p><b>DNS is the second source: a server you ask, named in <code>/etc/resolv.conf</code>.</b> Each <code>nameserver</code> line is one. The box's file names <code>192.0.2.53</code>, an address from the documentation range with nothing behind it:</p>
+<pre class="code"><code>cat /etc/resolv.conf</code></pre>
+<pre class="out"><code>nameserver 192.0.2.53</code></pre>
+<p>On a machine with systemd-resolved, that file points at a local stub, <code>127.0.0.53</code>, and <code>resolvectl status</code> shows the real servers per interface. The box has no systemd, so the lesson cannot run <code>resolvectl</code>.</p>
+<p><b><code>dig</code> asks a DNS server and nothing else.</b> It never reads <code>/etc/hosts</code>. So the name <code>files.lab</code>, which <code>getent</code> found a moment ago, is unknown to <code>dig</code>. <code>+timeout=1 +tries=1</code> stop the wait after one second. The server at <code>192.0.2.53</code> does not exist, so <code>dig</code> reports that it could not reach one:</p>
+<pre class="code"><code>dig +short +timeout=1 +tries=1 files.lab</code></pre>
+<pre class="out"><code>;; communications error to 192.0.2.53#53: timed out
+;; no servers could be reached</code></pre>
+<p><b>When a name fails, run both tools; the pair tells you where.</b> If <code>getent hosts name</code> works and <code>dig name</code> fails, the name is in a local file. If <code>dig</code> works and <code>getent</code> fails, something in <code>/etc/nsswitch.conf</code> or the resolver config is wrong. If both fail, the DNS server does not know the name, or you cannot reach it. A name that fails while an address works (<code>ping 198.51.100.5</code>) is always a naming fault, never a route.</p>
+<details class="check"><summary><code>dig web.lab</code> finds nothing, but <code>ssh web.lab</code> connects. How?</summary><p>The name is in <code>/etc/hosts</code>. <code>ssh</code> asks the system, which reads the hosts file first. <code>dig</code> asks DNS only, so it never sees the line.</p></details>
+
+<h3>9. Making a setting last</h3>
+<p><b>Everything <code>ip</code> sets lives in the running kernel and is gone at reboot.</b> That suits an experiment; a server needs its address to stay. Something must set it at every boot, and on Arch you pick one of two. Run exactly one, since two at once fight over the card.</p>
+<table><tr><th>Tool</th><th>Best for</th><th>Where the setting lives</th><th>You change it with</th></tr>
+<tr><td>NetworkManager</td><td>laptops, Wi-Fi</td><td>a saved connection profile</td><td><code>nmcli</code>, <code>nmtui</code></td></tr>
+<tr><td>systemd-networkd</td><td>a wired, always-on server</td><td>a <code>.network</code> file in <code>/etc/systemd/network</code></td><td>a text editor, then a restart</td></tr></table>
+<p>The networkd file is a few lines. <code>[Match]</code> picks the card by name; <code>[Network]</code> holds the address, the gateway and the DNS server. This one uses the documentation range, so it is a model and no real card matches it:</p>
+<!-- no-check -->
+<pre class="code"><code>[Match]
+Name=enp3s0
+
+[Network]
+Address=192.0.2.50/24
+Gateway=192.0.2.1
+DNS=192.0.2.53</code></pre>
+<p><b>A server wants a fixed address, because every saved share points at it.</b> If DHCP gives it a different one after a reboot, each client's bookmark breaks. Fix it in the profile or file, or reserve it in the router against the card's MAC. Pick an address outside the range the router hands out, or two machines end up with one address.</p>
+<p>The box cannot run these: it has no NetworkManager, no networkd and no reboot. <code>nmcli con mod "Wired connection 1" ipv4.method manual ipv4.addresses 192.0.2.50/24 ipv4.gateway 192.0.2.1</code> sets the same thing in NetworkManager, and <code>nmcli con up</code> applies it. Test an address change at the machine, not over SSH, which it would cut.</p>
+<details class="check"><summary>You set an address with <code>ip addr add</code> and it works. Why is it not enough for a server?</summary><p><code>ip</code> changes the running kernel only. At the next boot the address is gone. NetworkManager or a networkd file must hold it.</p></details>

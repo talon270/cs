@@ -1,0 +1,60 @@
+<section data-id="r12.unit-boots">
+<p><b>The idea.</b> <code>-u</code> keeps one unit's entries, from every boot in the journal. A line marks where one boot ends and the next begins.</p>
+<ol><li>smb has two entries in boot a and two in boot b; the sshd entries are dropped.</li><li>The default format is time, host, program, message.</li><li>Between the boots journalctl prints <code>-- Boot ... --</code> with the new boot's id.</li></ol>
+<p><b>Common wrong answer.</b> Four lines with no separator. The separator is printed whenever the boot changes, as long as the entries come from more than one boot.</p>
+</section>
+<section data-id="r12.last-two">
+<p><b>The idea.</b> <code>-n 2</code> takes the newest two entries, and prints them oldest first. <code>-o cat</code> prints the message only.</p>
+<ol><li>The newest entry is <code>Failed password</code>; the one before it is <code>Disk almost full</code>.</li><li>Printing is in time order, so the older one comes first.</li></ol>
+<p><b>Common wrong answer.</b> <code>Failed password</code> above <code>Disk almost full</code>. That order needs <code>-r</code>.</p>
+</section>
+<section data-id="r12.warning-up">
+<p><b>The idea.</b> <code>-p warning</code> keeps priority 4 and every number below it, which is every worse level.</p>
+<ol><li><code>bind failed</code> is err (3), so it stays.</li><li><code>Disk almost full</code> is warning (4), so it stays.</li><li><code>Failed password</code> is err (3), so it stays. The three info entries (6) go.</li></ol>
+<p><b>Common wrong answer.</b> <code>Disk almost full</code> alone, on the idea that the filter matches only that level.</p>
+</section>
+<section data-id="r12.window">
+<p><b>The idea.</b> <code>--since</code> and <code>--until</code> give the two edges of a window. An entry prints if its time is inside.</p>
+<ol><li>The window is 09:00:10 to 09:00:30 on 1 January.</li><li><code>Starting Samba</code> (09:00:00) is before it, and <code>Server listening</code> (09:00:40) is after it.</li><li>Only <code>bind failed</code> (09:00:20) is inside. The default format shows its time.</li></ol>
+<p><b>Common wrong answer.</b> Three lines. That is every entry of boot a; the window cuts the first and the third.</p>
+</section>
+<section data-id="r12.prev-boot">
+<p><b>The idea.</b> <code>-b -1</code> is the boot before the newest one. Offset 0 is the newest.</p>
+<ol><li>The newest boot in the file is boot b, so <code>-1</code> is boot a.</li><li>Boot a holds three entries, in time order.</li><li><code>-o cat</code> leaves only the messages.</li></ol>
+<p><b>Common wrong answer.</b> Boot b's entries. <code>-b</code> alone, or <code>-b 0</code>, gives those.</p>
+</section>
+<section data-id="r12.err-and-worse">
+<p><b>The idea.</b> A priority filter is a threshold: the level named and every more serious one.</p>
+<ol><li>err is number 3; more serious are 2, 1 and 0 (crit, alert, emerg).</li><li>The box's entries at 3 or lower are <code>bind failed</code> and <code>Failed password</code>, and the proof prints them.</li></ol>
+<p><b>Common wrong answer.</b> "Only err". Then <code>-p err</code> would hide a crash that is logged as crit, the one you most want to see.</p>
+</section>
+<section data-id="r12.grep-case">
+<p><b>The idea.</b> <code>-g</code> uses smart case. A pattern with no capital letter ignores case. A pattern with one is exact.</p>
+<ol><li><code>FAILED</code> has capitals, so it must match capitals.</li><li>The messages are <code>bind failed</code> and <code>Failed password</code>. Neither holds <code>FAILED</code>.</li><li>No entries match, and the proof counts 0 lines.</li></ol>
+<p><b>Common wrong answer.</b> Both entries, on the idea that grep in journalctl always ignores case. Only an all-lowercase pattern does.</p>
+</section>
+<section data-id="r12.relative-since">
+<p><b>The idea.</b> <code>--since "1 hour ago"</code> is a time measured back from now, and it has no upper edge. Everything newer than that time prints, up to the last entry.</p>
+<ol><li>One hour before 14:30 is 13:30.</li><li>With no <code>--until</code>, the window runs to the newest entry, so entries after 14:30 print too.</li></ol>
+<p><b>Common wrong answer.</b> A window that stops at "now" (the last option). A running system keeps adding entries, and they print.</p>
+</section>
+<section data-id="r12.who-reads">
+<p><b>The idea.</b> The system journal holds every user's entries, so it is not open to everyone. journalctl shows a normal user their own entries, and prints a hint about the groups.</p>
+<ol><li>Reading it needs root, or the group <code>systemd-journal</code> (or <code>wheel</code> or <code>adm</code> on Arch).</li><li>ada has none of them, so she sees only the entries of her own session.</li><li>journalctl does not fail: it prints what it may and says that more exists.</li></ol>
+<p><b>Common wrong answer.</b> "Nothing and an error". The command runs; it only shows less.</p>
+</section>
+<section data-id="r12.samba-where">
+<p><b>The idea.</b> Samba keeps two records. The journal tells you the service lived or died. Samba's own log files tell you what happened to each connection.</p>
+<ol><li>A denied login is a connection event, so smbd writes it to <code>/var/log/samba/</code>.</li><li><code>log.smbd</code> is the daemon's file, and <code>log file = ...log.%m</code> in <code>smb.conf</code> makes one file per client machine.</li><li>The journal's smb lines say that smbd started, stopped or refused to start.</li></ol>
+<p><b>Common wrong answer.</b> <code>journalctl -p err -b</code>. The journal's smb lines are about the daemon's life, not its connections; the guide sends you to the files for those.</p>
+</section>
+<section data-id="r12.sshd-text">
+<p><b>The idea.</b> Two options do the work: <code>-u sshd</code> picks the unit and <code>-o cat</code> drops everything but the message.</p>
+<ol><li>The unit has one entry per boot, <code>Server listening</code> and <code>Failed password</code>.</li><li>Without a boot flag, both boots print, so no <code>-b</code> is needed.</li><li>With <code>cat</code>, the boot line is not printed either.</li></ol>
+<p><b>Common wrong answer.</b> <code>-b</code> added "to be safe". That drops boot a's entry.</p>
+</section>
+<section data-id="r12.follow">
+<p><b>The idea.</b> <code>-f</code> follows the journal, as <code>tail -f</code> follows a file. It does not return until you press Ctrl+C.</p>
+<ol><li><code>-u smb</code> picks the unit, and <code>-f</code> keeps the command alive.</li><li>It first shows the last few entries, then each new one as it is written.</li></ol>
+<p><b>Common wrong answer.</b> <code>-n 50</code> alone. That prints the last 50 and stops; it never shows a later line.</p>
+</section>

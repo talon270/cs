@@ -1,0 +1,65 @@
+<section data-id="r08.root-id">
+<p><b>The idea.</b> root is the user with id 0, in the group with id 0. <code>id</code> prints the numbers with their names; <code>whoami</code> prints only the name.</p>
+<ol><li><code>uid=0(root)</code>: the user id is 0, and <code>/etc/passwd</code> names it root.</li><li><code>gid=0(root)</code>: the primary group is 0, root.</li><li><code>groups=0(root)</code>: root is in no other group in the box.</li><li><code>whoami</code> prints <code>root</code>.</li></ol>
+<p><b>Common wrong answer.</b> A list with <code>wheel</code> in it. <code>wheel</code> is for the people who may use sudo; root does not need sudo, and is not in it.</p>
+</section>
+<section data-id="r08.visudo-caret">
+<p><b>The idea.</b> <code>visudo -c -f file</code> checks a file as sudoers and does not install it. On an error it prints <code>file:line:column</code>, the line, and a caret under the column.</p>
+<ol><li>The rule has who (<code>%wheel</code>), host (<code>ALL</code>) and as whom (<code>(ALL:ALL)</code>), and no command list.</li><li>The line ends after column 20, so the parser fails at column 21: <code>draft:1:21: syntax error</code>.</li><li>Then the line, and a caret in column 21.</li></ol>
+<p><b>Common wrong answer.</b> <code>draft: parsed OK</code>, on the idea that the commands default to all. A rule must name its commands; <code>ALL</code> has to be written.</p>
+</section>
+<section data-id="r08.not-in-wheel">
+<p><b>The idea.</b> <code>sudo -l -U name</code>, run as root, lists what the rules let that user do. A user that no rule names gets one line.</p>
+<ol><li>The <code>root</code> rule names only root.</li><li>The <code>%wheel</code> rule names the members of <code>wheel</code>; lin is in <code>share</code> only.</li><li><code>/etc/sudoers.d</code> is empty, so <code>@includedir</code> adds nothing.</li><li>No rule fits lin: <code>User lin is not allowed to run sudo on drillbox.</code></li></ol>
+<p><b>Common wrong answer.</b> An error, because lin may not run sudo. It is root who runs this <code>sudo -l</code>, and root may ask about anyone.</p>
+</section>
+<section data-id="r08.bad-mode">
+<p><b>The idea.</b> <code>visudo -c</code> checks the main file and every file it includes, and it also checks the mode: a sudoers file must be 0440.</p>
+<ol><li><code>/etc/sudoers</code> is mode 440 and its three lines are good: <code>parsed OK</code>.</li><li><code>echo ... &gt;</code> made <code>10-lin</code> with root's umask, so its mode is 644.</li><li>visudo stops at that: <code>bad permissions, should be mode 0440</code>. The rule itself is fine.</li></ol>
+<p><b>Common wrong answer.</b> Two <code>parsed OK</code> lines, because the rule's syntax is right. The mode is checked too; <code>chmod 440</code> fixes it, and <code>visudo -f</code> sets it for you.</p>
+</section>
+<section data-id="r08.dropin-dot">
+<p><b>The idea.</b> <code>@includedir</code> skips every file whose name has a <code>.</code> in it or ends in <code>~</code>, so an editor's backup is never read as a rule.</p>
+<ol><li><code>lin.conf</code> has a dot, so sudo never reads it.</li><li>Its mode, 440, is right, and its rule is right; neither counts in a file that is skipped.</li><li>No rule fits lin, so the answer is the one-line refusal.</li></ol>
+<p><b>Common wrong answer.</b> <code>(ALL : ALL) ALL</code> for lin. Rename the file <code>lin</code> or <code>10-lin</code>, with no dot, and that is what sudo prints.</p>
+</section>
+<section data-id="r08.sudo-cd">
+<p><b>The idea.</b> sudo starts a program. <code>cd</code> is not a program; it is part of the shell (a built-in), because a program cannot change the directory of the shell that started it.</p>
+<ol><li>sudo looks for a program called <code>cd</code> in its path and finds none: <code>command not found</code>.</li><li>It knows the name, and says it is a shell built-in.</li><li>It offers two ways out: <code>-s</code>, a root shell where you can <code>cd</code>, and <code>-D dir</code>, to run a command in a given directory.</li></ol>
+<p><b>Common wrong answer.</b> No output, with the shell now in <code>/root</code>. Even if a <code>cd</code> program existed, it would change its own directory and then end, and your shell would stay where it was.</p>
+</section>
+<section data-id="r08.whose-password">
+<p><b>The idea.</b> sudo checks that you are you, so it asks for your own password. Then it checks the rules to see whether you may act as root.</p>
+<ol><li>ada types the password of ada.</li><li>sudo finds ada in <code>wheel</code>, and the <code>%wheel</code> rule lets ada run anything as anyone.</li><li>It runs <code>whoami</code> as root, which prints <code>root</code>, and remembers ada for a few minutes in that terminal.</li></ol>
+<p><b>Common wrong answer.</b> root's password. That is <code>su</code>: <code>su -</code> asks for the password of the user you become. sudo's way means nobody has to know root's password.</p>
+</section>
+<section data-id="r08.percent">
+<p><b>The idea.</b> The first word of a sudoers rule is who it is for. <code>%name</code> is a group; a bare word is a user.</p>
+<ol><li><code>%share</code> means every member of the group <code>share</code>.</li><li>lin is in <code>share</code>, so the rule fits lin.</li><li><code>sudo -l -U lin</code> then lists <code>(ALL : ALL) ALL</code>.</li></ol>
+<p><b>Common wrong answer.</b> A comment. Comments start with <code>#</code>; <code>%</code> always means a group.</p>
+</section>
+<section data-id="r08.why-visudo">
+<p><b>The idea.</b> sudo refuses to run at all when its rules do not parse. visudo edits a copy, checks it, and installs it only when it passes.</p>
+<ol><li>With <code>nano</code>, a typo is saved as it is, and the next <code>sudo</code> fails for everyone.</li><li>If root has no password, nobody can then become root to fix it.</li><li>visudo prints <code>syntax error</code> with the line and the column, and does not save until you fix it.</li></ol>
+<p><b>Common wrong answer.</b> That nano cannot open a mode 0440 file. Root can open any file; the danger is that it can also save a broken one.</p>
+</section>
+<section data-id="r08.redirect">
+<p><b>The idea.</b> The shell sets up <code>&gt;</code> before it starts the command. sudo is the command, so the file is opened by your shell, as you.</p>
+<ol><li>ada's shell tries to open <code>/etc/motd</code> for writing, as ada, and may not.</li><li>The shell stops there with <code>Permission denied</code>; sudo never starts.</li><li>The box shows the same order from root's side: <code>sudo -u lin echo hi &gt; note</code> leaves <code>note</code> owned by root, the user of the shell.</li></ol>
+<p><b>Common wrong answer.</b> That sudo cannot run <code>echo</code> because it is a built-in. bash has a built-in <code>echo</code>, and there is also a program <code>echo</code>, which sudo runs. Use <code>echo hi | sudo tee /etc/motd</code>.</p>
+</section>
+<section data-id="r08.join-wheel">
+<p><b>The idea.</b> The <code>%wheel</code> rule already exists, so lin needs only to be in <code>wheel</code>. <code>-aG</code> adds the group and keeps the rest.</p>
+<ol><li><code>usermod -aG wheel lin</code> adds lin to <code>wheel</code> in <code>/etc/group</code>.</li><li>sudo reads the groups when it runs, so <code>sudo -l -U lin</code> now lists <code>(ALL : ALL) ALL</code>.</li><li><code>share</code> is still there, because of <code>-a</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>usermod -G wheel lin</code>. Without <code>-a</code>, it replaces the list, and lin drops out of <code>share</code> (round 5).</p>
+</section>
+<section data-id="r08.check-draft">
+<p><b>The idea.</b> <code>-c</code> checks and does not edit; <code>-f</code> names the file to check in place of <code>/etc/sudoers</code>.</p>
+<ol><li><code>visudo -c -f draft</code> parses <code>draft</code> as a sudoers file.</li><li>The rule is whole, so it prints <code>draft: parsed OK</code>.</li><li>Nothing is installed: <code>/etc/sudoers</code> is not touched, and any user may run this on a file they can read.</li></ol>
+<p><b>Common wrong answer.</b> <code>visudo -f draft</code>. Without <code>-c</code>, visudo opens an editor on the file.</p>
+</section>
+<section data-id="r08.tee">
+<p><b>The idea.</b> A <code>&gt;</code> is opened by root's own shell, so the file would be root's. <code>tee</code> opens the file itself, so run <code>tee</code> as lin.</p>
+<ol><li><code>echo hi</code> writes <code>hi</code> into the pipe.</li><li><code>sudo -u lin tee /home/lin/note</code> runs <code>tee</code> as lin. lin may write in <code>/home/lin</code>, so it makes the file, owned by lin.</li><li><code>tee</code> also prints <code>hi</code> on the screen; <code>&gt; /dev/null</code> hides that.</li></ol>
+<p><b>Common wrong answer.</b> <code>sudo -u lin echo hi &gt; /home/lin/note</code>. root's shell opens the file, so root owns it.</p>
+</section>

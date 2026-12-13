@@ -1,0 +1,153 @@
+<div class="lesson-map"><b>What you need first:</b> round 13 (addresses and ports; a port is a number on an address) and round 11 (a service runs under systemd). A firewall decides which packets may reach a service. This round uses <code>nft</code>, the kernel's own packet filter; <code>ufw</code> and <code>firewalld</code>, which the guide shows, are front ends that load rules into the same filter.
+<ol><li>Tables, chains and rules</li><li>Drop and reject</li><li>First match wins</li><li>The default policy, and the lockout</li><li>Open SMB to the LAN only</li><li>Loading a file, and the double load</li><li>What the box cannot show</li></ol></div>
+
+<h3>1. Tables, chains and rules</h3>
+<!-- box: root net -->
+<p><b>A ruleset is tables, a table holds chains, and a chain holds rules.</b> A chain on the <code>input</code> hook sees every packet that arrives at this machine. A rule is a test and a verdict, such as <code>tcp dport 445 accept</code>. <b>Rules live in the kernel's memory, not in a file,</b> and a new box starts with none.</p>
+<p><b>In the box you are root in its own empty network,</b> so the commands run for real. On your machine put <code>sudo</code> in front.</p>
+<pre class="code"><code>nft list ruleset | wc -l</code></pre>
+<pre class="out"><code>0</code></pre>
+<p>A table has a family. <code>inet</code> covers IPv4 and IPv6 together, and is the one to use.</p>
+<pre class="code"><code>nft add table inet filter
+nft list tables</code></pre>
+<pre class="out"><code>table inet filter</code></pre>
+<p>A <b>base chain</b> is one with a <code>hook</code>: it is joined to the packet's path. It needs a type, a hook and a priority, and it may have a <b>policy</b>, the verdict for a packet that no rule took. Quote the braces and the semicolons, so that the shell leaves them for nft.</p>
+<pre class="code"><code>nft 'add chain inet filter input { type filter hook input priority 0; policy drop; }'
+nft list chain inet filter input</code></pre>
+<pre class="out"><code>table inet filter {
+	chain input {
+		type filter hook input priority filter; policy drop;
+	}
+}</code></pre>
+<p>The listing writes priority 0 as <code>filter</code>, its name. Both mean the same.</p>
+<p class="tip"><b>In your fish.</b> fish reads <code>{ ... }</code> as its own brace expansion, so an unquoted set such as <code>tcp dport { 139, 445 }</code> is changed before nft sees it. Put the whole set in single quotes: <code>'{ 139, 445 }'</code>. Quoting is also the safe habit in bash.</p>
+<details class="check"><summary>A table is <code>inet</code>. Which two protocols does it cover?</summary><p>IPv4 and IPv6. One table, one set of rules, both address types.</p></details>
+
+<h3>2. Drop and reject</h3>
+<!-- box: root net -->
+<p><b>A rule that refuses a packet can be silent or loud.</b> <code>drop</code> throws the packet away and says nothing, so the sender waits and then times out. <code>reject</code> sends an error back, so the sender fails at once with "refused". This is the guide's test for a blocked port: <b>a timeout means something drops packets; "refused" means the packet arrived and nothing answered.</b></p>
+<p>The probe below makes one connection to port 445 and gives up after 2 seconds. <code>$?</code> is <code>124</code> when <code>timeout</code> had to kill it, and <code>1</code> when the connection was refused. Nothing in the box listens on 445.</p>
+<pre class="code"><code>nft add table inet filter
+nft 'add chain inet filter input { type filter hook input priority 0; policy accept; }'
+timeout 2 bash -c 'echo > /dev/tcp/127.0.0.1/445' 2>/dev/null; echo $?</code></pre>
+<pre class="out"><code>1</code></pre>
+<p>No rule: the packet arrives, nothing is listening, and the kernel answers "refused". Now drop it:</p>
+<pre class="code"><code>nft add rule inet filter input tcp dport 445 drop
+timeout 2 bash -c 'echo > /dev/tcp/127.0.0.1/445' 2>/dev/null; echo $?</code></pre>
+<pre class="out"><code>124</code></pre>
+<p>Replace the rule with a reject, and the answer comes back at once:</p>
+<pre class="code"><code>nft flush chain inet filter input
+nft add rule inet filter input tcp dport 445 reject
+timeout 2 bash -c 'echo > /dev/tcp/127.0.0.1/445' 2>/dev/null; echo $?</code></pre>
+<pre class="out"><code>1</code></pre>
+<p>An open port with no listener and a reject both print <code>1</code>. So "refused" cannot tell you whether a firewall is involved; only a timeout points at one.</p>
+<details class="check"><summary>A client to your Samba server hangs for 30 seconds, then fails. Refused, or dropped?</summary><p>Dropped, or the address is wrong. A refusal returns at once.</p></details>
+
+<h3>3. First match wins</h3>
+<!-- box: root net -->
+<p><b>A chain reads its rules from the top, and the first rule that matches decides.</b> The rest are not read for that packet. <code>add</code> puts a rule at the end of the chain. <code>insert</code> puts it at the front.</p>
+<pre class="code"><code>nft add table inet filter
+nft 'add chain inet filter input { type filter hook input priority 0; policy accept; }'
+nft add rule inet filter input tcp dport 445 drop
+nft add rule inet filter input tcp dport 445 accept
+timeout 2 bash -c 'echo > /dev/tcp/127.0.0.1/445' 2>/dev/null; echo $?</code></pre>
+<pre class="out"><code>124</code></pre>
+<p>The accept is there, and it never runs: the drop above it matched first. Move an accept to the front, and the packet gets through to the kernel, which then answers "refused" because nothing listens:</p>
+<pre class="code"><code>nft insert rule inet filter input tcp dport 445 accept
+timeout 2 bash -c 'echo > /dev/tcp/127.0.0.1/445' 2>/dev/null; echo $?</code></pre>
+<pre class="out"><code>1</code></pre>
+<p>Each rule has a number, its <b>handle</b>, that stays the same while others come and go. <code>-a</code> shows them, and <code>delete rule ... handle N</code> removes one rule; <code>nft flush chain</code> removes them all.</p>
+<pre class="code"><code>nft -a list chain inet filter input | grep -o 'tcp dport.*'</code></pre>
+<pre class="out"><code>tcp dport 445 accept # handle 4
+tcp dport 445 drop # handle 2
+tcp dport 445 accept # handle 3</code></pre>
+<details class="check"><summary>You want one rule to open port 22 before all the others. <code>add</code> or <code>insert</code>?</summary><p><code>insert</code>. <code>add</code> goes to the end, after any rule that might already have dropped the packet.</p></details>
+
+<h3>4. The default policy, and the lockout</h3>
+<!-- box: root net -->
+<p><b>The policy is what happens to a packet that no rule took.</b> With <code>policy accept</code> you list what to block. With <code>policy drop</code> you list what to allow, which is the safer shape, and the one that locks you out if the list is short. An empty chain on <code>policy drop</code> drops everything, even the loopback connection a machine makes to itself:</p>
+<pre class="code"><code>nft add table inet filter
+nft 'add chain inet filter input { type filter hook input priority 0; policy drop; }'
+timeout 2 bash -c 'echo > /dev/tcp/127.0.0.1/445' 2>/dev/null; echo $?</code></pre>
+<pre class="out"><code>124</code></pre>
+<p><b>Over SSH, this is how you lose the machine.</b> Your session is a stream of packets, and its replies arrive on the input hook too. A drop policy with no rule for them freezes the session. Three rules come first in any drop-policy chain: keep the connections that already exist, keep loopback, and keep SSH.</p>
+<pre class="code"><code>nft add rule inet filter input ct state established,related accept
+nft add rule inet filter input iif lo accept
+nft add rule inet filter input tcp dport 22 accept
+nft list chain inet filter input | grep -v hook</code></pre>
+<pre class="out"><code>table inet filter {
+	chain input {
+		ct state established,related accept
+		iif "lo" accept
+		tcp dport 22 accept
+	}
+}</code></pre>
+<p>With the loopback rule in place, the machine can talk to itself again:</p>
+<pre class="code"><code>timeout 2 bash -c 'echo > /dev/tcp/127.0.0.1/445' 2>/dev/null; echo $?</code></pre>
+<pre class="out"><code>1</code></pre>
+<p>That is "refused": the packet got in, and nothing listens on 445. The guide's rule is the same one in other words: <b>allow SSH before you switch the firewall on.</b></p>
+<details class="check"><summary>You are on SSH and about to set <code>policy drop</code>. What do you type first?</summary><p>The accept rules: <code>ct state established,related</code>, and port 22 from your own address. Then the policy.</p></details>
+
+<h3>5. Open SMB to the LAN only</h3>
+<!-- box: root net -->
+<p><b>Samba needs a few ports, and each one is opened to your LAN, never to everyone.</b> The guide's table:</p>
+<table><tr><th>Port</th><th>Used by</th><th>Needed when</th></tr>
+<tr><td>445/tcp</td><td>smbd, SMB itself</td><td>always</td></tr>
+<tr><td>139/tcp</td><td>smbd, SMB over NetBIOS</td><td>old clients</td></tr>
+<tr><td>137, 138/udp</td><td>nmbd, NetBIOS names</td><td>you run nmb</td></tr>
+<tr><td>3702/udp, 5357/tcp</td><td>wsdd</td><td>Windows 10 and 11 "Network" view</td></tr>
+<tr><td>5353/udp</td><td>avahi</td><td>macOS, Linux discovery</td></tr></table>
+<p>A rule can name a source network with <code>ip saddr</code>, and a set of ports in braces. The example LAN here is <code>192.0.2.0/24</code>, an address block set aside for documents.</p>
+<pre class="code"><code>nft add table inet filter
+nft 'add chain inet filter input { type filter hook input priority 0; policy drop; }'
+nft add rule inet filter input ip saddr 192.0.2.0/24 tcp dport '{ 139, 445 }' accept
+nft add rule inet filter input ip saddr 192.0.2.0/24 udp dport '{ 137, 138 }' accept
+nft list chain inet filter input | grep -o 'ip saddr.*'</code></pre>
+<pre class="out"><code>ip saddr 192.0.2.0/24 tcp dport { 139, 445 } accept
+ip saddr 192.0.2.0/24 udp dport { 137, 138 } accept</code></pre>
+<p><b>The source test is what keeps the world out.</b> A rule with only <code>tcp dport 445 accept</code> would open the share to every address that can reach the machine. A rule with <code>ip saddr</code> does not match a packet from another address, and that packet meets the policy: drop. The box cannot connect from an outside address; it has none, so this is proven for the rule's text only.</p>
+<details class="check"><summary>Why is <code>ip saddr 192.0.2.0/24 tcp dport 445 accept</code> safer than <code>tcp dport 445 accept</code>?</summary><p>The first matches only packets whose source is in the LAN. The second matches a packet from any address.</p></details>
+
+<h3>6. Loading a file, and the double load</h3>
+<!-- box: root net -->
+<p><b>A ruleset you want to keep is a file, and <code>nft -f</code> loads it.</b> <code>nft -c -f file</code> only checks it, and loads nothing; use it before every load. A file holds the same table, chain and rule text that <code>nft list</code> prints.</p>
+<pre class="code"><code>cat > /tmp/fw.nft &lt;&lt;'EOF'
+table inet filter {
+  chain input {
+    type filter hook input priority 0; policy drop;
+    tcp dport 445 accept
+  }
+}
+EOF
+nft -c -f /tmp/fw.nft; echo $?
+nft list ruleset | wc -l</code></pre>
+<pre class="out"><code>0
+0</code></pre>
+<p>Status 0, and nothing loaded: the check changed nothing. Now load it twice.</p>
+<pre class="code"><code>nft -f /tmp/fw.nft
+nft -f /tmp/fw.nft
+nft list chain inet filter input | grep -c 'dport 445'</code></pre>
+<pre class="out"><code>2</code></pre>
+<p><b>The second load did not replace the rule. It added another.</b> A table that exists is reused, and its rules are kept; the file adds its own after them. Reloading a file that way grows the chain on every run. The fix is a first line, <code>flush ruleset</code>, which empties everything before the file's own rules go in.</p>
+<pre class="code"><code>nft flush ruleset
+sed -i '1i flush ruleset' /tmp/fw.nft
+nft -f /tmp/fw.nft
+nft -f /tmp/fw.nft
+nft list chain inet filter input | grep -c 'dport 445'</code></pre>
+<pre class="out"><code>1</code></pre>
+<details class="check"><summary>You reload your firewall file after editing one rule, and the list now holds both the old and the new rule. What is missing from the file?</summary><p>A <code>flush ruleset</code> line at the top.</p></details>
+
+<h3>7. What the box cannot show</h3>
+<p><b>The box has no systemd and no <code>ufw</code>,</b> so three things stay as text. First, a ruleset loaded with <code>nft</code> is gone at the next reboot. On Arch the nftables service reads <code>/etc/nftables.conf</code> at boot:</p>
+<!-- no-check -->
+<pre class="code"><code>sudo nft -c -f /etc/nftables.conf
+sudo systemctl enable --now nftables</code></pre>
+<p>Second, <b>ufw</b> is a front end with the same rule shapes in friendlier words, and <b>its rules do nothing until <code>ufw enable</code>.</b> Plain Arch ships the profile <code>CIFS</code> (137, 138/udp and 139, 445/tcp); CachyOS's <code>ufw-extras</code> adds one named <code>Samba</code>.</p>
+<!-- no-check -->
+<pre class="code"><code>sudo ufw allow from 192.0.2.0/24 to any port 22 proto tcp
+sudo ufw allow from 192.0.2.0/24 to any app CIFS
+sudo ufw enable
+sudo ufw status verbose</code></pre>
+<p>Third, <b>firewalld</b> sorts the LAN into a zone and allows a named service there; <code>--permanent</code> changes apply only after <code>firewall-cmd --reload</code>. Use one front end at a time: ufw, firewalld and a hand-written <code>nftables.conf</code> each load their own rules, and each can undo the others'.</p>
+<p><b>Never forward ports 139 or 445 on your router.</b> A rule that is correct on the machine is no help once the router sends the internet to it. For files from outside the LAN, use a VPN.</p>
+<details class="check"><summary>You wrote ufw rules and checked from a client: still closed. What did you forget?</summary><p><code>sudo ufw enable</code>. Rules sit unused until ufw is on, and it must start at boot as well.</p></details>

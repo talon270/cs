@@ -1,0 +1,182 @@
+<div class="lesson-map"><b>What you need first:</b> round 8 (root and <code>sudo</code>), round 9 (processes and signals) and round 10 (packages install the files a service runs). A program becomes a service when something starts it, restarts it after a crash and starts it again at boot. On Arch that something is <b>systemd</b>, PID 1. This round is what systemd is told, in a text file called a unit, and the <code>systemctl</code> commands that act on it.
+<p><b>What the box can and cannot show.</b> The box is not started by systemd, so <code>systemctl</code> has no manager to talk to and cannot run here. The box can run <code>systemd-analyze</code>, which reads unit files without starting anything. So this lesson shows the files and what systemd makes of them, and the <code>systemctl</code> commands sit in cells that carry no output because the box cannot run them. Every unit file below is checked as root; the box's <code>/home/ada</code> stands in for the folders a real machine uses.</p>
+<ol><li>A unit is a recipe</li><li>Checking a unit before systemd sees it</li><li>Warnings that exit with 0</li><li>Start now, start at boot</li><li>Where units live, and never editing the package's</li><li>Overrides: drop-ins</li><li>Clearing a list: ExecStart=</li><li>Timers, and names with slashes</li></ol></div>
+
+<h3>1. A unit is a recipe</h3>
+<!-- box: root -->
+<p><b>A unit is a text file that tells systemd about one thing it manages.</b> The kind you meet most is a <code>.service</code>: a program that keeps running. The file is in INI style, with sections in brackets and <code>Key=value</code> lines. Three sections matter:</p>
+<table><tr><th>Section</th><th>Holds</th></tr>
+<tr><td><code>[Unit]</code></td><td>what it is (<code>Description=</code>) and what it must start after or with</td></tr>
+<tr><td><code>[Service]</code></td><td>how to run it: <code>ExecStart=</code> (the command), <code>Type=</code>, <code>Restart=</code>, <code>User=</code></td></tr>
+<tr><td><code>[Install]</code></td><td>what <code>systemctl enable</code> does: <code>WantedBy=multi-user.target</code> means "start me at a normal boot"</td></tr></table>
+<p>Here is a whole unit, for a program that only sleeps:</p>
+<pre class="code"><code>cat &gt; naps.service &lt;&lt;'EOF'
+[Unit]
+Description=A service that sleeps
+
+[Service]
+ExecStart=/usr/bin/sleep 100
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+EOF
+cat naps.service</code></pre>
+<pre class="out"><code>[Unit]
+Description=A service that sleeps
+
+[Service]
+ExecStart=/usr/bin/sleep 100
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target</code></pre>
+<p><b><code>ExecStart=</code> is the one line a service must have.</b> <code>Restart=on-failure</code> restarts the program when it exits with an error or a signal, and leaves it alone when it exits with 0. The name before <code>.service</code> is what you give <code>systemctl</code>: <code>smb.service</code> is <code>smb</code>.</p>
+<details class="check"><summary>What does <code>WantedBy=multi-user.target</code> change, and which command reads it?</summary><p>It says which boot stage should pull this service in. <code>systemctl enable</code> reads it, and makes the link that starts the service at boot. Without an <code>[Install]</code> section, <code>enable</code> has nothing to link.</p></details>
+
+<h3>2. Checking a unit before systemd sees it</h3>
+<!-- box: root -->
+<p><b><code>systemd-analyze verify FILE</code> loads a unit and prints what is wrong with it, and starts nothing.</b> A good unit prints nothing, and the exit status is 0.</p>
+<pre class="code"><code>printf '[Service]\nExecStart=/usr/bin/sleep 100\n' &gt; ok.service
+systemd-analyze verify ok.service
+echo "status $?"</code></pre>
+<pre class="out"><code>status 0</code></pre>
+<p><b>A unit systemd refuses prints why, and exits 1.</b> A service with no <code>ExecStart=</code> has nothing to run:</p>
+<pre class="code"><code>printf '[Unit]\nDescription=Empty\n[Service]\nType=simple\n' &gt; none.service
+systemd-analyze verify none.service
+echo "status $?"</code></pre>
+<pre class="out"><code>none.service: Service has no ExecStart=, ExecStop=, or SuccessAction=. Refusing.
+Unit none.service has a bad unit file setting.
+status 1</code></pre>
+<p>Two more refusals. Only a <code>Type=oneshot</code> service may have two <code>ExecStart=</code> lines, because a oneshot runs its commands one after the other and ends. And a oneshot cannot have <code>Restart=always</code>, because it ends on purpose:</p>
+<pre class="code"><code>printf '[Service]\nExecStart=/usr/bin/sleep 1\nExecStart=/usr/bin/sleep 2\n' &gt; two.service
+systemd-analyze verify two.service
+printf '[Service]\nType=oneshot\nExecStart=/usr/bin/sleep 1\nRestart=always\n' &gt; once.service
+systemd-analyze verify once.service</code></pre>
+<pre class="out"><code>two.service: Service has more than one ExecStart= setting, which is only allowed for Type=oneshot services. Refusing.
+Unit two.service has a bad unit file setting.
+once.service: Service has Restart= set to either always or on-success, which isn't allowed for Type=oneshot services. Refusing.
+Unit once.service has a bad unit file setting.</code></pre>
+<p><b>The box needs root for <code>verify</code>; your machine does not.</b> As ada, the box's bubblewrap wall stops it with <code>Failed to setup working directory: Permission denied</code>. On your machine, ada can run <code>systemd-analyze verify</code> on any file she can read.</p>
+<details class="check"><summary>A service unit has <code>[Servce]</code> with a letter missing, then <code>ExecStart=/usr/bin/sleep 100</code>. Does <code>verify</code> accept it?</summary><p>No. The section name is unknown and ignored, so the unit has no <code>[Service]</code> section, no <code>ExecStart=</code>, and systemd refuses it with "Service has no ExecStart=".</p></details>
+
+<h3>3. Warnings that exit with 0</h3>
+<!-- box: root -->
+<p><b>A misspelled key, or a bad value, is a warning, and <code>verify</code> still exits 0.</b> systemd ignores the line and goes on. That is the dangerous case: <code>Restrt=always</code> means no restart at all, and the exit status says all is well.</p>
+<pre class="code"><code>printf '[Service]\nExecStart=/usr/bin/sleep 100\nRestrt=always\n' &gt; typo.service
+systemd-analyze verify typo.service
+echo "status $?"</code></pre>
+<pre class="out"><code>/home/ada/typo.service:3: Unknown key 'Restrt' in section [Service], ignoring.
+status 0</code></pre>
+<pre class="code"><code>printf '[Service]\nExecStart=/usr/bin/sleep 100\nRestart=sometimes\n' &gt; value.service
+systemd-analyze verify value.service
+echo "status $?"</code></pre>
+<pre class="out"><code>/home/ada/value.service:3: Failed to parse Restart=sometimes, ignoring: Invalid argument
+status 0</code></pre>
+<p><b>So read the output; do not trust only the exit status.</b> A script that tests <code>verify</code> with <code>if</code> misses every warning. To fail on a warning, test that the output is empty: <code>[ -z "$(systemd-analyze verify x.service 2&gt;&amp;1)" ]</code>.</p>
+<details class="check"><summary><code>verify</code> printed one line and exited 0. Is the unit fine?</summary><p>Not necessarily. A line with a file name and a line number is a warning: systemd ignored that line. Read it, and fix the line.</p></details>
+
+<h3>4. Start now, start at boot</h3>
+<p><b>Running now and starting at boot are two separate settings.</b> This is the most common systemd mistake: "it worked until I rebooted". The box cannot run these, so each cell below has no output, and the text says what it does.</p>
+<!-- no-check -->
+<pre class="code"><code>sudo systemctl start smb
+sudo systemctl stop smb
+sudo systemctl restart smb</code></pre>
+<p><code>start</code>, <code>stop</code> and <code>restart</code> act now and are forgotten at the next boot. A <code>restart</code> stops the program and starts it again, which cuts every open connection. <code>reload</code> asks the program to re-read its config without stopping, if the program supports it (Samba does: <code>smbd</code> re-reads <code>smb.conf</code>).</p>
+<!-- no-check -->
+<pre class="code"><code>sudo systemctl enable smb
+sudo systemctl disable smb
+sudo systemctl enable --now smb</code></pre>
+<p><code>enable</code> makes the boot link that the unit's <code>[Install]</code> section describes, and does not start the service now. <code>disable</code> removes the link and does not stop it. <code>enable --now</code> does the two together, so you cannot do one and forget the other.</p>
+<p>Reading never needs root:</p>
+<!-- no-check -->
+<pre class="code"><code>systemctl status smb
+systemctl is-active smb
+systemctl is-enabled smb
+systemctl --failed</code></pre>
+<p><code>status</code> prints the state, the last log lines and the main PID. <code>is-active</code> and <code>is-enabled</code> print one word and set the exit status, 0 for yes, so a script can ask <code>if systemctl is-active --quiet smb</code>. <code>--failed</code> lists the units that crashed.</p>
+<!-- no-check -->
+<pre class="code"><code>sudo systemctl mask foo
+sudo systemctl unmask foo</code></pre>
+<p><b><code>disable</code> only stops the unit starting at boot; another unit can still start it.</b> <code>mask</code> links the unit to <code>/dev/null</code>, so nothing can start it, by hand or by another unit, until you <code>unmask</code> it. Use it when two services must never run together.</p>
+<p>The box says what it is, when you ask it:</p>
+<pre class="code"><code>systemctl is-active smb 2&gt;&amp;1 | head -1</code></pre>
+<pre class="out"><code>System has not been booted with systemd as init system (PID 1). Can't operate.</code></pre>
+<p class="tip"><b>In your fish.</b> <code>systemctl</code> is a program, so it works the same in fish. The <code>if</code> form differs: bash writes <code>if systemctl is-active --quiet smb; then ...; fi</code>, and fish writes <code>if systemctl is-active --quiet smb</code>, the commands on the next lines, then <code>end</code>, with no <code>then</code>.</p>
+<details class="check"><summary>You ran <code>systemctl enable smb</code> and did not reboot. Is Samba running now?</summary><p>No. <code>enable</code> arranges the start at the next boot, and does not start it in this session. Use <code>enable --now</code>, or add <code>start</code>.</p></details>
+
+<h3>5. Where units live, and never editing the package's</h3>
+<p><b>A package puts its unit in <code>/usr/lib/systemd/system</code>, and an update puts it back.</b> A change made there is lost at the next <code>pacman -Syu</code> that touches the package. Units you write, and your changes, go in <code>/etc/systemd/system</code>, which systemd reads first:</p>
+<table><tr><th>Folder</th><th>Who writes it</th><th>Rank</th></tr>
+<tr><td><code>/etc/systemd/system</code></td><td>you</td><td>wins</td></tr>
+<tr><td><code>/run/systemd/system</code></td><td>programs, until the next boot</td><td>middle</td></tr>
+<tr><td><code>/usr/lib/systemd/system</code></td><td>packages</td><td>loses</td></tr></table>
+<p><b>A unit of the same name in <code>/etc</code> replaces the whole packaged unit.</b> That works, but you then own every line, and a later fix in the package never reaches you. Most changes are one or two lines, so there is a smaller tool: the next idea.</p>
+<p><code>systemctl cat NAME</code> prints the unit systemd really uses, and names the files it came from. It needs a running systemd, so the box cannot run it; the next idea shows the same merge with <code>systemd-analyze</code>.</p>
+<!-- no-check -->
+<pre class="code"><code>systemctl cat smb</code></pre>
+<details class="check"><summary>Why is a changed <code>/usr/lib/systemd/system/smb.service</code> a bad idea if the change works today?</summary><p>The next update of the package puts the packaged file back, and the change is gone with no message. The change belongs in <code>/etc</code>.</p></details>
+
+<h3>6. Overrides: drop-ins</h3>
+<!-- box: root -->
+<p><b>A drop-in is a small file that adds to a unit, and it lives in a folder named after the unit.</b> For <code>smb.service</code> the folder is <code>/etc/systemd/system/smb.service.d/</code>, and any file in it that ends in <code>.conf</code> is read after the packaged unit. The drop-in holds only the lines you change, each under its section header.</p>
+<!-- no-check -->
+<pre class="code"><code>sudo systemctl edit smb</code></pre>
+<p><code>systemctl edit</code> opens your editor on a new <code>override.conf</code> in that folder, and reloads systemd when you save. The editor is <code>$SYSTEMD_EDITOR</code>, then <code>$EDITOR</code>. <code>systemctl revert smb</code> deletes the drop-ins and puts the unit back as the package made it.</p>
+<p>The box can show what systemd makes of the two files. <code>--root</code> names a tree that stands for <code>/</code>; here that is <code>/home/ada</code>. <code>cat-config</code> prints the files in the order they apply, which is what <code>systemctl cat</code> shows:</p>
+<pre class="code"><code>mkdir -p usr/lib/systemd/system etc/systemd/system/smb.service.d
+printf '[Service]\nExecStart=/usr/bin/sleep 100\nRestart=no\n' &gt; usr/lib/systemd/system/smb.service
+printf '[Service]\nRestart=always\n' &gt; etc/systemd/system/smb.service.d/override.conf
+systemd-analyze --root=/home/ada cat-config systemd/system/smb.service</code></pre>
+<pre class="out"><code># /home/ada/usr/lib/systemd/system/smb.service
+[Service]
+ExecStart=/usr/bin/sleep 100
+Restart=no
+
+# /home/ada/etc/systemd/system/smb.service.d/override.conf
+[Service]
+Restart=always</code></pre>
+<p><b>For a key that takes one value, the later file wins.</b> <code>Restart=no</code> was set first and <code>Restart=always</code> came after, so the service restarts. The packaged file stays as it was.</p>
+<p><b>After you change a unit file by hand, run <code>sudo systemctl daemon-reload</code>.</b> systemd reads unit files once, and keeps its copy until told to read again. <code>systemctl edit</code> does it for you; a file you wrote with <code>nano</code> or <code>cp</code> needs it, and systemctl warns that the unit changed on disk if you forget. <code>daemon-reload</code> does not restart the service: the running program keeps its old settings until you <code>restart</code> it.</p>
+<p class="tip"><b>In your fish.</b> To pick an editor for one command, write <code>env SYSTEMD_EDITOR=nano systemctl edit smb</code>, or set it for the session with <code>set -x SYSTEMD_EDITOR nano</code>. fish 3.1 and later also accept the bash form <code>SYSTEMD_EDITOR=nano systemctl edit smb</code>. With <code>sudo</code>, a variable you set in your shell does not reach the editor; <code>sudo systemctl edit</code> runs <code>systemctl</code> as root, which asks for the editor in root's environment.</p>
+<details class="check"><summary>You edited <code>/etc/systemd/system/x.service</code> with <code>nano</code> and ran <code>systemctl restart x</code>. systemctl warns that the unit changed on disk. What was missing?</summary><p><code>sudo systemctl daemon-reload</code>, before the <code>restart</code>. systemd still had its old copy of the unit.</p></details>
+
+<h3>7. Clearing a list: ExecStart=</h3>
+<!-- box: root -->
+<p><b>Some keys are lists, and a drop-in adds to a list; it does not replace it.</b> <code>ExecStart=</code> is the one that bites. A drop-in with a second <code>ExecStart=</code> gives the service two, and a service that is not a oneshot may have only one. <code>verify</code> reads the drop-in folder that sits beside the unit file:</p>
+<pre class="code"><code>mkdir -p x.service.d
+printf '[Service]\nExecStart=/usr/bin/sleep 100\n' &gt; x.service
+printf '[Service]\nExecStart=/usr/bin/sleep 5\n' &gt; x.service.d/o.conf
+systemd-analyze verify x.service
+echo "status $?"</code></pre>
+<pre class="out"><code>x.service: Service has more than one ExecStart= setting, which is only allowed for Type=oneshot services. Refusing.
+Unit x.service has a bad unit file setting.
+status 1</code></pre>
+<p><b>An empty assignment clears the list so far.</b> Put <code>ExecStart=</code> with nothing after it, then your own line. The first empties the list, and the second starts it again with your command:</p>
+<pre class="code"><code>printf '[Service]\nExecStart=\nExecStart=/usr/bin/sleep 5\n' &gt; x.service.d/o.conf
+systemd-analyze verify x.service
+echo "status $?"</code></pre>
+<pre class="out"><code>status 0</code></pre>
+<p>The same holds for other list keys, such as <code>Environment=</code> and <code>ExecStartPre=</code>. To change <code>Restart=</code>, which takes one value, you need no clearing line.</p>
+<details class="check"><summary>A drop-in has only <code>ExecStart=/usr/bin/other</code> under <code>[Service]</code>. What happens, and what is the fix?</summary><p>The packaged <code>ExecStart=</code> stays and the drop-in adds a second, so systemd refuses the unit. Put an empty <code>ExecStart=</code> line before it.</p></details>
+
+<h3>8. Timers, and names with slashes</h3>
+<!-- box: root -->
+<p><b>A <code>.timer</code> unit starts the <code>.service</code> of the same name on a schedule,</b> as cron does: <code>backup.timer</code> starts <code>backup.service</code>. The schedule is <code>OnCalendar=</code>, and <code>systemd-analyze calendar</code> shows what a value means. It also prints when the schedule next fires, from the clock, so the cells keep the first two lines:</p>
+<pre class="code"><code>systemd-analyze calendar daily | head -2
+systemd-analyze calendar 'Mon *-*-* 03:00' | head -2</code></pre>
+<pre class="out"><code>  Original form: daily
+Normalized form: *-*-* 00:00:00
+  Original form: Mon *-*-* 03:00
+Normalized form: Mon *-*-* 03:00:00</code></pre>
+<p><b>The normalized form reads as weekday, date, time,</b> and <code>*-*-*</code> means every year, month and day. <code>systemctl list-timers</code> shows each timer, when it last ran and when it runs next; <code>paccache.timer</code>, which cleans pacman's cache, is one. The box cannot run it.</p>
+<!-- no-check -->
+<pre class="code"><code>systemctl list-timers</code></pre>
+<p><b>A unit name cannot hold a slash,</b> so a mount of <code>/srv/data</code> is the unit <code>srv-data.mount</code>. <code>systemd-escape --path</code> makes the name. A dash that was in the path becomes <code>\x2d</code>, so the change can be undone with <code>--unescape</code>:</p>
+<pre class="code"><code>systemd-escape --path /srv/data
+systemd-escape --path /srv/my-data
+systemd-escape --unescape --path 'srv-my\x2ddata'</code></pre>
+<pre class="out"><code>srv-data
+srv-my\x2ddata
+/srv/my-data</code></pre>
+<details class="check"><summary>Which unit does <code>backup.timer</code> start, if it has no <code>Unit=</code> line?</summary><p><code>backup.service</code>, the service of the same name.</p></details>

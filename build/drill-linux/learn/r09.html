@@ -1,0 +1,239 @@
+<div class="lesson-map"><b>What you need first:</b> round 3 (exit status and <code>$?</code>) and round 4 (scripts). Every command you run becomes a <b>process</b>: a running program with a number, an owner and a parent. This round reads them with <code>ps</code>, runs them in the background, and sends them <b>signals</b>: the messages <code>kill</code>, Ctrl-C and Ctrl-Z send. Round 11's <code>systemctl stop</code> and <code>restart</code> are signals sent by PID 1, and this round says what PID 1 is.
+<ol><li>A process and its number</li><li>Parents, the tree and PID 1</li><li>The background: &amp;, $!, jobs, wait</li><li>Signals and kill</li><li>Who may signal whom</li><li>Catching and ignoring a signal</li><li>Stopped, sleeping, zombie: the state column</li><li>Ctrl-Z, fg and bg: job control</li><li>Orphans: PID 1 takes them in</li><li>By name: pgrep and pkill</li></ol></div>
+
+<h3>1. A process and its number</h3>
+<p>A program is a file. A <b>process</b> is that program running: it has its own memory, a number called the <b>PID</b> (process ID), an owner, and a parent, the process that started it. Run <code>sleep</code> twice and there are two processes of one program.</p>
+<p>The shell keeps its own PID in <code>$$</code>, and its parent's in <code>$PPID</code>:</p>
+<pre class="code"><code>echo "$$ $PPID"</code></pre>
+<pre class="out"><code>21 20</code></pre>
+<p><b>The numbers are the box's, not yours.</b> The box has its own set of PIDs that starts at 1, so the numbers are small and the same on every run. On your machine they are in the thousands and change every time.</p>
+<p><code>ps</code> lists processes. With <code>-o</code> you name the columns; with no other option it lists the processes on this terminal:</p>
+<pre class="code"><code>ps -o pid,ppid,user,comm</code></pre>
+<pre class="out"><code>    PID    PPID USER     COMMAND
+     21      20 ada      bash
+     29      21 ada      ps</code></pre>
+<p>Two processes: the shell, and <code>ps</code> itself, whose parent is the shell. The drill's <code>ps</code> commands use only the columns <code>pid</code>, <code>ppid</code>, <code>user</code>, <code>s</code>, <code>comm</code> and <code>args</code>. <code>ps aux</code> and <code>ps -ef</code>, which you will see in guides, add CPU time and start time: those change from run to run, so no card shows them.</p>
+<details class="check"><summary>What is the difference between a program and a process?</summary><p>The program is the file on disk, such as <code>/usr/bin/sleep</code>. A process is one run of it, with its own PID. Two <code>sleep</code> commands at once are one program and two processes.</p></details>
+
+<h3>2. Parents, the tree and PID 1</h3>
+<p>Every process except the first was started by another. A command you type is a child of your shell; a script's commands are children of the shell that runs the script:</p>
+<pre class="code"><code>echo "me $$"
+bash -c 'echo "child $$, parent $PPID"'</code></pre>
+<pre class="out"><code>me 21
+child 29, parent 21</code></pre>
+<p><code>-e</code> lists every process, and <code>--forest</code> draws the tree:</p>
+<pre class="code"><code>ps -e -o pid,ppid,user,comm --forest</code></pre>
+<pre class="out"><code>    PID    PPID USER     COMMAND
+      1       0 root     bwrap
+      2       1 root      \_ bash
+     19       2 root          \_ bash
+     20       2 ada           \_ script
+     21      20 ada               \_ bash
+     36      21 ada                   \_ ps</code></pre>
+<p>Read it from the top. PID 1 is the first process; its parent is 0, the kernel. In the box, PID 1 is <code>bwrap</code>, the sandbox. Below it, root's two <code>bash</code> processes build the box and pin file times; <code>script</code> gives your shell a terminal 80 columns wide; then your <code>bash</code>, and its child <code>ps</code>.</p>
+<p><b>On your machine, PID 1 is <code>systemd</code>.</b> The kernel starts it first. It starts every service, and round 11's <code>systemctl</code> asks it to start, stop and restart them. The same command on your machine, <code>ps -o comm= -p 1</code>, prints <code>systemd</code>; in the box it prints:</p>
+<pre class="code"><code>ps -o comm= -p 1</code></pre>
+<pre class="out"><code>bwrap</code></pre>
+<p>An <code>=</code> after a column name gives it an empty heading, so <code>ps</code> prints no heading line. <code>-p</code> picks processes by PID.</p>
+<details class="check"><summary>Your shell runs <code>bash s.sh</code>, and <code>s.sh</code> runs <code>ls</code>. Which process is the parent of <code>ls</code>?</summary><p>The <code>bash</code> that runs <code>s.sh</code>. Your shell is the parent of that <code>bash</code>, and the grandparent of <code>ls</code>.</p></details>
+
+<h3>3. The background: &amp;, $!, jobs, wait</h3>
+<p>A command normally runs in the <b>foreground</b>: the shell waits for it to end before it reads the next line. An <code>&amp;</code> at the end runs it in the <b>background</b>: the shell starts it and goes on at once. The shell calls each background command a <b>job</b>, and keeps the PID of the last one in <code>$!</code>:</p>
+<pre class="code"><code>sleep 100 &amp;
+sleep 200 &amp;
+jobs</code></pre>
+<pre class="out"><code>[1]-  Running                    sleep 100 &amp;
+[2]+  Running                    sleep 200 &amp;</code></pre>
+<p><code>[1]</code> and <code>[2]</code> are job numbers, one list per shell. <code>+</code> marks the job started last, <code>-</code> the one before. A job number can stand in for a PID with <code>%</code>: <code>%1</code> is job 1. <code>jobs -l</code> adds the PIDs:</p>
+<pre class="code"><code>jobs -l
+echo "last: $!"</code></pre>
+<pre class="out"><code>[1]-    26 Running                    sleep 100 &amp;
+[2]+    30 Running                    sleep 200 &amp;
+last: 30</code></pre>
+<p><code>wait</code> waits for background jobs to end: <code>wait $!</code> for one, <code>wait</code> alone for all. <code>wait $!</code> also gives the job's exit status in <code>$?</code>:</p>
+<pre class="code"><code>sleep 1 &amp;
+wait $!
+echo "status $?"</code></pre>
+<pre class="out"><code>status 0</code></pre>
+<p>The box runs your commands as a script. At a prompt, bash also prints the job number and PID when a job starts, such as <code>[1] 4242</code>, and says when it ends. A script prints neither.</p>
+<p class="tip"><b>In your fish.</b> <code>&amp;</code>, <code>jobs</code>, <code>wait</code> and <code>%1</code> work in fish too. The names differ: <code>$$</code> is <code>$fish_pid</code>, <code>$!</code> is <code>$last_pid</code>, and <code>$?</code> is <code>$status</code>. fish refuses <code>$$</code>:</p>
+<pre class="code"><code>fish --no-config -c 'echo $$'</code></pre>
+<pre class="out"><code>fish: $$ is not the pid. In fish, please use $fish_pid.
+echo $$
+      ^</code></pre>
+<details class="check"><summary>You start <code>sleep 100 &amp;</code> and then <code>sleep 200 &amp;</code>. Which one does <code>$!</code> hold, and which job has the <code>+</code>?</summary><p>Both mean the last one started: <code>sleep 200</code>. <code>$!</code> holds its PID, and <code>jobs</code> marks it <code>[2]+</code>.</p></details>
+
+<h3>4. Signals and kill</h3>
+<p>A <b>signal</b> is a short message the kernel delivers to a process. Each has a number and a name. <code>kill</code> sends one; despite its name, not every signal ends a process. <code>kill -l</code> turns numbers into names:</p>
+<pre class="code"><code>kill -l 1 2 9 15 18 19 20</code></pre>
+<pre class="out"><code>HUP
+INT
+KILL
+TERM
+CONT
+STOP
+TSTP</code></pre>
+<table><tr><th>Number</th><th>Name</th><th>Sent by</th><th>What it does if the process does not catch it</th></tr>
+<tr><td>1</td><td>HUP</td><td>a closed terminal; by habit, "reload your config"</td><td>ends it</td></tr>
+<tr><td>2</td><td>INT</td><td>Ctrl-C</td><td>ends it</td></tr>
+<tr><td>9</td><td>KILL</td><td><code>kill -9</code></td><td>ends it; cannot be caught or ignored</td></tr>
+<tr><td>15</td><td>TERM</td><td><code>kill</code> with no signal named</td><td>ends it</td></tr>
+<tr><td>18</td><td>CONT</td><td><code>fg</code>, <code>bg</code></td><td>lets a stopped process run again</td></tr>
+<tr><td>19</td><td>STOP</td><td><code>kill -STOP</code></td><td>stops it; cannot be caught or ignored</td></tr>
+<tr><td>20</td><td>TSTP</td><td>Ctrl-Z</td><td>stops it</td></tr></table>
+<p>Name a signal by number or by name: <code>kill -9</code>, <code>kill -KILL</code> and <code>kill -SIGKILL</code> are one command. The numbers above are the ones on your PC's processor; a few differ on other processors, and the names never do.</p>
+<p><b>A process that a signal ended exits with 128 plus the signal's number.</b> TERM is 15, so 143:</p>
+<pre class="code"><code>sleep 100 &amp;
+kill $!
+wait $!
+echo "status $?"</code></pre>
+<pre class="out"><code>status 143</code></pre>
+<p>KILL is 9, so 137. bash says so when it collects the job, with the line, the PID and the command:</p>
+<pre class="code"><code>cat &gt; s.sh &lt;&lt;'EOF'
+sleep 100 &amp;
+kill -9 $!
+wait $!
+echo "status $?"
+EOF
+bash s.sh</code></pre>
+<pre class="out"><code>s.sh: line 3:    51 Killed                     sleep 100
+status 137</code></pre>
+<p><b>Send TERM first, and KILL only if TERM fails.</b> TERM asks: a program can catch it, save its work and close its files. KILL does not ask: the kernel ends the process at once, and anything it had not written is lost. <code>systemctl stop</code> does the same, TERM first and KILL after a timeout.</p>
+<details class="check"><summary>A script exits with status 130. Which signal ended it?</summary><p>130 minus 128 is 2: INT, the signal Ctrl-C sends.</p></details>
+
+<h3>5. Who may signal whom</h3>
+<p><b>You may signal your own processes; only root may signal everyone's.</b> In the box, PID 1 belongs to root:</p>
+<pre class="code"><code>cat &gt; s.sh &lt;&lt;'EOF'
+kill 1
+echo "status $?"
+EOF
+bash s.sh</code></pre>
+<pre class="out"><code>s.sh: line 1: kill: (1) - Operation not permitted
+status 1</code></pre>
+<p>As in round 7, the rule is about who you are, so the message is <code>Operation not permitted</code>. A PID that does not exist gives another message:</p>
+<pre class="code"><code>cat &gt; s.sh &lt;&lt;'EOF'
+kill 9999
+echo "status $?"
+EOF
+bash s.sh</code></pre>
+<pre class="out"><code>s.sh: line 1: kill: (9999) - No such process
+status 1</code></pre>
+<p>Signal 0 is not a signal: <code>kill -0</code> sends nothing, and only checks that the process exists and that you may signal it. Scripts use it to ask "is it still running?":</p>
+<pre class="code"><code>sleep 100 &amp;
+kill -0 $! &amp;&amp; echo "running"</code></pre>
+<pre class="out"><code>running</code></pre>
+<details class="check"><summary>lin runs a program that hangs. Can ada end it with <code>kill -9</code>?</summary><p>No. ada may signal only ada's own processes; <code>kill</code> prints <code>Operation not permitted</code>. lin, or root, has to end it. On your machine root's way is <code>sudo kill</code> (round 8).</p></details>
+
+<h3>6. Catching and ignoring a signal</h3>
+<p>A program may <b>catch</b> a signal: run its own code when it arrives, in place of the default. In bash, <code>trap</code> does that. Here the shell sends TERM to itself, and goes on after its trap:</p>
+<pre class="code"><code>trap 'echo caught TERM' TERM
+kill $$
+echo after</code></pre>
+<pre class="out"><code>caught TERM
+after</code></pre>
+<p>A trap may end the script, with a status of its choice. This is how a script cleans up before it exits:</p>
+<pre class="code"><code>bash -c 'trap "echo cleaning up; exit 3" TERM; kill $$; echo not reached'
+echo "status $?"</code></pre>
+<pre class="out"><code>cleaning up
+status 3</code></pre>
+<p>An empty trap, <code>trap '' TERM</code>, <b>ignores</b> the signal. An ignored signal stays ignored in the programs the shell starts, so this <code>sleep</code> ignores TERM. KILL cannot be ignored:</p>
+<pre class="code"><code>( trap '' TERM; exec sleep 100 ) &amp;
+sleep 0.2
+kill $!
+sleep 0.2
+kill -0 $! &amp;&amp; echo "still running after TERM"
+{ kill -9 $!; wait $!; } 2&gt;/dev/null
+echo "status $?"</code></pre>
+<pre class="out"><code>still running after TERM
+status 137</code></pre>
+<p>The <code>{ ...; } 2&gt;/dev/null</code> hides bash's <code>Killed</code> line, from idea 4. <code>exec</code> makes the subshell become <code>sleep</code>, so <code>$!</code> is the PID of <code>sleep</code> itself.</p>
+<p><b>A script's background jobs ignore INT.</b> bash sets that up for every <code>&amp;</code> job in a script, so that a Ctrl-C meant for the script's foreground command does not end its background work:</p>
+<pre class="code"><code>sleep 100 &amp;
+kill -INT $!
+sleep 0.2
+kill -0 $! &amp;&amp; echo "still running after INT"</code></pre>
+<pre class="out"><code>still running after INT</code></pre>
+<details class="check"><summary>Which two signals can no program catch or ignore?</summary><p>KILL (9) and STOP (19). The kernel acts on them itself, so a program has no chance to run code first.</p></details>
+
+<h3>7. Stopped, sleeping, zombie: the state column</h3>
+<p>The <code>s</code> column gives a process's state in one letter:</p>
+<table><tr><th>Letter</th><th>State</th></tr>
+<tr><td><code>R</code></td><td>running, or ready to run</td></tr>
+<tr><td><code>S</code></td><td>sleeping: waiting for something, such as time, input or a child</td></tr>
+<tr><td><code>D</code></td><td>waiting on a disk or device, and deaf to signals until it returns</td></tr>
+<tr><td><code>T</code></td><td>stopped by STOP or TSTP</td></tr>
+<tr><td><code>Z</code></td><td>zombie: ended, but its parent has not yet collected its exit status</td></tr></table>
+<p>STOP freezes a process where it is; CONT lets it go on. The last two lines end the <code>sleep</code>, so the next cell starts with no jobs:</p>
+<pre class="code"><code>sleep 100 &amp;
+kill -STOP $!
+sleep 0.2
+ps -o s,comm -p $!
+kill -CONT $!
+sleep 0.2
+ps -o s,comm -p $!
+kill $!
+wait</code></pre>
+<pre class="out"><code>S COMMAND
+T sleep
+S COMMAND
+S sleep</code></pre>
+<p>A <b>zombie</b> holds nothing but its exit status. It waits for its parent to collect it with <code>wait</code>. Here a <code>bash</code> starts a short <code>sleep</code>, then becomes a long <code>sleep</code> that never collects it:</p>
+<pre class="code"><code>bash -c 'sleep 0.1 &amp; exec sleep 100' &amp;
+sleep 0.5
+ps -o pid,ppid,s,comm</code></pre>
+<pre class="out"><code>    PID    PPID S COMMAND
+     21      20 S bash
+     58      21 S sleep
+     66      58 Z sleep &lt;defunct&gt;
+     73      21 R ps</code></pre>
+<p>The <code>Z</code> row is the short <code>sleep</code>: it has ended, and its parent, the long <code>sleep</code> whose PID is in its <code>PPID</code> column, never calls <code>wait</code>.</p>
+<p>You cannot kill a zombie: it has already ended. Its parent must collect it, or end, so that PID 1 adopts and collects it (idea 9). A few zombies are harmless; thousands mean a parent with a bug.</p>
+<details class="check"><summary>A process shows <code>T</code>. What does <code>kill</code> (TERM) do to it at once?</summary><p>Nothing yet. A stopped process does not act on TERM until it runs again; <code>kill -CONT</code> lets it run, and then TERM ends it. KILL ends it even while it is stopped.</p></details>
+
+<h3>8. Ctrl-Z, fg and bg: job control</h3>
+<p>The state column's <code>T</code> is what Ctrl-Z leaves behind. At a prompt, Ctrl-Z sends TSTP to the foreground command and gives you the prompt back. <code>fg</code> sends CONT and brings it to the foreground; <code>bg</code> sends CONT and leaves it in the background. A script has no job control unless it turns it on with <code>set -m</code>; the box presses no keys, so here STOP stands in for Ctrl-Z:</p>
+<pre class="code"><code>set -m
+sleep 100 &amp;
+kill -STOP %1
+sleep 0.2
+jobs
+bg %1
+jobs
+kill %1
+wait</code></pre>
+<pre class="out"><code>[1]+  Stopped                    sleep 100
+[1]+ sleep 100 &amp;
+[1]+  Running                    sleep 100 &amp;</code></pre>
+<p><code>bg</code> prints the job it sent on, with <code>&amp;</code> to show it now runs in the background. The last two lines end the job.</p>
+<details class="check"><summary>You press Ctrl-Z on a long <code>cp</code>, then close the terminal. Did the copy finish?</summary><p>No. Ctrl-Z stopped it, so it was not copying; the closed terminal then sent HUP, which ends it. Starting it as <code>nohup cp ... &amp;</code> (idea 9) would have kept it alive after the terminal closed.</p></details>
+
+<h3>9. Orphans: PID 1 takes them in</h3>
+<p>When a parent ends before its child, the child is an <b>orphan</b>. It keeps running, and the kernel gives it a new parent: PID 1. Here a <code>bash</code> starts a <code>sleep</code> in the background and ends at once:</p>
+<pre class="code"><code>bash -c 'sleep 100 &amp; echo $! &gt; pid'
+ps -o ppid,comm -p "$(cat pid)"</code></pre>
+<pre class="out"><code>   PPID COMMAND
+      1 sleep</code></pre>
+<p>PID 1 also collects each orphan's exit status when it ends, so orphans never stay zombies. That is one of the jobs <code>systemd</code> does on your machine. In a graphical session, your own user's <code>systemd --user</code> may take in your orphans first; either way, they are not lost.</p>
+<p>This is also why a program you start with <code>&amp;</code> from a terminal keeps running after its shell ends, unless the closed terminal's HUP ends it first. <code>nohup command &amp;</code> starts it with HUP ignored.</p>
+<details class="check"><summary>A script starts a server with <code>&amp;</code> and exits. What is the server's parent now?</summary><p>PID 1, or on a desktop your user's <code>systemd --user</code>. The kernel gives every orphan a new parent; it never ends a process because its parent ended.</p></details>
+
+<h3>10. By name: pgrep and pkill</h3>
+<p>PIDs change every run, so you usually find a process by its name. <code>pgrep</code> prints the PIDs of processes whose name matches; <code>-l</code> adds the name, <code>-c</code> prints only the count:</p>
+<pre class="code"><code>sleep 100 &amp;
+sleep 200 &amp;
+pgrep -c sleep</code></pre>
+<pre class="out"><code>2</code></pre>
+<p><b>A pattern matches part of a name.</b> <code>sle</code> finds every <code>sleep</code>; <code>-x</code> asks for the whole name:</p>
+<pre class="code"><code>pgrep -c sle
+pgrep -cx sle</code></pre>
+<pre class="out"><code>2
+0</code></pre>
+<p><code>pkill</code> takes the same pattern and options, and sends a signal, TERM unless you name one. Match with <code>-x</code>: a loose pattern can end a process you did not mean.</p>
+<pre class="code"><code>pkill -x sleep
+wait
+pgrep -c sleep
+echo "status $?"</code></pre>
+<pre class="out"><code>0
+status 1</code></pre>
+<p><code>pgrep</code> exits 1 when nothing matches, so <code>if pgrep -x smbd &gt;/dev/null; then ...</code> asks "is it running?". On your machine, <code>pgrep -u lin</code> finds lin's processes, and <code>sudo pkill -u lin</code> ends them all.</p>
+<details class="check"><summary>Why is <code>pkill -x sleep</code> safer than <code>pkill sleep</code>?</summary><p>Without <code>-x</code> the pattern matches any name that holds <code>sleep</code>, so it would also end a program named, say, <code>sleepwatch</code>. <code>-x</code> matches only the name <code>sleep</code>.</p></details>

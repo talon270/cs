@@ -146,13 +146,14 @@ the plate for `r13.where` prints a stack address, and the stack address moves wi
 length of the working directory's path and with the size of the environment.
 
 **`linux-drill.html` teaches Linux on Arch, from the first prompt to a Samba share.**
-The same engine as the C drill, a third course: a lesson then a quiz per round, every
-question a card on an SM-2 schedule, light and dark. **It is unfinished.** The plan
-is 18 rounds (`PLAN-linux-drill.md`); **6 are shipped** — the shell and the file tree,
-files, reading text with pipes, shell scripts, users and groups, and `ls -l` with octal
-modes — and the other 12 are written by two lanes, one round a session, and appear on
-the page as each ships. 96 cards: 49 *write the output*, 21 *write the command*, 26
-*choose one*. The launcher card counts only the shipped rounds.
+The same engine as the C drill, a third course: 18 rounds (`PLAN-linux-drill.md`), a
+lesson then a quiz per round, every question a card on an SM-2 schedule, light and
+dark. The rounds run from the shell and the file tree through users, modes, `sudo`,
+processes, `pacman`, services, logs, networking and the firewall to two Samba rounds,
+troubleshooting and an Arch install. 266 cards: 129 *write the output*, 59 *write the
+command*, 78 *choose one*. **30 of the 266 are unproven**: 26 *choose one* and 4 *write
+the command* cards that name a thing the box cannot run, tagged "not run here" on the
+card. None is a *write the output* card.
 
 **Every output answer was printed by a command in a sandbox, never typed.** Each output
 card and lesson cell runs twice, a second apart, in a bubblewrap box with fixed users
@@ -160,6 +161,17 @@ card and lesson cell runs twice, a second apart, in a bubblewrap box with fixed 
 both runs must print the page's answer. Tools: bash 5.3.20, coreutils 9.12, util-linux
 2.42.4, iproute2 7.3.0, procps-ng 4.0.7, bubblewrap 0.13.1. Where the box differs from
 your machine — the disk is tmpfs, not btrfs — the lesson says so beside the output.
+
+**The box cannot run systemd, `smbd` or a real disk.** There is no systemd as PID 1, so
+`systemctl` cards are unproven (r11) and `systemd-analyze verify` runs only as root;
+`journalctl` reads a real binary journal built with `systemd-journal-remote`, but a
+relative `--since` and `-f` cannot repeat, so they are unproven (r12). There is no
+`smbd`, `testparm` or `smbpasswd`: the two Samba rounds parse `smb.conf` with
+`smbclient -s`, which reads `[global]` only, and the kernel refuses a CIFS mount. The
+install round (r18) partitions sparse image files with `sfdisk`, `mkfs` and `blkid`,
+never a real device. A fixed shell session, a net namespace (r13, r14) and `setpriv`
+(r17) cover the rest. Page check last run 2026-12-13: 0 console errors, 0 network
+requests.
 
 ```sh
 xdg-open linux-drill.html                          # learn, quiz, review
@@ -482,7 +494,7 @@ and 429/429**.
 | `r.html` | 10 stages, 138 topics, the same modules | 10 sections + the same four | the same 39, in R | 17 recall questions, project scaffolding |
 | `bridge.html` | — | 115 English intents × 3 languages | drill, one language per session | 28 problem-to-approach patterns, 69 written reasons a language has no equivalent, and Approach — a problem in English, steps out |
 | `c-drill.html` | 14 rounds, CSD101 order then heap and files | 14 from-zero lessons, 170 run cells, 125 machine plates (97 with controls), each from a compiled run | 281 cards under SM-2 | 43 reused proven items: 30 traces, 13 error transcripts; 2 mock papers (35 questions, 100 marks); code cards checked by compiling in the page |
-| `linux-drill.html` | 6 of 18 planned rounds shipped: the shell to `ls -l` and octal modes | 6 from-zero lessons, 186 run cells, each from a sandbox run | 96 cards under SM-2 | 26 *choose one* cards, 21 with a proof run in the box; the rest of the 18 rounds are not written |
+| `linux-drill.html` | 18 rounds: the shell to a Samba share and an Arch install | 18 from-zero lessons, 419 run cells, each from a sandbox run (30 skipped, 2 step cells) | 266 cards under SM-2: 129 out, 59 code, 78 mcq | 46 of 78 *choose one* cards have a proof run in the box; 30 cards are unproven and tagged |
 | `index.html` | launcher with per-file coverage | — | — | a from-zero primer, a whole-tool re-entry screen, honest degradation when storage is unreadable |
 
 Every file has three modes in one rail — Roadmap, Reference, Challenges — with
@@ -869,7 +881,7 @@ python.html         Python, DOM207 modules 1-13
 r.html              R, the same modules and problems
 bridge.html         English -> C, Python and R: phrasebook, drill, patterns, approach
 c-drill.html        C from zero: 14 rounds of lesson + quiz, then SM-2 review
-linux-drill.html    Linux on Arch, to a Samba share: 6 of 18 rounds so far
+linux-drill.html    Linux on Arch, to a Samba share: 18 rounds, 266 cards, then SM-2 review
 ds-drill.html       CSD102 Data Structures in C: 12 rounds, then SM-2 review, and two mock papers
 cheet.html          the original C reference — c.html supersedes it
 PLAN-study-tools.md   the original plan, with the findings that shaped it

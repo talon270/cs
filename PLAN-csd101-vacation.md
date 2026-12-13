@@ -13,6 +13,11 @@ topic words in the 3 midsem papers and the practice set; checked the dates with
 **Approved 2026-12-08.** The `vacation/` folder in Part C was built the same
 day; the study itself starts on day 1.
 
+**Log 2026-12-13: the two mock days can be sat in the drill.** M1 (day 14's alternative, 40 marks) and M2
+(day 28, 60 marks) are in `c-drill.html`, with a link from each question to the idea that
+teaches it and code answers checked by compiling them in the page (`PLAN-c-drill-exam.md`
+B7). Day 14's default is still the real Set A on paper, the truest test of the real style.
+
 **Log 2026-12-10: no round's machine plates landed after its study day.** r01
 shipped on its study day, 9 Dec; r02–r05 the same evening, before theirs (10–14
 Dec); r06–r14 on 10 Dec, a week or more before theirs (`PLAN-c-drill-batches.md`,
@@ -50,7 +55,9 @@ Topic-word counts across the 3 midsem papers: `array` 5, `function` 9, `while`
 9, `switch` 2, `string` 2, `pointer` 0. So the midsem covers about units 1–7.
 **Fix:** the first mock (day 14) comes right after functions. Units 8–12 have
 no past end-sem paper here, so the final mock (day 28) draws on the quiz keys,
-`Question_Bank.pdf` and the `c.html` traces. This count is a lead, not a
+`Question_Bank.pdf` and the `c.html` traces. Since 2026-12-13 that final mock is
+**M2** in `c-drill.html`, whose questions were written for rounds 1–12 and run under
+gcc and clang; M2's format is an assumption, as no end-sem paper is on disk. This count is a lead, not a
 syllabus: next semester's offering may cut the midsem elsewhere.
 
 ### A4 · The lab compiles with plain `gcc`; you should not, yet
@@ -100,7 +107,7 @@ for a day costs little; SM-2 holds the cards until you return.
 | 11 | Sat 19 Dec | Review only | **P2** start |
 | 12 | Sun 20 Dec | Rest | — |
 | 13 | Mon 21 Dec | Review only | **P2** finish and test |
-| 14 | Tue 22 Dec | **Mock midsem 1** — `MID TERM EXAM SOLUTION - Set A.pdf`, questions only, 90 min, closed book | Mark it against the solution. Each lost mark becomes one line in `LOG.md` |
+| 14 | Tue 22 Dec | **Mock midsem 1** — `MID TERM EXAM SOLUTION - Set A.pdf`, questions only, 90 min, closed book. Alternative, from 21 Dec: **M1 Midsem** in `c-drill.html`, 40 marks, 90 min, rounds 1–7 (`PLAN-c-drill-exam.md` D5) | Mark it against the solution; the page marks M1 itself. Each lost mark becomes one line in `LOG.md` |
 | 15 | Wed 23 Dec | r08 — pointers, part 1 (Lec 13–14) | Worksheet 8, pointer tasks |
 | 16 | Thu 24 Dec | r08 again, Quiz tab; `c.html` pointer traces | Draw memory boxes for 3 pointer programs before you run them |
 | 17 | Fri 25 Dec | r09 — searching and sorting (Lec 15–16) | Worksheet 8, search tasks. Add sort and search to **P2** |
@@ -114,7 +121,7 @@ for a day costs little; SM-2 holds the cards until you return.
 | 25 | Sat 02 Jan | Review only | **P4** day 2 |
 | 26 | Sun 03 Jan | Rest | — |
 | 27 | Mon 04 Jan | Optional r14 — files (beyond CSD101) | **P4** day 3, then the stretch goal |
-| 28 | Tue 05 Jan | **Final mock** — `Midsem_Spring_24_Solution.pdf` questions plus 15 unit 8–12 questions from the quiz keys and `Question_Bank.pdf`, 2 h, closed book | Mark it. Write `vacation/WEAK.md`: the 5 weakest topics, to revisit in week 1 of the semester |
+| 28 | Tue 05 Jan | **Final mock** — **M2 Full syllabus** in `c-drill.html`, 60 marks, 120 min, rounds 1–12, closed book. It replaces the stitched paper (`Midsem_Spring_24_Solution.pdf` plus 15 unit 8–12 questions from the quiz keys and `Question_Bank.pdf`); `PLAN-c-drill-exam.md` D4, D5 | The page marks it and lists the marks lost by round. Write `vacation/WEAK.md`: the 5 weakest topics, to revisit in week 1 of the semester |
 
 **Swap days freely; keep the order.** The units build on each other, so move a
 rest day before you move a unit. If a day runs long, drop its worksheet tasks

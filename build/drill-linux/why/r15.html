@@ -1,0 +1,80 @@
+<section data-id="r15.mkshare">
+<p><b>The idea.</b> A share's directory is made in three steps: create it, give it to the group, set the mode. <code>2770</code> packs the setgid bit and the owner, group and other digits.</p>
+<ol><li><code>mkdir</code> makes it as root, so the owner is <code>root</code>.</li><li><code>chown root:share</code> keeps the owner and sets the group.</li><li><code>chmod 2770</code>: <code>2</code> is setgid, <code>7</code> for the owner, <code>7</code> for the group, <code>0</code> for others. In letters, <code>rwx</code>, <code>rws</code>, <code>---</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>drwxrwx---</code>, with no <code>s</code>. That is mode 770: the group can use the folder, but new files do not join it.</p>
+</section>
+<section data-id="r15.inherit">
+<p><b>The idea.</b> A new file takes its creator's primary group, unless the directory has the setgid bit.</p>
+<ol><li>Ada's primary group is <code>ada</code>. <code>/srv/flat</code> has no setgid bit, so her file there is group <code>ada</code>.</li><li><code>/srv/notes</code> has it, so her file there takes the directory's group, <code>share</code>.</li><li>Ada is a member of <code>share</code> in both cases; membership does not set a file's group.</li></ol>
+<p><b>Common wrong answer.</b> <code>share</code> on both lines, because Ada belongs to <code>share</code> and the directory is group <code>share</code>. Membership gives access; only the bit gives the group.</p>
+</section>
+<section data-id="r15.file-mode">
+<p><b>The idea.</b> The setgid directory fixes the group of a new file, and the umask fixes its mode. They are separate.</p>
+<ol><li>A program asks for <code>666</code>; umask <code>022</code> removes the group's and other's write bits, leaving <code>644</code>.</li><li>The group is <code>share</code>, because of the directory.</li><li>So the group may read the file and not change it.</li></ol>
+<p><b>Common wrong answer.</b> <code>-rw-rw----</code>. The setgid bit does not add permission bits; the mode comes from the umask alone.</p>
+</section>
+<section data-id="r15.subdir">
+<p><b>The idea.</b> A directory made inside a setgid directory gets the group and the bit itself.</p>
+<ol><li><code>sub</code> takes group <code>share</code> from <code>/srv/notes</code>, and the setgid bit too, shown as the <code>s</code>.</li><li><code>deep</code> inherits both from <code>sub</code>, so the rule holds at any depth.</li><li>A folder asks for <code>777</code>; umask <code>022</code> leaves <code>755</code>, in letters <code>rwxr-xr-x</code>. The <code>s</code> replaces the group's <code>x</code>, so <code>r-s</code> follows.</li></ol>
+<p><b>Common wrong answer.</b> <code>drwxr-xr-x</code> with no <code>s</code> on <code>deep</code>. The bit is copied down; it does not stop at the first level.</p>
+</section>
+<section data-id="r15.keep-setgid">
+<p><b>The idea.</b> A numeric <code>chmod</code> with three digits leaves a directory's setgid bit as it is.</p>
+<ol><li>The three digits set owner, group and other. GNU <code>chmod</code> keeps the special bits of a directory when you give fewer than five digits.</li><li><code>chmod 770</code> therefore leaves the <code>2</code> alone.</li><li>The mode still reads <code>drwxrws---</code>. Only a five-digit mode, <code>00770</code>, clears the bit.</li></ol>
+<p><b>Common wrong answer.</b> <code>drwxrwx---</code>, because the number has no leading 2. That is true of some other systems, not of GNU <code>chmod</code> on a directory. Round 7 explains the rule.</p>
+</section>
+<section data-id="r15.mask-math">
+<p><b>The idea.</b> The mask rule is plain bit arithmetic: <code>&amp;</code> keeps only bits both numbers have, <code>|</code> adds bits. This card shows the numbers, not smbd.</p>
+<ol><li><code>0666 &amp; 0660</code> keeps owner and group read and write: <code>0660</code>.</li><li><code>0644 &amp; 0660</code> keeps what both have: owner <code>rw</code>, group <code>r</code>, giving <code>0640</code>. The mask cannot add the group's write bit.</li><li><code>0640 | 0020</code> adds the group's write bit: <code>0660</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>0660</code> on line 2, as if the mask set the mode. A mask is a ceiling; the floor is the force mode.</p>
+</section>
+<section data-id="r15.comment-trap">
+<p><b>The idea.</b> Samba treats <code>#</code> as a comment only at the start of a line. After a value it is part of the value.</p>
+<ol><li>The value is read as <code>SMB2 # refuse SMB1</code>, which is not a protocol name.</li><li>Samba prints a warning that names the value and the parameter, and drops the setting.</li><li><code>grep WARNING</code> keeps that one line and hides the rest, which holds the connection error.</li></ol>
+<p><b>Common wrong answer.</b> No output, on the idea that a comment is ignored. The default protocol then applies, so the line you wrote protects nothing.</p>
+</section>
+<section data-id="r15.share-blind">
+<p><b>The idea.</b> The client's parser reads <code>[global]</code> only, so a mistake inside a share block is never reported.</p>
+<ol><li><code>craete mask</code> sits under <code>[share]</code>.</li><li><code>smbclient</code> does not read that block, so it prints no warning and no "Unknown parameter" line.</li><li><code>grep -c</code> counts zero matching lines and prints <code>0</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>1</code>, on the idea that a typo always shows. For the share block, run <code>testparm</code>; the box does not have it.</p>
+</section>
+<section data-id="r15.two-passwords">
+<p><b>The idea.</b> Samba keeps its own password list. Having a Linux user is necessary and not enough.</p>
+<ol><li>The protocol needs the password in a form the Linux store does not keep.</li><li><code>smbpasswd -a lin</code> adds an entry to Samba's list; without it Samba has nothing to compare.</li><li>The client sees a failed login that looks like a wrong password.</li></ol>
+<p><b>Common wrong answer.</b> That the Linux password works. It never does. The box has no Samba database, so this card is marked not run here.</p>
+</section>
+<section data-id="r15.mask-ceiling">
+<p><b>The idea.</b> <code>create mask</code> ands the client's request, so it only removes bits.</p>
+<ol><li>The request is <code>0644</code>; the mask is <code>0660</code>.</li><li>The result keeps owner <code>rw</code> and group <code>r</code>: <code>0640</code>.</li><li>Adding the group's write bit takes <code>force create mode = 0020</code> or more.</li></ol>
+<p><b>Common wrong answer.</b> <code>0660</code>, on the idea that the mask sets the mode. <code>r15.mask-math</code> shows the numbers; the box cannot run smbd to show Samba doing it, so this card is marked not run here.</p>
+</section>
+<section data-id="r15.read-default">
+<p><b>The idea.</b> A share is read-only until the block says otherwise.</p>
+<ol><li>The default of <code>read only</code> is <code>yes</code>.</li><li>The share's own setting refuses a write on its own, whatever the directory's mode allows.</li><li>Members of <code>share</code> connect and read, and every save fails.</li></ol>
+<p><b>Common wrong answer.</b> Read and write, because the directory is <code>2770</code>. The directory sets what the Linux user may do; the share block can only narrow it. Not run here: no smbd.</p>
+</section>
+<section data-id="r15.parser-scope">
+<p><b>The idea.</b> <code>smbclient -s</code> is a client, so it loads the server-wide settings and skips the share blocks.</p>
+<ol><li>A bad value or a misspelt name under <code>[global]</code> is reported.</li><li>The same typo under <code>[share]</code> is never read, so nothing prints.</li><li>The proof counts the warning lines for a typo in <code>[share]</code>: <code>reported: 0</code>.</li></ol>
+<p><b>Common wrong answer.</b> That it reads every section. <code>testparm</code> does, and it is not in the box.</p>
+</section>
+<section data-id="r15.set-setgid">
+<p><b>The idea.</b> Two commands: <code>chown</code> sets the group, <code>chmod</code> sets the mode.</p>
+<ol><li><code>chown root:share /srv/notes</code> keeps the owner and sets the group.</li><li><code>chmod 2770 /srv/notes</code> sets setgid and the rights.</li><li>The test prints <code>drwxrws--- root share</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>chmod 770</code>. That has no setgid bit, and the test prints <code>drwxrwx---</code>.</p>
+</section>
+<section data-id="r15.umask-group">
+<p><b>The idea.</b> A file's mode is <code>666</code> minus the umask, so a umask of <code>007</code> leaves the owner and group their bits.</p>
+<ol><li><code>666</code> with the other bits removed is <code>660</code>.</li><li>The command is <code>umask 007</code>: the three digits are owner, group, other.</li></ol>
+<p><b>Common wrong answer.</b> <code>umask 660</code>. The umask names the bits to remove, not the bits to keep.</p>
+</section>
+<section data-id="r15.service-account">
+<p><b>The idea.</b> A service account has no home and no login shell. <code>-M</code> skips the home; <code>-s</code> sets the shell.</p>
+<ol><li><code>useradd -M -s /usr/bin/nologin smb1</code>.</li><li>The test reads fields 1 and 7 of the passwd line: the name and the shell.</li></ol>
+<p><b>Common wrong answer.</b> <code>-m</code> in lower case, which makes a home. The capital letter is the one that does not.</p>
+</section>
+<section data-id="r15.check-conf">
+<p><b>The idea.</b> <code>smbclient -s FILE -d 1 -L ADDRESS -N</code> parses the file. Its connection error goes to the same stream as the warnings, so <code>2&gt;&amp;1</code> joins them and <code>grep</code> keeps the useful lines.</p>
+<ol><li><code>-s smb.conf</code> names the file.</li><li><code>-d 1</code> keeps the output short.</li><li><code>-L 127.0.0.1 -N</code> gives it a target and no password prompt.</li><li><code>grep -E 'WARNING|Unknown'</code> keeps the two kinds of complaint.</li></ol>
+<p><b>Common wrong answer.</b> Leaving off <code>2&gt;&amp;1</code>. The warnings go to standard error, so the pipe sees nothing and the check passes with a bad file.</p>
+</section>

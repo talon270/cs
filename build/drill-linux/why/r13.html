@@ -1,0 +1,70 @@
+<section data-id="r13.brief-addr">
+<p><b>The idea.</b> <code>ip -4 -br addr</code> prints one line per interface: name, state, then its IPv4 addresses with their prefix.</p>
+<ol><li><code>lo</code> is the loopback, <code>127.0.0.1/8</code>.</li><li><code>eth0</code> is the box's made-up card, <code>192.0.2.10/24</code>.</li><li>Both read <code>UNKNOWN</code>: neither has a cable to report on. On your machine a working card reads <code>UP</code>.</li></ol>
+<p><b>Common wrong answer.</b> A line with <code>fe80::</code> on it. That is IPv6; <code>-4</code> leaves it out.</p>
+</section>
+<section data-id="r13.route-get">
+<p><b>The idea.</b> The kernel sends a packet straight out of a card when the address is on that card's network, and to the gateway when it is not.</p>
+<ol><li><code>192.0.2.50</code> is inside <code>192.0.2.0/24</code>, so the answer says <code>dev eth0</code> with no <code>via</code>.</li><li><code>198.51.100.7</code> is outside it, so only the default route matches, and the answer says <code>via 192.0.2.1</code>.</li><li><code>awk</code> keeps five fields of the first line, so the user ID is cut off.</li></ol>
+<p><b>Common wrong answer.</b> A <code>via 192.0.2.1</code> on the first line too, as if every packet went to the gateway. A machine on your own network is reached directly.</p>
+</section>
+<section data-id="r13.down-state">
+<p><b>The idea.</b> <code>ip link set eth0 down</code> changes the card's state and leaves its addresses alone.</p>
+<ol><li>The state column reads <code>DOWN</code>.</li><li>The address <code>192.0.2.10/24</code> is still on the card.</li><li>The IPv6 link-local address is gone: it exists only while the card is up, so only the IPv4 address is left.</li></ol>
+<p><b>Common wrong answer.</b> No address after <code>DOWN</code>. Only <code>ip addr del</code> removes an IPv4 address.</p>
+</section>
+<section data-id="r13.hosts-file">
+<p><b>The idea.</b> <code>getent hosts name</code> asks the system, which reads <code>/etc/hosts</code> first, and prints the address and every name on the line.</p>
+<ol><li><code>files</code> is the second name on the line <code>192.0.2.20 files.lab files</code>, so it matches.</li><li><code>getent</code> prints the whole line: address, then both names.</li></ol>
+<p><b>Common wrong answer.</b> Only <code>192.0.2.20</code>. <code>getent hosts</code> shows the names too.</p>
+</section>
+<section data-id="r13.miss-status">
+<p><b>The idea.</b> A name that no source knows prints nothing, and <code>getent</code> exits with 2.</p>
+<ol><li>The hosts file has no line for <code>nope</code>.</li><li>The box has no network to reach a DNS server, so the lookup ends there with no answer.</li><li>The <code>echo</code> prints <code>status 2</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>status 1</code>, the usual failure status. <code>getent</code> uses 2 for "key not found".</p>
+</section>
+<section data-id="r13.listening">
+<p><b>The idea.</b> A program that waits for connections shows in <code>ss -tln</code> as <code>LISTEN</code> on its address and port.</p>
+<ol><li><code>nc -l -p 4455 &amp;</code> starts a listener in the background; <code>sleep 0.3</code> gives it time to bind.</li><li><code>ss -H -tln</code> lists TCP listeners, numbers only, with no heading.</li><li>Field 1 is the state, field 4 the local address. <code>0.0.0.0</code> means every address of the machine.</li></ol>
+<p><b>Common wrong answer.</b> <code>127.0.0.1:4455</code>. <code>nc -l</code> with no address listens on all of them, so it is <code>0.0.0.0</code>.</p>
+</section>
+<section data-id="r13.refused">
+<p><b>The idea.</b> A machine with no listener on a port answers a connection at once with a refusal. <code>nc -zv</code> reports it and exits 1.</p>
+<ol><li><code>192.0.2.10</code> is the box itself, so a packet reaches it.</li><li>No program holds port 4456, so the kernel refuses.</li><li>The message names the address, the port and the protocol, then <code>Connection refused</code>.</li></ol>
+<p><b>Common wrong answer.</b> A wait that ends in <code>timed out</code>. A timeout means no answer came; a refusal is an answer.</p>
+</section>
+<section data-id="r13.low-port">
+<p><b>The idea.</b> Ports below 1024 are reserved: only root may listen on one.</p>
+<ol><li>The card runs as ada, not root.</li><li><code>nc</code> asks for port 445 and the kernel refuses.</li><li><code>nc</code> prints <code>Permission denied</code> and exits 1.</li></ol>
+<p><b>Common wrong answer.</b> <code>Address already in use</code>. That means another program holds the port; here nothing does.</p>
+</section>
+<section data-id="r13.dig-hosts">
+<p><b>The idea.</b> <code>dig</code> speaks DNS and nothing else. It never reads <code>/etc/hosts</code>, which only the system's own lookup (<code>getent</code>, and so every program) reads.</p>
+<ol><li><code>resolv.conf</code> names the server <code>192.0.2.53</code>.</li><li><code>dig</code> asks that server for <code>files.lab</code>, and nothing is there to answer: <code>;; no servers could be reached</code>.</li><li>The hosts-file line never came into it. On your machine a real server would answer, and what it says has no tie to your hosts file.</li></ol>
+<p><b>Common wrong answer.</b> That <code>dig</code> prints <code>192.0.2.20</code> too. That is <code>getent hosts</code>; the difference is the reason to run both when a name fails.</p>
+</section>
+<section data-id="r13.prefix-route">
+<p><b>The idea.</b> An address with a prefix tells the kernel which addresses are on this card's own network, and it adds that route by itself.</p>
+<ol><li><code>/24</code> keeps the first three numbers: the network is <code>198.51.100.0/24</code>.</li><li>The kernel adds <code>198.51.100.0/24 dev eth0 proto kernel scope link</code>, with <code>src 198.51.100.4</code>.</li><li><code>/32</code> would name one address only. A default route is something you add (or DHCP does); the kernel never guesses a gateway.</li></ol>
+<p><b>Common wrong answer.</b> The <code>/32</code> route. The prefix on the address is the network's size, not the machine's alone.</p>
+</section>
+<section data-id="r13.persist">
+<p><b>The idea.</b> <code>ip</code> edits the running kernel. A reboot starts a new one, so a setting must live in a file that a network manager reads at boot.</p>
+<ol><li><code>ip addr add</code> puts the address in the kernel's table; nothing writes it to disk.</li><li>At boot, NetworkManager or systemd-networkd sets the card up from its own saved profile or <code>.network</code> file.</li><li>Neither reads the kernel's table back. The address is gone.</li></ol>
+<p><b>Common wrong answer.</b> That it stays. The kernel keeps the address only while it runs. The box cannot reboot, so this card is marked not run here.</p>
+</section>
+<section data-id="r13.add-addr">
+<p><b>The idea.</b> <code>ip addr add ADDRESS/PREFIX dev CARD</code> adds an address and keeps the others.</p>
+<ol><li><code>198.51.100.4/24</code> is the address with its prefix; <code>dev eth0</code> names the card.</li><li>The test lists the card's IPv4 addresses one per line, <code>-o</code>, and counts them: the old one and the new one make 2.</li></ol>
+<p><b>Common wrong answer.</b> <code>ip addr set</code> or <code>ip addr change</code>. <code>add</code> is the verb; <code>change</code> edits an address that exists. Without the prefix the kernel assumes <code>/32</code> and adds no network route.</p>
+</section>
+<section data-id="r13.set-gateway">
+<p><b>The idea.</b> A default route that points at a gateway sends everything with no better route to that machine.</p>
+<ol><li><code>ip route add default via 192.0.2.1</code> adds the row.</li><li>The gateway is on <code>192.0.2.0/24</code>, a network the card already reaches, so the kernel accepts it.</li><li><code>ip route show default</code> prints the row: <code>default via 192.0.2.1 dev eth0</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>ip route add 192.0.2.1 default</code>, with the words in the wrong order. The destination comes first, then <code>via</code> and the gateway.</p>
+</section>
+<section data-id="r13.list-listen">
+<p><b>The idea.</b> <code>ss -tln</code> lists the TCP sockets that listen, with numbers for addresses and ports.</p>
+<ol><li><code>-t</code> is TCP, <code>-l</code> is listening only, <code>-n</code> keeps numbers instead of looking up names.</li><li>The test takes the last line and keeps the state and local address: <code>LISTEN 0.0.0.0:4455</code>.</li><li><code>ss -ltn</code> and <code>ss -nlt</code> mean the same: the letters are separate flags, in any order.</li></ol>
+<p><b>Common wrong answer.</b> <code>netstat -tln</code>. It does the same job, but <code>netstat</code> belongs to the net-tools package, which a base Arch install does not have.</p>
+</section>

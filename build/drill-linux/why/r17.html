@@ -1,0 +1,65 @@
+<section data-id="r17.not-member">
+<p><b>The idea.</b> A user who is not in the share's group is "other" on the folder, and mode <code>2770</code> gives other nothing.</p>
+<ol><li>Kim is in no group but her own, so neither the owner (<code>root</code>) nor the group (<code>share</code>) applies.</li><li>The kernel refuses the new file with <code>Permission denied</code>, and <code>touch</code> exits with status 1.</li><li>The words come from Linux, not from Samba. This is the files layer, reached through identity: the fix is the group, not <code>smb.conf</code>.</li></ol>
+<p><b>Common wrong answer.</b> No output and <code>status 0</code>, on the idea that the setgid bit lets anyone create files. The bit decides the group of a new file; it never grants entry.</p>
+</section>
+<section data-id="r17.parent-dir">
+<p><b>The idea.</b> A path is checked one folder at a time, and each folder needs <code>x</code> for the user. One closed folder hides everything below it.</p>
+<ol><li><code>/</code> and <code>srv</code> are <code>rwxr-xr-x</code>: ada passes.</li><li><code>team</code> is <code>rwxr-x---</code> and owned by root and group root. Ada is in neither, so she is "other" with no rights, and the walk stops.</li><li><code>namei</code> cannot read the mode of <code>notes</code> inside a folder it may not enter, so that row shows only <code>Permission denied</code>.</li></ol>
+<p><b>Common wrong answer.</b> A full row <code>drwxrws--- root share notes</code>. That is the folder's own mode, true but unreadable: ada never gets that far.</p>
+</section>
+<section data-id="r17.flat-group">
+<p><b>The idea.</b> Two things must hold for a second member to write: the file's group must be the shared one, and the group must have write.</p>
+<ol><li><code>/srv/flat</code> has no setgid bit, so ada's new file takes her primary group, <code>ada</code>.</li><li>Her umask 022 gives <code>rw-r--r--</code>: even a group with write would have none.</li><li>Lin is not in group <code>ada</code>, so lin is "other", with read only. The append fails.</li></ol>
+<p><b>Common wrong answer.</b> <code>-rw-r--r-- share</code> on the first line, because both users belong to <code>share</code>. Membership grants access; only the setgid bit sets the group of a new file.</p>
+</section>
+<section data-id="r17.stale-groups">
+<p><b>The idea.</b> A process gets its groups when it starts and never refreshes them. <code>id -Gn kim</code> reads the group file, so it sees the change at once.</p>
+<ol><li>The shell for kim starts first, so it holds only <code>kim</code>.</li><li><code>usermod -aG share kim</code> edits <code>/etc/group</code>. The flag file lets the waiting shell go on after that.</li><li>The shell prints <code>kim</code>; <code>id -Gn kim</code> prints <code>kim share</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>kim share</code> on both lines. The new group does not reach a running session: it needs a new login, or a new Samba connection.</p>
+</section>
+<section data-id="r17.timeout-refused">
+<p><b>The idea.</b> A drop and a closed port look alike from far away and differ at the probe: one is silence, one is an answer.</p>
+<ol><li>Server up, chain dropping: the SYN is dropped, <code>timeout</code> stops <code>nc</code> after 2 seconds, status 124. <code>nc</code> prints nothing.</li><li>Chain flushed: the connect succeeds, status 0.</li><li>Server stopped, no firewall: the kernel answers at once with a reset, <code>Connection refused</code>, status 1.</li></ol>
+<p><b>Common wrong answer.</b> A refusal on line 1, on the idea that a firewall rejects loudly. A <code>drop</code> policy gives no reply; only <code>reject</code> or a closed port does.</p>
+</section>
+<section data-id="r17.parser-typo">
+<p><b>The idea.</b> <code>security</code> takes fixed words, and <code>users</code> is not one of them. The parser reports the value and the parameter, and drops the line.</p>
+<ol><li>The value is checked against the list for that parameter.</li><li>The warning names both, in quotes.</li><li><code>grep WARNING</code> hides the connection error that always follows in the box.</li></ol>
+<p><b>Common wrong answer.</b> No output, on the idea that a wrong value is silently accepted. Some values are (<code>deadtime = soon</code> printed nothing in the box); a fixed-word value is not.</p>
+</section>
+<section data-id="r17.read-only-save">
+<p><b>The idea.</b> A share is read-only until its block says otherwise, whatever the folder allows.</p>
+<ol><li>Login worked and files are visible, so network, service, authentication and identity all passed.</li><li>The users are in the group and the mode is <code>2770</code>, so the files layer allows writing.</li><li>What is left is the share block: no <code>read only = no</code> line.</li></ol>
+<p><b>Common wrong answer.</b> The filesystem. Mode 2770 gives the group write; the folder is fine. Not run here: no Samba server in the box.</p>
+</section>
+<section data-id="r17.logon-failure">
+<p><b>The idea.</b> Samba keeps its own password list, apart from Linux's. A Linux user missing from it fails at login, with a message that looks like a wrong password.</p>
+<ol><li><code>NT_STATUS_LOGON_FAILURE</code> is raised at login, before any file is touched.</li><li><code>pdbedit -L</code> lists only ada, so lin has no Samba entry.</li><li>The fix is <code>smbpasswd -a lin</code>, then <code>smbpasswd -e lin</code>.</li></ol>
+<p><b>Common wrong answer.</b> The share block. <code>valid users</code> turns a user away after login, with <code>NT_STATUS_ACCESS_DENIED</code>. Not run here: no password database in the box.</p>
+</section>
+<section data-id="r17.take-samba-out">
+<p><b>The idea.</b> Repeat the action as the Linux user at the shell. That removes Samba from the question.</p>
+<ol><li>If the shell test fails, the kernel's answer decides: owners, groups and modes, not <code>smb.conf</code>.</li><li>If it succeeds, the files allow the user and the fault is above them.</li><li>In the box, kim's <code>touch</code> prints <code>Permission denied</code>. On your machine the tool is <code>sudo -u user cmd</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>testparm</code>. It reads <code>smb.conf</code>; it never looks at the modes of files on disk.</p>
+</section>
+<section data-id="r17.hidden-share">
+<p><b>The idea.</b> A share that a direct request reaches has passed every layer from the network to the files. What is missing is the list.</p>
+<ol><li><code>smbclient -L</code> shows the share, so the server offers it and the firewall lets 445 in.</li><li>Windows' network view relies on discovery, a separate service: <code>wsdd</code> on Linux, with its own ports.</li><li>The share block's <code>browseable</code> can also hide a share from lists.</li></ol>
+<p><b>Common wrong answer.</b> Authentication, which would fail the direct request too. Not run here: no server and no discovery daemon in the box.</p>
+</section>
+<section data-id="r17.probe-as">
+<p><b>The idea.</b> <code>&amp;&amp;</code> runs the second command only if the first succeeded, so <code>writable</code> prints only for a real success.</p>
+<ol><li><code>setpriv --reuid lin --regid lin --init-groups</code> drops root to lin, with lin's groups.</li><li><code>touch /srv/notes/probe</code> runs as lin; lin is in <code>share</code>, so it succeeds.</li><li>The <code>echo</code> then runs. On your machine, <code>sudo -u lin touch ...</code> does the same.</li></ol>
+<p><b>Common wrong answer.</b> <code>;</code> instead of <code>&amp;&amp;</code>: it prints <code>writable</code> even when the touch failed.</p>
+</section>
+<section data-id="r17.repair-tree">
+<p><b>The idea.</b> Folders and files take different modes, so <code>find</code> selects by type.</p>
+<ol><li><code>-type d</code> picks folders and <code>chmod 2770</code> gives them group access and the setgid bit.</li><li><code>-type f</code> picks files and <code>chmod 660</code> gives them read and write for owner and group, with no execute bit.</li><li><code>{} +</code> passes many names to each <code>chmod</code>, instead of one run per name.</li></ol>
+<p><b>Common wrong answer.</b> <code>chmod -R 2770 /srv/tree</code>: it makes every file executable and puts the setgid bit on files.</p>
+</section>
+<section data-id="r17.port-test">
+<p><b>The idea.</b> <code>nc -z</code> tries to connect and sends nothing; <code>-v</code> says what happened; <code>-w 2</code> bounds the wait.</p>
+<ol><li>Nothing listens on 445 in the box, so the kernel answers the connection at once with a refusal.</li><li><code>nc -v</code> prints the failure on one line, with the address, the port and the reason.</li><li>On your network the same command from a second machine tells silence (firewall) from refusal (service).</li></ol>
+<p><b>Common wrong answer.</b> <code>nc 192.0.2.10 445</code> with no <code>-z</code>: it waits for input and, with nothing listening, prints a different message.</p>
+</section>

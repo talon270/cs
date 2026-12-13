@@ -1,0 +1,80 @@
+<section data-id="r16.comment-value">
+<p><b>The idea.</b> In <code>smb.conf</code> a <code>#</code> starts a comment only at the start of a line. After a value it is part of the value.</p>
+<ol><li>The parser reads everything after <code>=</code> as the value, and trims the spaces, so the value is <code>SMB2 # refuse SMB1</code>.</li><li>That is not the name of a dialect, so it prints the warning and ignores the line. <code>-s</code> makes smbclient read your file, and <code>head -n 1</code> keeps the first line, which is the warning.</li></ol>
+<p><b>Common wrong answer.</b> The refused line, on the idea that the comment is dropped. Then the server would run with its default minimum, and the line you wrote to refuse SMB1 would do nothing.</p>
+</section>
+<section data-id="r16.no-server">
+<p><b>The idea.</b> A client that reaches a machine where nothing listens on the port is refused at once. It never gets as far as a password.</p>
+<ol><li>The file is clean, so no warning comes first.</li><li>smbclient connects to port 445 on 127.0.0.1. The kernel answers that nothing is there: <code>NT_STATUS_CONNECTION_REFUSED</code>.</li><li>smbclient exits with status 1, and <code>$?</code> reads it.</li></ol>
+<p><b>Common wrong answer.</b> A list of shares, or a password error. Those come from a running server. Refused means the packet arrived and no server answered, so check that smbd is running before you check any account.</p>
+</section>
+<section data-id="r16.creds-umask">
+<p><b>The idea.</b> A new file gets mode 666 minus the umask. Under 022 that is 644, which any user may read.</p>
+<ol><li>The first file is made under umask 022: 666 minus 022 is 644.</li><li>The brackets start a subshell, so <code>umask 077</code> is gone after it. 666 minus 077 is 600.</li><li>The file exists with the right mode from its first byte, so there is no moment when the password is readable.</li></ol>
+<p><b>Common wrong answer.</b> 600 for both. A password file you create with <code>&gt;</code> and then <code>chmod 600</code> is readable in between, and it stays 644 if you forget the chmod.</p>
+</section>
+<section data-id="r16.fstab-space">
+<p><b>The idea.</b> An fstab line has up to six fields, and a space ends a field. Options are one field, joined by commas.</p>
+<ol><li>The line holds seven words: the source, the mount point, <code>cifs</code>, two option words, then <code>0 0</code>.</li><li>fstab reads the fifth word as the dump field and the sixth as the pass field, and the seventh does not fit.</li><li><code>findmnt --verify</code> reports one parse error and ignores the line.</li></ol>
+<p><b>Common wrong answer.</b> No error. The box shows the sort of mistake that stops a boot or hides a mount: <code>mount -a</code> and this check find it before the reboot does.</p>
+</section>
+<section data-id="r16.fstab-target">
+<p><b>The idea.</b> <code>nofail</code> lets the boot finish when the server is down. It does not make the mount point.</p>
+<ol><li>The line parses, so there is no parse error.</li><li>The mount point <code>/mnt/notes</code> does not exist, and the check counts that as an error: the mount cannot be tried.</li><li>One error, no warnings.</li></ol>
+<p><b>Common wrong answer.</b> "Success, no errors or warnings". That is what the same line prints once <code>mkdir -p /mnt/notes</code> has run; <code>nofail</code> covers an unreachable server, not a missing directory.</p>
+</section>
+<section data-id="r16.listen-loopback">
+<p><b>The idea.</b> A server listens on an address, not only on a port. A listener on 127.0.0.1 answers connections to 127.0.0.1 and no others.</p>
+<ol><li><code>ss -tln</code> lists listening TCP sockets. The filter keeps port 445, and <code>awk</code> prints the fourth field, the local address: <code>127.0.0.1:445</code>.</li><li>A connection to 192.0.2.10 is a different address. Nothing listens there, so it is refused: status 1.</li></ol>
+<p><b>Common wrong answer.</b> 0. That is the status for a listener on <code>0.0.0.0</code>, which answers on every address. This is what <code>interfaces</code> and <code>bind interfaces only</code> decide for smbd. The stand-in here is <code>nc</code>, not Samba.</p>
+</section>
+<section data-id="r16.lan-only">
+<p><b>The idea.</b> A rule that names a source network matches by who sends the packet. A connection from the machine to its own LAN address has that address as its source.</p>
+<ol><li>To 127.0.0.1 the source is 127.0.0.1. It is not in 192.0.2.0/24, so no rule matches and the policy drops it. The probe times out: 124.</li><li>To 192.0.2.10 the source is 192.0.2.10. The LAN rule accepts the packet. Nothing listens, so the kernel refuses: 1.</li><li>The rule for replies to open connections must come first. Without it, the kernel's own refusal is dropped too, and both probes read 124.</li></ol>
+<p><b>Common wrong answer.</b> 124 for both, or 1 for both. The first forgets that a LAN source passes. The second forgets that the loopback address is not in the LAN.</p>
+</section>
+<section data-id="r16.smb1-name">
+<p><b>The idea.</b> Samba names its dialects: <code>NT1</code> is SMB1, then <code>SMB2</code>, <code>SMB2_02</code>, <code>SMB2_10</code>, <code>SMB3</code>, <code>SMB3_00</code>, <code>SMB3_02</code> and <code>SMB3_11</code>. A minimum of <code>SMB2</code> refuses SMB1.</p>
+<ol><li>The proof writes both values and parses them. <code>SMB2</code> loads, and the first line is the refused connection.</li><li><code>SMB1</code> is not a name, so the parser ignores the line. The server would then keep its default.</li></ol>
+<p><b>Common wrong answer.</b> <code>SMB1</code>. It looks like the dialect to refuse, but it is not a value at all, and even a valid minimum of <code>NT1</code> would allow SMB1.</p>
+</section>
+<section data-id="r16.enable-now">
+<p><b>The idea.</b> systemd keeps two separate facts: whether a unit starts at boot, and whether it runs now.</p>
+<ol><li><code>enable</code> makes the link that starts the unit at the next boot. It does not start it.</li><li><code>enable --now</code> does both. The guide's command is <code>systemctl enable --now smb nmb</code>.</li><li>With nothing started, nothing listens on 445.</li></ol>
+<p><b>Common wrong answer.</b> "ss needs root", or "nmb must start first". The services were never started, so there is nothing for ss to show. Not run here: no systemd.</p>
+</section>
+<section data-id="r16.reload-restart">
+<p><b>The idea.</b> A reload makes the running daemons read the file again. It cannot change sockets that are already open.</p>
+<ol><li><code>hosts allow</code> is checked for each new connection, so the reload is enough.</li><li><code>interfaces</code> decides which sockets smbd opens, and that happens at start-up, so a restart is needed.</li></ol>
+<p><b>Common wrong answer.</b> A reload for both, which leaves smbd on the old interfaces until the next restart. Not run here: the box has no smbd to reload; this is the guide's rule.</p>
+</section>
+<section data-id="r16.hosts-allow">
+<p><b>The idea.</b> <code>hosts allow</code> is an allow list. When it is set, an address that it does not name is refused, with no <code>hosts deny</code> needed.</p>
+<ol><li>The client's address, 198.51.100.7, is in neither 192.0.2.0/24 nor 127.0.0.1.</li><li>The check runs on the connection, before any login, so a correct password does not help.</li></ol>
+<p><b>Common wrong answer.</b> "It connects, because the password is right". The network layer is a separate fence from the account layer. Not run here: no running smbd.</p>
+</section>
+<section data-id="r16.mount-ids">
+<p><b>The idea.</b> <code>uid</code> and <code>gid</code> are about the local view. They say who owns the files in <code>ls -l</code> on this machine.</p>
+<ol><li>The server does not read them. It judges every request as the Samba user in the credentials file.</li><li>So a file that shows as yours can still be refused, if the Samba user has no right to it on the server.</li></ol>
+<p><b>Common wrong answer.</b> That they pick the Samba user, or the permissions the server enforces. Both belong to the server. Not run here: the box cannot mount a CIFS share.</p>
+</section>
+<section data-id="r16.address-forms">
+<p><b>The idea.</b> Each client has its own address form, and the forms do not mix.</p>
+<table><tr><th>Client</th><th>Type</th></tr><tr><td>macOS Finder (Command-K)</td><td><code>smb://192.0.2.10/notes</code></td></tr><tr><td>Windows File Explorer</td><td><code>\\192.0.2.10\notes</code></td></tr><tr><td>Linux smbclient</td><td><code>//192.0.2.10/notes</code></td></tr></table>
+<p><b>Common wrong answer.</b> The Windows form on a Mac. Backslashes mean a UNC path to Windows alone. Not run here: no Mac or Windows client.</p>
+</section>
+<section data-id="r16.creds-create">
+<p><b>The idea.</b> <code>install</code> copies a file and sets its mode in one step, so a secret is never readable.</p>
+<ol><li><code>-m600</code> sets the mode.</li><li>The source is <code>/dev/null</code>, so the new file is empty. Write the two lines into it afterwards.</li></ol>
+<p><b>Common wrong answer.</b> <code>touch creds</code> and then <code>chmod 600 creds</code>. It works, but the file is mode 644 for a moment, and in a script you may forget the second line.</p>
+</section>
+<section data-id="r16.min-line">
+<p><b>The idea.</b> The setting is <code>server min protocol</code>, set to the name of the oldest dialect you accept, with nothing after it on the line.</p>
+<ol><li><code>SMB2</code> is the oldest name that is not SMB1.</li><li>The check writes your line under <code>[global]</code>. With no warning first, the first line is the refused connection.</li></ol>
+<p><b>Common wrong answer.</b> A line with a trailing comment, or <code>client min protocol</code>. The first is read as part of the value. The second is for smbclient and the other clients, and does not limit a server.</p>
+</section>
+<section data-id="r16.mount-cmd">
+<p><b>The idea.</b> A CIFS mount needs the type, the share, the mount point, and options for the credentials and the local owner.</p>
+<ol><li><code>-t cifs</code> picks the kernel client. <code>//192.0.2.10/notes</code> is the share, <code>/mnt/notes</code> the empty directory it appears at.</li><li><code>credentials=</code> points to the file in mode 600, so the password is not in the command or in the process list.</li><li><code>uid</code> and <code>gid</code> set the local owner of the files.</li></ol>
+<p><b>Common wrong answer.</b> <code>username=lin,password=...</code> in the command. The password then sits in your shell history. Not run here: the box cannot mount.</p>
+</section>

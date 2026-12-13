@@ -1,0 +1,80 @@
+<section data-id="r01.pwd-start">
+<p><b>The idea.</b> A new shell starts in your home directory, and <code>pwd</code> prints the directory you are in.</p>
+<ol><li>The terminal opens a shell for <code>ada</code>.</li><li>The shell starts in <code>ada</code>'s home, <code>/home/ada</code>.</li><li><code>pwd</code> prints it as an absolute path.</li></ol>
+<p><b>Common wrong answer.</b> <code>/</code>, the root of the tree, or <code>~</code>. The shell starts in your home, not at the root, and <code>pwd</code> always prints the full path, never the <code>~</code> short form.</p>
+</section>
+<section data-id="r01.tilde">
+<p><b>The idea.</b> The shell replaces a <code>~</code> at the start of a word with your home directory before the command runs.</p>
+<ol><li>The word is <code>~/notes</code>.</li><li>The shell turns <code>~</code> into <code>/home/ada</code>, so the word becomes <code>/home/ada/notes</code>.</li><li><code>echo</code> prints the word it was given.</li></ol>
+<p><b>Common wrong answer.</b> <code>~/notes</code>, printed as typed. <code>echo</code> never sees the <code>~</code>; the shell expanded it first. The directory does not need to exist for this to happen.</p>
+</section>
+<section data-id="r01.cd-dash">
+<p><b>The idea.</b> <code>cd -</code> goes back to the directory you were in before the last <code>cd</code>, and prints it.</p>
+<ol><li><code>cd /tmp</code>: now in <code>/tmp</code>, previous <code>/home/ada</code>. Prints nothing.</li><li><code>cd /home</code>: now in <code>/home</code>, previous <code>/tmp</code>. Prints nothing.</li><li><code>cd -</code>: back to the previous, <code>/tmp</code>, and prints <code>/tmp</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>/home/ada</code>, the first directory. <code>cd -</code> remembers one step only: the directory before the last move, not where you started.</p>
+</section>
+<section data-id="r01.dotdot">
+<p><b>The idea.</b> <code>..</code> is the parent directory, one level up.</p>
+<ol><li>Start in <code>/home/ada</code>.</li><li><code>cd notes</code> is relative, so it goes to <code>/home/ada/notes</code>.</li><li><code>cd ..</code> goes up one level, to <code>/home/ada</code>.</li><li><code>pwd</code> prints <code>/home/ada</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>/home</code>, from reading <code>..</code> as "up from where I started". It is up from where you are now, and you were in <code>notes</code>.</p>
+</section>
+<section data-id="r01.root-parent">
+<p><b>The idea.</b> The root directory has no parent, so its <code>..</code> is itself.</p>
+<ol><li><code>cd /</code> goes to the root.</li><li><code>cd ..</code> asks for the root's parent, which is the root again. No error.</li><li><code>pwd</code> prints <code>/</code>.</li></ol>
+<p><b>Common wrong answer.</b> An error message. There is nothing above <code>/</code>, but <code>cd ..</code> there is not a mistake: it stays put, silently.</p>
+</section>
+<section data-id="r01.ls-plain">
+<p><b>The idea.</b> Plain <code>ls</code> leaves out every name that starts with <code>.</code>.</p>
+<ol><li>The directory holds <code>.bash_history</code>, <code>notes</code> and <code>todo.txt</code>.</li><li><code>.bash_history</code> starts with <code>.</code>, so it is hidden.</li><li>The other two are listed in name order, in columns, two spaces apart: <code>notes  todo.txt</code>.</li></ol>
+<p><b>Common wrong answer.</b> All three names. Hidden names appear only with <code>-a</code> or <code>-A</code>.</p>
+</section>
+<section data-id="r01.ls-all">
+<p><b>The idea.</b> <code>-a</code> lists every name, the hidden ones and the two special names <code>.</code> and <code>..</code> included.</p>
+<ol><li>Every directory holds <code>.</code> (itself) and <code>..</code> (its parent).</li><li><code>-a</code> shows them, and <code>.bash_history</code>.</li><li>Sorted by name, the dot names come first: <code>.  ..  .bash_history  notes  todo.txt</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>.bash_history  notes  todo.txt</code>, without <code>.</code> and <code>..</code>. That is <code>ls -A</code>, "almost all".</p>
+</section>
+<section data-id="r01.whoami">
+<p><b>The idea.</b> <code>whoami</code> prints your user name.</p>
+<ol><li><code>whoami</code>: who you are, <code>ada</code>.</li><li><code>pwd</code>: where you are, a directory.</li><li><code>hostname</code>: which machine, <code>drillbox</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>ls ~</code>. Your home's name usually matches your user name, but <code>ls ~</code> lists what is <i>inside</i> your home; it does not print your name.</p>
+</section>
+<section data-id="r01.prompt-root">
+<p><b>The idea.</b> bash ends its prompt in <code>$</code> for a normal user and <code>#</code> for root.</p>
+<ol><li>Arch's prompt setting ends in <code>\$</code>.</li><li>bash draws <code>\$</code> as <code>#</code> when your user id is 0, root's, and as <code>$</code> otherwise.</li><li>So a <code>#</code> means every command you type now runs as root.</li></ol>
+<p><b>Common wrong answer.</b> "You are in <code>/</code>." Root the user and <code>/</code>, the root directory, share a name and nothing else; the directory shows in the prompt as its own word, here <code>~</code>.</p>
+</section>
+<section data-id="r01.absolute">
+<p><b>The idea.</b> A path that starts with <code>/</code> is absolute: it is read from the root, never from where you are.</p>
+<ol><li><code>/home/ada/notes</code> starts with <code>/</code>: the same place from anywhere.</li><li><code>notes</code> and <code>./notes</code> are read from the current directory.</li><li><code>../ada/notes</code> is read from the current directory's parent; it reaches <code>/home/ada/notes</code> only from a directory directly inside <code>/home</code>, such as <code>/home/lin</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>../ada/notes</code>, because it mentions <code>ada</code>. Any path that does not start with <code>/</code> depends on where you stand.</p>
+</section>
+<section data-id="r01.builtin">
+<p><b>The idea.</b> <code>cd</code> must change the shell's own current directory, which only the shell can do, so it is built into the shell.</p>
+<ol><li>A program runs as a separate process.</li><li>A process can change only its own current directory.</li><li>A <code>cd</code> program would move itself and exit; your shell would stay put. So <code>type cd</code> prints that it is a builtin.</li></ol>
+<p><b>Common wrong answer.</b> <code>ls</code>, because it is so basic. <code>ls</code> is a program file, <code>/usr/bin/ls</code>, as <code>type ls</code> shows: it only reads and prints, which a separate process can do.</p>
+</section>
+<section data-id="r01.etc">
+<p><b>The idea.</b> <code>/etc</code> holds the system-wide settings, as plain text files.</p>
+<ol><li><code>/etc</code>: settings, such as <code>/etc/samba/smb.conf</code>.</li><li><code>/usr</code>: the installed programs that read them.</li><li><code>/var</code>: data that changes while they run, such as logs.</li></ol>
+<p><b>Common wrong answer.</b> <code>/usr</code>, because Samba is installed there. The program lives in <code>/usr</code>; its settings, which you edit, live in <code>/etc</code>.</p>
+</section>
+<section data-id="r01.option">
+<p><b>The idea.</b> An argument that starts with <code>-</code> is an option: it changes how the command works.</p>
+<ol><li><code>ls</code> is the command.</li><li><code>-A</code> starts with <code>-</code>, so it is an option: list hidden names too.</li><li><code>notes</code> is the argument <code>ls</code> works on: the directory to list.</li></ol>
+<p><b>Common wrong answer.</b> "A hidden file." Hidden names start with <code>.</code>, not <code>-</code>.</p>
+</section>
+<section data-id="r01.go-home">
+<p><b>The idea.</b> <code>cd</code> with no argument goes to your home directory, from anywhere.</p>
+<ol><li><code>cd</code> moves you to <code>/home/ada</code> and prints nothing.</li><li><code>pwd</code> prints <code>/home/ada</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>cd /</code>. That goes to the root of the tree, not home. <code>cd ~</code> also works; plain <code>cd</code> is shorter.</p>
+</section>
+<section data-id="r01.abs-cd">
+<p><b>The idea.</b> An absolute path works from anywhere, so one <code>cd</code> is enough.</p>
+<ol><li>The target is <code>notes</code> inside <code>ada</code>'s home.</li><li>From the root that is <code>/home/ada/notes</code>.</li><li><code>cd /home/ada/notes</code>; <code>pwd</code> then prints that path.</li></ol>
+<p><b>Common wrong answer.</b> <code>cd notes</code>. From <code>/tmp</code> that means <code>/tmp/notes</code>, which does not exist. <code>cd ~/notes</code> also gets there, but it is not absolute until the shell expands it.</p>
+</section>
+<section data-id="r01.list-hidden">
+<p><b>The idea.</b> <code>-A</code>, "almost all", lists hidden names but leaves out <code>.</code> and <code>..</code>.</p>
+<ol><li>Plain <code>ls</code> hides names that start with <code>.</code>.</li><li><code>-a</code> shows them, and <code>.</code> and <code>..</code> too.</li><li><code>-A</code> shows them without those two: <code>.bash_history  notes  todo.txt</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>ls -a</code>. Close, but it also prints <code>.</code> and <code>..</code>, which the question leaves out.</p>
+</section>

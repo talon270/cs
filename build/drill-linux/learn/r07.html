@@ -1,0 +1,249 @@
+<div class="lesson-map"><b>What you need first:</b> round 5 (users, groups, and ada in <code>share</code>) and round 6 (reading a mode, and writing it as three digits). Round 6 only read modes. This round changes them: with letters as well as digits, for a whole tree at once, and for the owner and group as well as the bits. Then the three special bits, and the umask that decides the mode of every new file. Round 15's Samba share is a setgid directory, and this round builds one.
+<ol><li>chmod with letters</li><li>A whole tree: -R and the capital X</li><li>Who may change an owner or a group</li><li>chown and chgrp as root</li><li>The umask: the mode a new file starts with</li><li>The special bits: setuid, setgid, sticky</li><li>setgid on a directory: new files join its group</li><li>The sticky bit: delete only your own</li><li>A numeric chmod keeps a directory's setgid</li></ol></div>
+
+<h3>1. chmod with letters</h3>
+<p>Round 6 set a mode with three digits. Digits set all nine bits at once. Letters change only the bits you name, and leave the rest as they are. A letter mode has three parts:</p>
+<table><tr><th>Part</th><th>Letters</th><th>Means</th></tr>
+<tr><td>who</td><td><code>u</code> <code>g</code> <code>o</code> <code>a</code></td><td>the owner (user), the group, everyone else (other), all three</td></tr>
+<tr><td>how</td><td><code>+</code> <code>-</code> <code>=</code></td><td>add these bits, take them away, set exactly these and no others</td></tr>
+<tr><td>which</td><td><code>r</code> <code>w</code> <code>x</code></td><td>the bits, as in round 6</td></tr></table>
+<pre class="code"><code>touch f
+chmod 600 f
+stat -c %A f</code></pre>
+<pre class="out"><code>-rw-------</code></pre>
+<pre class="code"><code>chmod g+r f
+stat -c %A f</code></pre>
+<pre class="out"><code>-rw-r-----</code></pre>
+<p>A comma joins two changes in one command:</p>
+<pre class="code"><code>chmod u+x,o+r f
+stat -c %A f</code></pre>
+<pre class="out"><code>-rwxr--r--</code></pre>
+<p>Two letters before the sign act on both sets:</p>
+<pre class="code"><code>chmod go-r f
+stat -c %A f</code></pre>
+<pre class="out"><code>-rwx------</code></pre>
+<p><b><code>=</code> sets a set exactly.</b> Bits you do not name are taken away, and <code>o=</code> with nothing after it empties everyone else's set:</p>
+<pre class="code"><code>chmod u=rw,g=r,o= f
+stat -c %A f</code></pre>
+<pre class="out"><code>-rw-r-----</code></pre>
+<pre class="code"><code>chmod a+r f
+stat -c %A f</code></pre>
+<pre class="out"><code>-rw-r--r--</code></pre>
+<p>Use digits when you know the whole mode you want, such as <code>644</code> for a plain file. Use letters when you want one change and do not care what the other bits are, such as <code>u+x</code> on a script.</p>
+<details class="check"><summary>A file is <code>-rwxrwxrwx</code>. What is it after <code>chmod go=r</code>?</summary><p><code>-rwxr--r--</code>. The owner's set is not named, so it stays <code>rwx</code>. The group and everyone else get exactly <code>r</code>, so their <code>w</code> and <code>x</code> go.</p></details>
+
+<h3>2. A whole tree: -R and the capital X</h3>
+<p><code>-R</code> applies a change to a directory and everything below it. With digits, that is usually wrong. A directory needs <code>x</code> to be entered, and a plain file does not; <code>-R 770</code> gives both the same mode, so every plain file becomes a program:</p>
+<pre class="code"><code>mkdir -p docs/old
+touch docs/a.txt docs/old/b.txt
+chmod -R 770 docs
+stat -c '%A %n' docs docs/a.txt docs/old docs/old/b.txt</code></pre>
+<pre class="out"><code>drwxrwx--- docs
+-rwxrwx--- docs/a.txt
+drwxrwx--- docs/old
+-rwxrwx--- docs/old/b.txt</code></pre>
+<p><b>A capital <code>X</code> adds <code>x</code> only where it makes sense:</b> on every directory, and on a file that already has an <code>x</code> somewhere. It is the safe way to open a tree to a group:</p>
+<pre class="code"><code>mkdir -p work/old
+touch work/a.txt work/old/b.txt work/run.sh
+chmod 755 work/run.sh
+chmod -R g+rwX work
+stat -c '%A %n' work work/a.txt work/run.sh work/old work/old/b.txt</code></pre>
+<pre class="out"><code>drwxrwxr-x work
+-rw-rw-r-- work/a.txt
+-rwxrwxr-x work/run.sh
+drwxrwxr-x work/old
+-rw-rw-r-- work/old/b.txt</code></pre>
+<p>The two text files got <code>rw</code> for the group and no <code>x</code>. The directories and the script, which already had <code>x</code>, got <code>x</code> for the group too.</p>
+<details class="check"><summary>Why does <code>chmod -R g+rwX</code> not make <code>a.txt</code> executable, when <code>chmod -R g+rwx</code> would?</summary><p>The capital <code>X</code> adds <code>x</code> only to directories and to files that already have an <code>x</code> bit. <code>a.txt</code> is <code>rw-r--r--</code>, with no <code>x</code>, so it gets <code>rw</code> for the group and nothing else.</p></details>
+
+<h3>3. Who may change an owner or a group</h3>
+<p><code>chown</code> changes a file's owner, and with <code>owner:group</code> its group as well. <code>chgrp</code> changes the group only. You own <code>f</code>, but you may not give it away:</p>
+<pre class="code"><code>touch f
+chown lin f</code></pre>
+<pre class="out"><code>chown: changing ownership of 'f': Operation not permitted</code></pre>
+<p><b>Only root may change a file's owner.</b> If anyone could, a user could hand a large file to someone else, so it counts against their disk quota, or leave a file that seems to come from another person.</p>
+<p><b>The owner may change the group, but only to a group the owner is in.</b> ada is in <code>share</code> and not in <code>lin</code>:</p>
+<pre class="code"><code>chgrp share f
+stat -c '%U %G' f</code></pre>
+<pre class="out"><code>ada share</code></pre>
+<pre class="code"><code>chgrp lin f</code></pre>
+<pre class="out"><code>chgrp: changing group of 'f': Operation not permitted</code></pre>
+<p>The error is <code>Operation not permitted</code>, not <code>Permission denied</code>. The second means a mode bit said no (round 6). The first means the rule is about who you are, and no mode can change it.</p>
+<details class="check"><summary>ada owns <code>f</code> and is in <code>ada</code> and <code>share</code>. Can ada run <code>chown ada:share f</code>?</summary><p>Yes. The owner stays ada, so nothing is given away, and <code>share</code> is one of ada's groups. <code>chown</code> with only the group changed is the same as <code>chgrp</code>.</p></details>
+
+<h3>4. chown and chgrp as root</h3>
+<!-- box: root -->
+<p>root may set any owner and any group. <code>-R</code> works on a tree, as it does for <code>chmod</code>:</p>
+<pre class="code"><code>mkdir -p /srv/docs/old
+touch /srv/docs/a.txt /srv/docs/old/b.txt
+chown -R lin:share /srv/docs
+stat -c '%U %G %n' /srv/docs /srv/docs/a.txt /srv/docs/old/b.txt</code></pre>
+<pre class="out"><code>lin share /srv/docs
+lin share /srv/docs/a.txt
+lin share /srv/docs/old/b.txt</code></pre>
+<p>Leave out a side of the colon to keep it. A name alone changes the owner; <code>:group</code> changes the group:</p>
+<pre class="code"><code>chown ada /srv/docs/a.txt
+chown :lin /srv/docs/old/b.txt
+stat -c '%U %G %n' /srv/docs/a.txt /srv/docs/old/b.txt</code></pre>
+<pre class="out"><code>ada share /srv/docs/a.txt
+lin lin /srv/docs/old/b.txt</code></pre>
+<p>A name with a colon and nothing after it, <code>ada:</code>, sets the group to that user's primary group (round 5):</p>
+<pre class="code"><code>chown ada: /srv/docs/a.txt
+stat -c '%U %G' /srv/docs/a.txt</code></pre>
+<pre class="out"><code>ada ada</code></pre>
+<p>On your machine these need <code>sudo</code> (round 8): <code>sudo chown -R lin:share /srv/docs</code>.</p>
+<details class="check"><summary>What does <code>chown :share report.pdf</code> change, and what does it keep?</summary><p>It sets the group to <code>share</code> and keeps the owner. It does the same as <code>chgrp share report.pdf</code>.</p></details>
+
+<h3>5. The umask: the mode a new file starts with</h3>
+<p>Round 6 said a new file starts at <code>644</code>. The reason is the <b>umask</b>, a mask every shell carries. A program that makes a file asks for <code>666</code> (<code>rw</code> for all), and one that makes a directory asks for <code>777</code>. The umask names the bits to switch off.</p>
+<pre class="code"><code>umask</code></pre>
+<pre class="out"><code>0022</code></pre>
+<pre class="code"><code>umask -S</code></pre>
+<pre class="out"><code>u=rwx,g=rx,o=rx</code></pre>
+<p><code>0022</code> switches off <code>w</code> for the group and for everyone else. <code>-S</code> prints the other side: the bits a new directory may keep. Arch's default is <code>022</code>, and the box starts with it:</p>
+<pre class="code"><code>touch f
+mkdir d
+stat -c '%a %A %n' f d</code></pre>
+<pre class="out"><code>644 -rw-r--r-- f
+755 drwxr-xr-x d</code></pre>
+<p>A mask of <code>002</code> lets the group write too. It suits shared work:</p>
+<pre class="code"><code>umask 002
+touch g
+mkdir e
+stat -c '%a %n' g e</code></pre>
+<pre class="out"><code>664 g
+775 e</code></pre>
+<p><b>The mask switches bits off; it does not subtract.</b> With <code>033</code>, a new file is not 666 minus 033, which would be 633. The 3 switches off <code>w</code> and <code>x</code>; a file asked for <code>rw-</code>, so only its <code>w</code> goes, and it gets <code>r--</code>, 4:</p>
+<pre class="code"><code>umask 033
+touch h
+mkdir i
+stat -c '%a %n' h i</code></pre>
+<pre class="out"><code>644 h
+744 i</code></pre>
+<p><b>Leave out the "who" in chmod, and the umask applies.</b> <code>chmod +x</code> and <code>chmod -w</code> without <code>u</code>, <code>g</code>, <code>o</code> or <code>a</code> act only on the bits the umask does not mask. With <code>022</code>, <code>-w</code> takes away the owner's <code>w</code> and nothing else, and <code>chmod</code> says so:</p>
+<pre class="code"><code>umask 022
+touch k
+chmod 666 k
+chmod -w k</code></pre>
+<pre class="out"><code>chmod: k: new permissions are r--rw-rw-, not r--r--r--</code></pre>
+<pre class="code"><code>chmod a-w k
+stat -c %A k</code></pre>
+<pre class="out"><code>-r--r--r--</code></pre>
+<p>A umask lasts for the shell that set it, and the programs it starts. To keep one, put <code>umask 002</code> in <code>~/.bashrc</code>. Files made through Samba ignore it, and use the share's own masks instead (round 15).</p>
+<p class="tip"><b>In your fish.</b> <code>umask</code> prints the same in fish, and takes the same digits. To keep one, put the line in <code>~/.config/fish/config.fish</code>; fish does not read <code>~/.bashrc</code>.</p>
+<pre class="code"><code>fish --no-config -c 'umask 002; umask; umask -S'</code></pre>
+<pre class="out"><code>0002
+u=rwx,g=rwx,o=rx</code></pre>
+<details class="check"><summary>With <code>umask 027</code>, what modes do a new file and a new directory get?</summary><p>File <code>640</code>: from <code>rw-rw-rw-</code>, the 2 takes the group's <code>w</code> and the 7 takes everything from everyone else. Directory <code>750</code>: from <code>rwxrwxrwx</code>, the same bits go.</p></details>
+
+<h3>6. The special bits: setuid, setgid, sticky</h3>
+<p>A fourth digit goes in front of the three: <b>4</b> for setuid, <b>2</b> for setgid, <b>1</b> for sticky. Each shows in an <code>x</code> place of the mode string: setuid as <code>s</code> in the owner's, setgid as <code>s</code> in the group's, sticky as <code>t</code> in everyone else's.</p>
+<pre class="code"><code>touch p
+chmod 4755 p
+stat -c '%a %A' p</code></pre>
+<pre class="out"><code>4755 -rwsr-xr-x</code></pre>
+<pre class="code"><code>chmod 2755 p
+stat -c '%a %A' p</code></pre>
+<pre class="out"><code>2755 -rwxr-sr-x</code></pre>
+<pre class="code"><code>mkdir t
+chmod 1777 t
+stat -c '%a %A' t</code></pre>
+<pre class="out"><code>1777 drwxrwxrwt</code></pre>
+<p><b>A lowercase <code>s</code> or <code>t</code> means the special bit and <code>x</code>; a capital means the special bit without <code>x</code>.</b> A capital is almost always a mistake, because the bit then has nothing to act on:</p>
+<pre class="code"><code>chmod 4644 p
+stat -c '%a %A' p</code></pre>
+<pre class="out"><code>4644 -rwSr--r--</code></pre>
+<p>With letters, <code>u+s</code> sets setuid, <code>g+s</code> setgid and <code>+t</code> or <code>o+t</code> sticky:</p>
+<pre class="code"><code>chmod 755 p
+chmod u+s p
+stat -c %A p</code></pre>
+<pre class="out"><code>-rwsr-xr-x</code></pre>
+<p><b>setuid on a program runs it with its owner's rights, not yours.</b> On your machine, <code>/usr/bin/passwd</code> is <code>-rwsr-xr-x root root</code>: you run it, it runs as root, and so it can write your new password into <code>/etc/shadow</code>, which you cannot read (round 5). setgid on a program does the same with the group. The box starts every program with "no new privileges", so it shows these bits but never acts on them; no card here runs a setuid program.</p>
+<p>The two that matter for a share are setgid and sticky on a directory: the next two ideas. Sticky on a file does nothing on Linux.</p>
+<details class="check"><summary>What do <code>-rwxr-sr-x</code> and <code>drwxrwx--T</code> say?</summary><p>The first is a file with setgid and <code>x</code> for the group: mode <code>2755</code>. The second is a directory with the sticky bit and no <code>x</code> for everyone else: mode <code>1770</code>. The capital <code>T</code> is fine here, because sticky on a directory does not need anyone else's <code>x</code>.</p></details>
+
+<h3>7. setgid on a directory: new files join its group</h3>
+<p>A new file takes its owner's primary group. In a plain directory that is <code>ada</code>, even inside a folder meant for <code>share</code>:</p>
+<pre class="code"><code>mkdir plain
+touch plain/a
+stat -c '%G %n' plain/a</code></pre>
+<pre class="out"><code>ada plain/a</code></pre>
+<p>So a share needs <b>setgid on the directory</b>: every new file and folder inside takes the directory's group, not the maker's. Watch the listing of <code>/home/ada</code> before each step. ada may <code>chgrp</code> to <code>share</code> because ada is in it (idea 3):</p>
+<pre class="code" data-steps><code>mkdir team
+chgrp share team
+chmod 2770 team
+touch team/a
+mkdir team/sub</code></pre>
+<pre class="out"><code>@@ 1	mkdir team
+drwxr-xr-x 2 ada ada 60 Jan  1 09:00 plain
+@@ 2	chgrp share team
+drwxr-xr-x 2 ada ada 60 Jan  1 09:00 plain
+drwxr-xr-x 2 ada ada 40 Jan  1 09:00 team
+@@ 3	chmod 2770 team
+drwxr-xr-x 2 ada ada   60 Jan  1 09:00 plain
+drwxr-xr-x 2 ada share 40 Jan  1 09:00 team
+@@ 4	touch team/a
+drwxr-xr-x 2 ada ada   60 Jan  1 09:00 plain
+drwxrws--- 2 ada share 40 Jan  1 09:00 team
+@@ 5	mkdir team/sub
+drwxr-xr-x 2 ada ada   60 Jan  1 09:00 plain
+drwxrws--- 2 ada share 60 Jan  1 09:00 team
+@@ end
+drwxr-xr-x 2 ada ada   60 Jan  1 09:00 plain
+drwxrws--- 3 ada share 80 Jan  1 09:00 team</code></pre>
+<p>Step 3 is where <code>team</code> becomes <code>drwxrws---</code>. (The sizes, 40 to 80, are the box's in-memory disk counting names, round 6.) Now look inside:</p>
+<pre class="code"><code>stat -c '%A %G %n' team/a team/sub</code></pre>
+<pre class="out"><code>-rw-r--r-- share team/a
+drwxr-sr-x share team/sub</code></pre>
+<p>Both joined <code>share</code>, and the new folder <code>sub</code> carries the setgid bit itself, so the rule reaches every level. But <code>a</code> is <code>rw-r--r--</code>: the group may read it and not change it. The umask still decides the bits; setgid decides only the group. A share where everyone writes needs <code>umask 002</code>, or Samba's masks (round 15).</p>
+<p><b>setgid acts on new files only.</b> <code>mv</code> keeps a file, with its group; <code>cp</code> makes a new one:</p>
+<pre class="code"><code>touch mine
+mv mine team/
+cp plain/a team/copy
+stat -c '%G %n' team/mine team/copy</code></pre>
+<pre class="out"><code>ada team/mine
+share team/copy</code></pre>
+<details class="check"><summary>A share is <code>drwxrws--- root share</code>, and lin's umask is <code>022</code>. lin makes <code>notes.txt</code> in it. What are its group and mode?</summary><p>Group <code>share</code>, from the setgid bit. Mode <code>644</code>, <code>-rw-r--r--</code>, from the umask: the group can read it, and cannot change it.</p></details>
+
+<h3>8. The sticky bit: delete only your own</h3>
+<!-- box: fx=drop -->
+<p>Round 6 showed that deleting a file needs <code>w</code> on its directory, not on the file. In a folder everyone may write to, that means anyone could delete anyone's file. <b>The sticky bit adds a rule: in this directory, you may delete or rename a file only if you own it, or own the directory.</b> The fixture made a drop folder like that, and put a file of lin's in it:</p>
+<pre class="code"><code>stat -c '%a %A %U %n' /srv/drop /srv/drop/lin.txt</code></pre>
+<pre class="out"><code>1777 drwxrwxrwt root /srv/drop
+644 -rw-r--r-- lin /srv/drop/lin.txt</code></pre>
+<pre class="code"><code>rm -f /srv/drop/lin.txt</code></pre>
+<pre class="out"><code>rm: cannot remove '/srv/drop/lin.txt': Operation not permitted</code></pre>
+<p>ada has <code>w</code> on <code>/srv/drop</code>, so ada may add a file, and delete it again:</p>
+<pre class="code"><code>touch /srv/drop/ada.txt
+rm /srv/drop/ada.txt &amp;&amp; echo gone</code></pre>
+<pre class="out"><code>gone</code></pre>
+<p>On your machine, <code>/tmp</code> is the folder built this way, <code>1777</code>, <code>drwxrwxrwt</code>. The box's <code>/tmp</code> is a plain <code>755</code> directory of root's, so this idea uses <code>/srv/drop</code> instead.</p>
+<details class="check"><summary>A folder is <code>drwxrwxrwx</code>, with no sticky bit. Can ada delete lin's file in it?</summary><p>Yes. Without the sticky bit, <code>w</code> and <code>x</code> on the folder are all that deleting needs, and everyone has them. That is why <code>/tmp</code> has the <code>t</code>.</p></details>
+
+<h3>9. A numeric chmod keeps a directory's setgid</h3>
+<p><b>GNU <code>chmod</code> does not clear setgid on a directory when you give it three or four digits.</b> It keeps it on purpose, so that <code>chmod 770</code> on a share does not quietly stop new files joining its group:</p>
+<pre class="code"><code>mkdir s
+chmod 2770 s
+chmod 770 s
+stat -c %a s</code></pre>
+<pre class="out"><code>2770</code></pre>
+<p>A leading zero does not change that:</p>
+<pre class="code"><code>chmod 0755 s
+stat -c %a s</code></pre>
+<pre class="out"><code>2755</code></pre>
+<p>To clear it, say so with letters, or give five digits:</p>
+<pre class="code"><code>chmod g-s s
+stat -c %a s</code></pre>
+<pre class="out"><code>755</code></pre>
+<pre class="code"><code>chmod 2770 s
+chmod 00770 s
+stat -c %a s</code></pre>
+<pre class="out"><code>770</code></pre>
+<p>Setting the bit never needs a trick: <code>chmod 2770</code> always works. And the rule is for directories only. On a file, three digits clear setgid as you would expect:</p>
+<pre class="code"><code>touch f
+chmod 2755 f
+chmod 755 f
+stat -c %a f</code></pre>
+<pre class="out"><code>755</code></pre>
+<p>Your guide's mode calculator once printed <code>chmod 755</code> under a preset of <code>755</code> after the <code>2770</code> preset: run on the share, it gave <code>2755</code>. The audit of 2026-12-11 found it, and the calculator now prints five digits.</p>
+<details class="check"><summary>A share is <code>2770</code>. You run <code>chmod 0750</code> on it. What is its mode now?</summary><p><code>2750</code>. Four digits keep a directory's setgid bit. <code>chmod 00750</code> or <code>chmod 750</code> then <code>chmod g-s</code> would give <code>750</code>.</p></details>

@@ -1,0 +1,80 @@
+<section data-id="r10.qi-reason">
+<p><b>The idea.</b> pacman records why each package is installed and which installed packages need it. <code>-Qi</code> prints both, and <code>grep</code> picks the two lines.</p>
+<ol><li>You named hello, not libdemo, so libdemo came along as a dependency: <code>Installed as a dependency for another package</code>.</li><li>hello's label says it needs libdemo, so libdemo's <code>Required By</code> is <code>hello</code>.</li><li><code>grep -E</code> keeps the lines that start with either name, in the order <code>-Qi</code> prints them.</li></ol>
+<p><b>Common wrong answer.</b> <code>Explicitly installed</code>. Only the package you name on the command line gets that reason.</p>
+</section>
+<section data-id="r10.partial-break">
+<p><b>The idea.</b> <code>-Sy</code> and then <code>-S</code> of one package is a partial upgrade: the new package brings the new library, and the old programs that need the old library are not upgraded.</p>
+<ol><li><code>-Sy</code> fetches the fresh lists, and nothing is upgraded.</li><li><code>-S newtool</code> needs libdemo 3.0 or later, so pacman upgrades libdemo, and <code>libdemo.so.2</code> is gone.</li><li>hello stays at 1.0-1. Its label says only "needs libdemo", and a libdemo is installed, so pacman sees no problem.</li><li>hello cannot find <code>libdemo.so.2</code> and stops with the loader's message.</li></ol>
+<p><b>Common wrong answer.</b> <code>hello 1.0-1</code>. That is what the same commands print with <code>-Syu newtool</code>, which also upgrades hello to 1.1-1.</p>
+</section>
+<section data-id="r10.pacnew">
+<p><b>The idea.</b> pacman never overwrites a config file that you changed. It saves the package's new version beside yours, with <code>.pacnew</code> on the end.</p>
+<ol><li>The <code>echo</code> changes <code>/etc/hello.conf</code>, so it no longer matches what hello 1.0-1 installed.</li><li><code>-Syu</code> upgrades hello. Your file stays; the new default becomes <code>/etc/hello.conf.pacnew</code>.</li><li><code>ls</code> on a terminal prints both names on one line.</li></ol>
+<p><b>Common wrong answer.</b> <code>/etc/hello.conf</code> alone, on the idea that the upgrade replaced it. That happens only to a file you never changed.</p>
+</section>
+<section data-id="r10.vercmp">
+<p><b>The idea.</b> pacman compares versions part by part, as numbers, and not as text. Letters after a number mark a pre-release, and an epoch outranks everything after it.</p>
+<ol><li><code>1.10</code> against <code>1.9</code>: 10 is more than 9, so <code>1</code>.</li><li><code>1.0rc1</code> against <code>1.0</code>: a release candidate comes before the release, so <code>-1</code>.</li><li><code>2:4.25.0</code> against <code>4.26.0</code>: epoch 2 against no epoch (0), so <code>1</code>, and the rest is never read.</li></ol>
+<p><b>Common wrong answer.</b> <code>-1</code> on the first line. That is text order, in which <code>"1.10"</code> sorts before <code>"1.9"</code>.</p>
+</section>
+<section data-id="r10.cache-two">
+<p><b>The idea.</b> pacman keeps every package file it downloads in <code>/var/cache/pacman/pkg</code>, and an upgrade does not delete the old one.</p>
+<ol><li>Before, the cache had <code>hello-1.0-1-any.pkg.tar.zst</code>.</li><li><code>-Syu</code> downloads <code>hello-1.1-1-any.pkg.tar.zst</code> and installs it.</li><li>Both stay, so <code>grep hello</code> finds two names, in <code>ls</code>'s sorted order.</li></ol>
+<p><b>Common wrong answer.</b> The 1.1-1 file alone. Only <code>-Sc</code>, <code>-Scc</code> or <code>paccache</code> deletes old files, and that is what makes a downgrade possible.</p>
+</section>
+<section data-id="r10.makepkg-root">
+<p><b>The idea.</b> A PKGBUILD is a script by a stranger, and makepkg runs it. makepkg refuses to do that as root, before it reads the recipe.</p>
+<ol><li><code>cd memo</code> goes to the folder with the PKGBUILD.</li><li><code>makepkg</code> sees that its user is root.</li><li>It prints its error, over two lines, and stops. Nothing is built, and the top-level <code>echo</code> never runs.</li></ol>
+<p><b>Common wrong answer.</b> A finished build. On your machine, <code>sudo makepkg</code> fails the same way; build as yourself, and makepkg asks for sudo only for the install step.</p>
+</section>
+<section data-id="r10.printsrcinfo">
+<p><b>The idea.</b> makepkg reads a PKGBUILD by running it with bash. Every line outside a function runs, even when you only ask for the fields.</p>
+<ol><li><code>--printsrcinfo</code> runs the PKGBUILD, so the <code>echo</code> writes <code>~/side-effect.txt</code>.</li><li>It prints the fields; <code>grep pkgver</code> keeps one line, which starts with a tab.</li><li><code>ls ~</code> shows the new file beside <code>memo</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>memo</code> alone on the last line, on the idea that only a build runs the script. Reading is running: so read the file with <code>cat</code> or <code>less</code>, not with makepkg, before you trust it.</p>
+</section>
+<section data-id="r10.not-root">
+<p><b>The idea.</b> Installing writes into system folders and pacman's database, so pacman checks that its user is root before it starts.</p>
+<ol><li>ada is user 1000, not 0.</li><li><code>-S</code> changes the system, so pacman stops at once: <code>you cannot perform this operation unless you are root.</code></li><li>Only queries, such as <code>-Q</code> and <code>-Ss</code>, run as a normal user.</li></ol>
+<p><b>Common wrong answer.</b> That pacman asks for a password. It never does; <code>sudo pacman -S hello</code> is what asks.</p>
+</section>
+<section data-id="r10.syu-install">
+<p><b>The idea.</b> To install something, update everything in the same step: <code>-Syu name</code> fetches the lists, upgrades every package, and adds the new one.</p>
+<ol><li><code>-Syu newtool</code> fetches the fresh lists.</li><li>It upgrades libdemo to 3.0-1 and hello to 1.1-1, and installs newtool.</li><li>hello and its library match, so <code>/opt/hello/hello</code> prints <code>hello 1.1-1</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>-Sy newtool</code>. It fetches the lists and installs newtool with the new libdemo, but leaves hello 1.0-1, which then cannot find <code>libdemo.so.2</code>.</p>
+</section>
+<section data-id="r10.orphan">
+<p><b>The idea.</b> A plain <code>-R</code> removes the one package you name. A dependency that nothing needs now stays, as an orphan, and <code>-Qdt</code> lists it.</p>
+<ol><li><code>-R hello</code> removes hello only.</li><li>libdemo is still installed as a dependency, and now nothing requires it.</li><li><code>-Qdtq</code>: <code>d</code> dependencies, <code>t</code> not required, <code>q</code> names only. It prints <code>libdemo</code>.</li></ol>
+<p><b>Common wrong answer.</b> Nothing. That would be <code>-Rs hello</code>, which also removes the dependencies that nothing else needs.</p>
+</section>
+<section data-id="r10.rns-n">
+<p><b>The idea.</b> When you remove a package, pacman keeps a config file you changed, as <code>.pacsave</code>. <code>n</code> says do not keep it.</p>
+<ol><li>The <code>echo</code> changes <code>/etc/hello.conf</code>.</li><li>A plain <code>-R</code> would leave <code>/etc/hello.conf.pacsave</code>.</li><li>With <code>-Rn</code>, pacman deletes it, so <code>ls /etc/hello.conf*</code> finds nothing.</li></ol>
+<p><b>Common wrong answer.</b> That <code>n</code> removes the dependencies. That is <code>s</code>; <code>-Rns</code> is both.</p>
+</section>
+<section data-id="r10.keyring">
+<p><b>The idea.</b> The packages are signed with keys newer than your copy of the keyring. Refresh the keyring alone, then upgrade the rest at once.</p>
+<ol><li><code>-Sy archlinux-keyring</code> fetches the lists and updates only the keyring. That is safe: it is a set of keys and needs only pacman.</li><li><code>-Su</code> then upgrades everything else against the same lists, so no partial state is left.</li><li>If it still fails, <code>pacman-key --init</code> and <code>pacman-key --populate archlinux</code> build the keyring again.</li></ol>
+<p><b>Common wrong answer.</b> <code>SigLevel = Never</code>. That turns the check off for every package from now on, so a tampered package would install without a word.</p>
+</section>
+<section data-id="r10.owner">
+<p><b>The idea.</b> <code>-Qo</code> goes from a file to the package that owns it. It only reads the database, so ada can run it.</p>
+<ol><li><code>pacman -Qo /opt/hello/hello</code> looks the path up in every installed package's file list.</li><li>hello's list has it, so pacman prints <code>is owned by hello 1.0-1</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>pacman -Ql hello</code>. That goes the other way: from a package to its files.</p>
+</section>
+<section data-id="r10.full-upgrade">
+<p><b>The idea.</b> <code>-Syu</code> is the update: fetch the lists (<code>y</code>), then upgrade every installed package (<code>u</code>), in one step.</p>
+<ol><li><code>y</code> fetches the fresh list, with hello 1.1-1 and libdemo 3.0-1.</li><li><code>u</code> upgrades both. newtool is not installed, so it is not added.</li><li>The test adds <code>--noconfirm</code>, because the box has no keyboard; you answer <code>Y</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>pacman -Su</code>. Without <code>y</code>, pacman upgrades against the old lists, which have nothing newer.</p>
+</section>
+<section data-id="r10.remove-orphans">
+<p><b>The idea.</b> <code>pacman -Qdtq</code> prints the orphans' names, and <code>$( )</code> puts them on the command line of <code>-Rns</code>.</p>
+<ol><li>After <code>-R hello</code>, libdemo is an orphan.</li><li><code>$(pacman -Qdtq)</code> becomes <code>libdemo</code>.</li><li><code>pacman -Rns libdemo</code> removes it, with its config files, so no package is left.</li></ol>
+<p><b>Common wrong answer.</b> <code>pacman -Qdtq | pacman -Rns</code>. pacman reads names from the pipe only when you give <code>-</code> as the target: <code>pacman -Qdtq | pacman -Rns -</code>.</p>
+</section>
+<section data-id="r10.downgrade">
+<p><b>The idea.</b> <code>-U</code> installs package files you already have, old ones too. Go back together what was upgraded together.</p>
+<ol><li><code>-Syu</code> upgraded both, and left the old files in the cache.</li><li><code>-U</code> with both files downgrades hello and libdemo in one step.</li><li>hello 1.0-1 finds <code>libdemo.so.2</code> again and prints <code>hello 1.0-1</code>.</li></ol>
+<p><b>Common wrong answer.</b> The hello file alone. pacman allows it, because hello 1.0-1 only asks for "a libdemo", but libdemo 3.0-1 has no <code>libdemo.so.2</code>, and hello stops with the loader's error.</p>
+</section>

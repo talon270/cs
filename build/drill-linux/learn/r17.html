@@ -1,0 +1,135 @@
+<div class="lesson-map"><b>What you need first:</b> round 5 (users and groups), round 7 (the setgid bit), round 13 (a port) and round 14 (a firewall that drops). Round 15 built the share; round 16 started it. This round is how you find what is wrong with it. A connection is six checks passed in a row, and a failure belongs to the first one that fails. <b>The box has no Samba server,</b> so it cannot print a Samba error. It can print every Linux symptom: a refused write, a blocked folder, a missing group, a silent port, a flagged line. Whatever the box cannot show is marked "not run here".
+<ol><li>Six layers, one order</li><li>Timeout or refused</li><li>Is the user in the group?</li><li>Take Samba out of the test</li><li>Every folder on the way</li><li>The group a new file gets</li><li>Repair a tree in two commands</li><li>The config the parser flags</li><li>What only the server can tell you</li></ol></div>
+
+<h3>1. Six layers, one order</h3>
+<p><b>A connection is six things succeeding in a row, and a symptom names the first one that failed.</b> Read the list top to bottom and it is how a file reaches a client. Read it bottom to top and it is how you debug:</p>
+<table><tr><th>Layer</th><th>What it decides</th><th>What proves it</th></tr>
+<tr><td>Client</td><td>Which address, share name and user the client sends</td><td>The error text the client prints</td></tr>
+<tr><td>Network</td><td>Whether packets reach port 445: the firewall, the route, the address</td><td><code>nc -zv</code>, <code>ss -tln</code>, the firewall's rule list</td></tr>
+<tr><td>Service</td><td>Whether <code>smbd</code> runs and reads a valid <code>smb.conf</code></td><td><code>systemctl status</code>, <code>testparm</code>, the journal</td></tr>
+<tr><td>Authentication</td><td>Whether the name and password are in Samba's own list</td><td><code>pdbedit -L</code></td></tr>
+<tr><td>Identity</td><td>Which Linux user and groups the login becomes</td><td><code>id user</code></td></tr>
+<tr><td>Files</td><td>What that Linux user may do on disk</td><td><code>ls -ld</code>, <code>namei -l</code></td></tr></table>
+<p><b>The wording of the failure tells you the layer before any command does.</b> A <b>timeout</b> means packets are dropped on the way: the firewall or a wrong address. <b>Connection refused</b> means packets arrived and nothing was listening: the service. <code>NT_STATUS_LOGON_FAILURE</code> is authentication. A <b>permission denied after a good login</b> is almost always identity or files, not Samba. The share block sits across the service and files layers: it can turn a good login into a read-only one.</p>
+<details class="check"><summary>A client waits 30 seconds and then reports "host is down". Which layer first?</summary><p>The network. A silent wait is a drop: a firewall, a wrong address or a dead route. A closed port on a running machine answers at once with a refusal.</p></details>
+
+<h3>2. Timeout or refused</h3>
+<!-- box: root net -->
+<p><b>A refusal is an answer, a timeout is none.</b> A stand-in server listens on port 4455; <code>nc -k</code> keeps it open for more than one connection. A chain on the input hook with <code>policy drop</code> is added, with one rule first: replies to connections the box itself opened are let in, or the answer to every probe is dropped too. <code>timeout 2</code> ends the probe after 2 seconds with status 124:</p>
+<pre class="code"><code>nc -k -l -p 4455 &gt; /dev/null &amp;
+srv=$!
+sleep 0.3
+nft add table inet f
+nft 'add chain inet f input { type filter hook input priority 0; policy drop; }'
+nft add rule inet f input ct state established,related accept
+timeout 2 nc -zv 192.0.2.10 4455
+echo "status $?"</code></pre>
+<pre class="out"><code>status 124</code></pre>
+<p>The server is up and the port is shut: no text, only the wait. Now the chain goes, and the same probe connects:</p>
+<pre class="code"><code>nft flush ruleset
+nc -zv 192.0.2.10 4455</code></pre>
+<pre class="out"><code>Connection to 192.0.2.10 4455 port [tcp/*] succeeded!</code></pre>
+<p>Last, stop the server and probe again. This time the answer is instant, and it is a refusal:</p>
+<pre class="code"><code>kill $srv
+wait $srv 2&gt;/dev/null
+nc -zv 192.0.2.10 4455
+echo "status $?"</code></pre>
+<pre class="out"><code>nc: connect to 192.0.2.10 port 4455 (tcp) failed: Connection refused
+status 1</code></pre>
+<p>Two layers, two different symptoms, one port number. <b>The box's address <code>192.0.2.10</code> is made up</b>, and a probe to your own address stays inside the machine; on your network you run <code>nc -zv SERVER_IP 445</code> from a second machine. <code>nc</code> here is OpenBSD netcat (package <code>openbsd-netcat</code>); another netcat prints other words.</p>
+<details class="check"><summary>The probe prints "Connection refused" at once. Is the firewall to blame?</summary><p>No. The packet arrived and the kernel answered that nothing listens on the port. Check that the service runs and which address it listens on: <code>ss -tln</code>.</p></details>
+
+<h3>3. Is the user in the group?</h3>
+<!-- box: root fx=people -->
+<p><b>Membership is two facts: what <code>/etc/group</code> says now, and what a running process was given when it started.</b> The account's groups come from the file, and <code>id -Gn kim</code> reads the file each time. The box has a user <code>kim</code> who is in no group but her own:</p>
+<pre class="code"><code>id -Gn kim</code></pre>
+<pre class="out"><code>kim</code></pre>
+<p>Now a process for kim starts, signals that it is up and waits for a flag file (<code>chmod 1777 /tmp</code> first, so kim may write there; the box's <code>/tmp</code> is <code>755</code>). Once it is up, root adds kim to <code>share</code>. After the flag appears, the process prints the groups it holds, and the account is asked again:</p>
+<pre class="code"><code>chmod 1777 /tmp
+setpriv --reuid kim --regid kim --init-groups env -u BASH_ENV bash -c 'touch /tmp/up; while [ ! -e /tmp/flag ]; do sleep 0.05; done; id -Gn' &gt; /tmp/held.txt &amp;
+while [ ! -e /tmp/up ]; do sleep 0.05; done
+usermod -aG share kim
+touch /tmp/flag
+wait
+cat /tmp/held.txt
+id -Gn kim</code></pre>
+<pre class="out"><code>kim
+kim share</code></pre>
+<p><b>A process keeps the groups it started with.</b> The account has <code>share</code> and the old process does not. A login session is such a process, and so is a connection to <code>smbd</code>: the guide's advice, "disconnect and reconnect", is this line. On your machine <code>id kim</code> shows the file's answer and <code>id</code> alone shows your shell's; if they disagree, log out and in. <code>-a</code> in <code>usermod -aG</code> keeps the groups kim already has (round 5).</p>
+<details class="check"><summary>You add Lin to a group while Lin is connected. Does Lin's open session get the group?</summary><p>No. A running session keeps the groups it started with. Lin must disconnect and connect again.</p></details>
+
+<h3>4. Take Samba out of the test</h3>
+<!-- box: root fx=people -->
+<p><b>The sharpest test runs the action as the Linux user and nothing else.</b> If the user cannot write there at the shell, no setting in <code>smb.conf</code> can fix it; if the user can, the fault is above the files. On your machine the tool is <code>sudo -u lin touch ...</code>, and it works for an account whose shell is <code>nologin</code>, because it never starts that shell. The box has no <code>sudo</code>; root there uses <code>setpriv</code> for the same job. <code>lin</code> is in <code>share</code>, <code>kim</code> is not:</p>
+<pre class="code"><code>setpriv --reuid lin --regid lin --init-groups touch /srv/notes/a &amp;&amp; echo "lin: writable"
+setpriv --reuid kim --regid kim --init-groups touch /srv/notes/b &amp;&amp; echo "kim: writable"
+echo "status $?"</code></pre>
+<pre class="out"><code>lin: writable
+touch: cannot touch '/srv/notes/b': Permission denied
+status 1</code></pre>
+<p>The <code>&amp;&amp;</code> prints <code>writable</code> only when <code>touch</code> succeeded, so kim's line is missing and the last status is touch's. <b>The probe leaves a file behind;</b> remove it with <code>rm -f</code> when you are done, as the guide does.</p>
+<p class="tip"><b>In your fish.</b> <code>sudo -u lin touch /srv/notes/probe &amp;&amp; echo writable</code> works the same in fish: <code>&amp;&amp;</code> is supported, and so is the <code>{} +</code> of <code>find</code> in idea 7.</p>
+<details class="check"><summary>The test succeeds as the Linux user, yet the client is denied. Is the fault in the files?</summary><p>No. The files allow the user, so look higher: the share block (<code>read only</code>, <code>valid users</code>, <code>hosts allow</code>), or the login becomes a different user than the one you tested.</p></details>
+
+<h3>5. Every folder on the way</h3>
+<!-- box: fx=team -->
+<p><b>To reach a folder the user needs <code>x</code> on every folder above it.</b> The share folder can be perfect and still be out of reach. Here <code>/srv/team/notes</code> is <code>2770 root:share</code> and ada is in <code>share</code>, but <code>/srv/team</code> is <code>750 root:root</code>: ada is neither owner nor group there, so she is "other", with no rights. <code>namei -l</code> lists each step:</p>
+<pre class="code"><code>namei -l /srv/team/notes 2&gt;&amp;1</code></pre>
+<pre class="out"><code>f: /srv/team/notes
+drwxr-xr-x root root /
+drwxr-xr-x root root srv
+drwxr-x--- root root team
+                      notes - Permission denied</code></pre>
+<p>The chain stops at <code>team</code>: the row after it has no mode, because the kernel would not let ada look inside. <code>ls</code> gives the same refusal in fewer words:</p>
+<pre class="code"><code>ls /srv/team/notes 2&gt;&amp;1
+echo "status $?"</code></pre>
+<pre class="out"><code>ls: cannot access '/srv/team/notes': Permission denied
+status 2</code></pre>
+<p>The box's <code>/</code> and <code>srv</code> are its own plain folders. <b>The fix is on the parent, not the share:</b> give it <code>x</code> for the group, for example <code>chgrp share /srv/team; chmod 750 /srv/team</code>, or move the share to <code>/srv</code> directly.</p>
+<details class="check"><summary>A parent folder needs <code>x</code> but not <code>r</code> for a user to pass through. Why does <code>x</code> alone suffice?</summary><p><code>x</code> on a folder is the right to go through it to a name you already know; <code>r</code> is the right to list the names. A path is a name you already know.</p></details>
+
+<h3>6. The group a new file gets</h3>
+<!-- box: root fx=flat -->
+<p><b>Without the setgid bit, a member's file belongs to the member's own group, and the other members are left out.</b> <code>/srv/flat</code> is <code>770 root:share</code> and has no <code>s</code>. Ada makes a file there; then lin tries to add a line to it:</p>
+<pre class="code"><code>setpriv --reuid ada --regid ada --init-groups touch /srv/flat/a
+stat -c '%A %U %G' /srv/flat/a
+setpriv --reuid lin --regid lin --init-groups bash -c 'echo more &gt;&gt; /srv/flat/a' 2&gt;&amp;1</code></pre>
+<pre class="out"><code>-rw-r--r-- ada ada
+bash: line 1: /srv/flat/a: Permission denied</code></pre>
+<p>Two faults stack. The group is <code>ada</code>, not <code>share</code>, because the folder has no setgid bit (round 7). And the mode <code>rw-r--r--</code> gives a group no write even if the group were right: that is the umask (round 15). <b>Both must hold: the bit gives the group, the mask gives the write.</b> On a share, the bit is set once on the folder; the mask is the share block's <code>create mask</code> and <code>force create mode</code>.</p>
+<details class="check"><summary>Where does the missing setgid bit show, on the folder or on the new file?</summary><p>On the folder: <code>drwxrws---</code> has the bit, <code>drwxrwx---</code> does not. On the new file you see only its result: the group is the folder's, or it is not.</p></details>
+
+<h3>7. Repair a tree in two commands</h3>
+<!-- box: root fx=tree -->
+<p><b>A tree that already holds files with wrong modes needs two passes: folders and files take different modes.</b> <code>/srv/tree</code> has folders at <code>755</code> and a file at <code>644</code>. One <code>chmod -R 2770</code> would also make every file executable and set the bit on files, so <code>find</code> picks by type. <code>{} +</code> hands <code>chmod</code> many names at once:</p>
+<pre class="code"><code>find /srv/tree -type d -exec chmod 2770 {} +
+find /srv/tree -type f -exec chmod 660 {} +
+stat -c '%A %n' /srv/tree /srv/tree/a /srv/tree/a/b /srv/tree/a/f</code></pre>
+<pre class="out"><code>drwxrws--- /srv/tree
+drwxrws--- /srv/tree/a
+drwxrws--- /srv/tree/a/b
+-rw-rw---- /srv/tree/a/f</code></pre>
+<p>The group of old files is a third pass, <code>chgrp -R share /srv/tree</code>; the fixture already made it <code>share</code>, so the box shows no change from it. The three passes fix what is there. <b>They do not fix how the next file is made</b>: that is the folder's bit and the share's masks.</p>
+<details class="check"><summary>Why not <code>chmod -R 2770</code> on the whole tree?</summary><p>It would give files the setgid bit and the owner's and group's execute bit, which no document needs. Files take <code>660</code>, folders <code>2770</code>.</p></details>
+
+<h3>8. The config the parser flags</h3>
+<p><b>A service that will not start, or that ignores a setting, is most often a line the parser rejected.</b> <code>testparm</code> is the full check; the box has the client's parser, <code>smbclient -s</code>, which reads <code>[global]</code> only and ends in a connection error that says nothing about the file (round 15). One letter too many in a value:</p>
+<pre class="code"><code>cat &gt; smb.conf &lt;&lt;'EOF'
+[global]
+   workgroup = WORKGROUP
+   security = users
+EOF
+smbclient -s smb.conf -d 1 -L 127.0.0.1 -N 2&gt;&amp;1 | grep WARNING</code></pre>
+<pre class="out"><code>WARNING: Ignoring invalid value 'users' for parameter 'security'</code></pre>
+<p>The line is dropped, and the default applies. <b>A clean run proves little:</b> a wrong value for a free-text or number parameter, such as <code>deadtime = soon</code>, printed nothing in the box, and so did a typo in a share block. A line the parser accepts can still be the wrong line. Run <code>testparm</code> on your machine after every edit, and read its warnings before you start the service.</p>
+<details class="check"><summary>The parser prints nothing for your file. Can you tell the share block is right?</summary><p>No. This parser does not read share blocks, and it accepts any text for some parameters. Run <code>testparm</code>.</p></details>
+
+<h3>9. What only the server can tell you</h3>
+<p><b>Three layers need the running server, and the box has none.</b> Each has a symptom that names it. Nothing below ran; the lines are what the guide and the cheatsheet teach:</p>
+<table><tr><th>Symptom</th><th>Layer</th><th>First check (not run here)</th></tr>
+<tr><td>Everyone sees files, nobody saves</td><td>Share block: read-only is the default</td><td><code>testparm -s</code>, look for <code>read only = no</code></td></tr>
+<tr><td><code>NT_STATUS_LOGON_FAILURE</code> with the right password</td><td>Authentication: not in Samba's list</td><td><code>pdbedit -L</code>, then <code>smbpasswd -a</code> and <code>-e</code></td></tr>
+<tr><td><code>NT_STATUS_ACCESS_DENIED</code> right after a good login</td><td>Share block: <code>valid users</code> or <code>hosts allow</code> turned you away</td><td><code>testparm -s</code>, then <code>log level</code> 3 and the log</td></tr>
+<tr><td>Share not in the network view, still reachable by path</td><td>Discovery: <code>browseable</code>, <code>wsdd</code> or <code>avahi</code></td><td><code>smbclient -L //SERVER_IP</code>, <code>systemctl status wsdd</code></td></tr></table>
+<p><b>When the first checks explain nothing, raise the log level while you reproduce, then turn it down.</b> <code>smbcontrol smbd debug 3</code> raises it with no restart; <code>smbcontrol smbd debug 0</code> returns to quiet. The logs are in <code>/var/log/samba/</code>, one file per client machine. Change one thing at a time: five changes at once fix the fault and teach you nothing about which one mattered.</p>
+<details class="check"><summary>Which layer does a refusal that arrives instantly point at, and which a 30-second wait?</summary><p>Instant: the service (nothing listens). A long wait: the network (packets dropped).</p></details>

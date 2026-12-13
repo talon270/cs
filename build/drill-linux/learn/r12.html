@@ -1,0 +1,128 @@
+<div class="lesson-map"><b>What you need first:</b> round 3 (pipes, <code>grep</code>, <code>wc</code>) and round 11 (a unit is a service that systemd runs). When a service fails, <code>systemctl status</code> shows a few lines and the journal shows all of them. This round reads the journal: one filter per idea, then the filters together.
+<ol><li>The journal and one record</li><li>One unit: -u</li><li>How much, and in which order: -n and -r</li><li>Priority: -p</li><li>Boots: -b and --list-boots</li><li>Time windows: --since and --until</li><li>Searching and shaping: -g and -o</li><li>What the box cannot show</li></ol></div>
+
+<h3>1. The journal and one record</h3>
+<!-- box: fx=journal -->
+<p><b>The journal is one binary log that systemd keeps for every service, and each entry is a set of fields.</b> The fields that matter are the time, the host, the unit, the priority and <code>MESSAGE</code>. <code>journalctl</code> prints them as one line each.</p>
+<p><b>The box has no systemd running, so no system journal.</b> It has a real journal file instead, <code>/srv/box.journal</code>, with six entries from two boots, and <code>--file</code> tells journalctl to read it. <b>On your machine you leave <code>--file</code> off.</b> <code>--no-pager</code> sends the text straight to the terminal; without it, journalctl opens <code>less</code>, which is wrong for a pipe.</p>
+<pre class="code"><code>journalctl --file /srv/box.journal --no-pager</code></pre>
+<pre class="out"><code>Jan 01 09:00:00 drillbox smb: Starting Samba
+Jan 01 09:00:20 drillbox smb: bind failed
+Jan 01 09:00:40 drillbox sshd: Server listening
+-- Boot bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb --
+Jan 02 09:00:00 drillbox smb: Started Samba
+Jan 02 09:00:20 drillbox smb: Disk almost full
+Jan 02 09:00:40 drillbox sshd: Failed password</code></pre>
+<p>Read a line left to right: time, host, the program's name, the message. The <code>-- Boot ... --</code> line marks where a new boot starts. The boot id here is made up; a real one is 32 random hex digits. The box's host is <code>drillbox</code>, and the box's times are UTC.</p>
+<p>Every command from here on carries the same two options. In the text below the rest of the line is what changes.</p>
+<details class="check"><summary>A line reads <code>Jan 02 09:00:40 drillbox sshd: Failed password</code>. Which word is the program, and which is the message?</summary><p>The program is <code>sshd</code>, before the colon. The message is <code>Failed password</code>, after it.</p></details>
+
+<h3>2. One unit: -u</h3>
+<!-- box: fx=journal -->
+<p><b><code>-u name</code> keeps the entries of one unit.</b> It is the first move when one service fails. Add <code>.service</code> or leave it off: <code>smb</code> and <code>smb.service</code> are the same unit.</p>
+<pre class="code"><code>journalctl --file /srv/box.journal --no-pager -u sshd</code></pre>
+<pre class="out"><code>Jan 01 09:00:40 drillbox sshd: Server listening
+-- Boot bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb --
+Jan 02 09:00:40 drillbox sshd: Failed password</code></pre>
+<p>A unit with no entries is not an error. journalctl prints one line and exits 0, so a typo in the unit name looks like a quiet service:</p>
+<pre class="code"><code>journalctl --file /srv/box.journal --no-pager -u sshdd
+echo $?</code></pre>
+<pre class="out"><code>-- No entries --
+0</code></pre>
+<p><b>On a real machine you may name two units,</b> <code>-u smb -u nmb</code>, and the entries of both come out merged by time.</p>
+<details class="check"><summary><code>journalctl -u smbd</code> prints <code>-- No entries --</code>, but the service is called <code>smb</code>. Is the service silent?</summary><p>No. The name is wrong, and journalctl does not complain about it. Check the unit's name with <code>systemctl list-units</code> (round 11).</p></details>
+
+<h3>3. How much, and in which order: -n and -r</h3>
+<!-- box: fx=journal -->
+<p><b><code>-n N</code> keeps the newest N entries, and they still print oldest first.</b> So the last line of the output is the newest. <code>-o cat</code> drops everything but the message; the next idea says more.</p>
+<pre class="code"><code>journalctl --file /srv/box.journal --no-pager -n 2 -o cat</code></pre>
+<pre class="out"><code>Disk almost full
+Failed password</code></pre>
+<p><b><code>-r</code> reverses the order,</b> newest first:</p>
+<pre class="code"><code>journalctl --file /srv/box.journal --no-pager -r -n 2 -o cat</code></pre>
+<pre class="out"><code>Failed password
+Disk almost full</code></pre>
+<p>Both pick the same two entries. Only the order of printing changes.</p>
+<details class="check"><summary>Which does <code>-n 1</code> print: the first entry in the journal, or the last?</summary><p>The last, the newest. <code>-n</code> counts from the end.</p></details>
+
+<h3>4. Priority: -p</h3>
+<!-- box: fx=journal -->
+<p><b>Each entry has a priority from 0 to 7, and <code>-p level</code> keeps that level and everything more serious.</b> A lower number is worse:</p>
+<table><tr><th>Number</th><th>Name</th><th>Use</th></tr>
+<tr><td>0</td><td>emerg</td><td>the system is unusable</td></tr>
+<tr><td>1</td><td>alert</td><td>act at once</td></tr>
+<tr><td>2</td><td>crit</td><td>a critical fault</td></tr>
+<tr><td>3</td><td>err</td><td>an error</td></tr>
+<tr><td>4</td><td>warning</td><td>something may go wrong</td></tr>
+<tr><td>5</td><td>notice</td><td>normal, but worth a note</td></tr>
+<tr><td>6</td><td>info</td><td>normal progress</td></tr>
+<tr><td>7</td><td>debug</td><td>detail for developers</td></tr></table>
+<p><b>The trap: <code>-p err</code> is not "only errors".</b> It also keeps crit, alert and emerg. In the box, err keeps two entries:</p>
+<pre class="code"><code>journalctl --file /srv/box.journal --no-pager -p err -o cat</code></pre>
+<pre class="out"><code>bind failed
+Failed password</code></pre>
+<p>And <code>-p warning</code> keeps the warning too:</p>
+<pre class="code"><code>journalctl --file /srv/box.journal --no-pager -p warning -o cat</code></pre>
+<pre class="out"><code>bind failed
+Disk almost full
+Failed password</code></pre>
+<p>A number works too: <code>-p 3</code> is <code>-p err</code>. A range, <code>-p err..warning</code>, keeps the two levels and what lies between them.</p>
+<details class="check"><summary>You run <code>-p info</code>. Which entries come out?</summary><p>All six here. Info is number 6, and the filter keeps 6 and every lower number, which is every entry the box has.</p></details>
+
+<h3>5. Boots: -b and --list-boots</h3>
+<!-- box: fx=journal -->
+<p><b><code>-b</code> keeps the entries of one boot.</b> <code>-b</code> alone is the current boot, <code>-b -1</code> the one before it, <code>-b -2</code> the one before that. In the box's file the newest boot is boot b:</p>
+<pre class="code"><code>journalctl --file /srv/box.journal --no-pager -b -o cat</code></pre>
+<pre class="out"><code>Started Samba
+Disk almost full
+Failed password</code></pre>
+<pre class="code"><code>journalctl --file /srv/box.journal --no-pager -b -1 -o cat</code></pre>
+<pre class="out"><code>Starting Samba
+bind failed
+Server listening</code></pre>
+<p><code>--list-boots</code> shows what is there: the offset, the boot id and when it began and ended.</p>
+<pre class="code"><code>journalctl --file /srv/box.journal --no-pager --list-boots</code></pre>
+<pre class="out"><code>IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY
+ -1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa Thu 2026-01-01 09:00:00 UTC Thu 2026-01-01 09:00:40 UTC
+  0 bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb Fri 2026-01-02 09:00:00 UTC Fri 2026-01-02 09:00:40 UTC</code></pre>
+<p><b>After a crash, <code>-b -1</code> is the log that explains it,</b> because the current boot starts after the failure. On your machine, the journal keeps boots only if it is on disk: a machine with no <code>/var/log/journal</code> forgets them at each reboot.</p>
+<details class="check"><summary>The machine froze and you rebooted. Which flag shows the last minutes before the freeze?</summary><p><code>-b -1</code>, with <code>-e</code> on a terminal or <code>-n 50</code> to see the end. <code>-b</code> alone shows the new boot.</p></details>
+
+<h3>6. Time windows: --since and --until</h3>
+<!-- box: fx=journal -->
+<p><b><code>--since</code> and <code>--until</code> take a time and keep the entries between them.</b> An absolute time is <code>"YYYY-MM-DD HH:MM:SS"</code>, in the machine's own zone (UTC in the box). Quote it: it holds a space.</p>
+<pre class="code"><code>journalctl --file /srv/box.journal --no-pager --since "2026-01-01 09:00:10" --until "2026-01-01 09:00:30"</code></pre>
+<pre class="out"><code>Jan 01 09:00:20 drillbox smb: bind failed</code></pre>
+<pre class="code"><code>journalctl --file /srv/box.journal --no-pager --since "2026-01-02 09:00:30" -o cat</code></pre>
+<pre class="out"><code>Failed password</code></pre>
+<p>On your machine the guide's form is a relative time: <code>--since "1 hour ago"</code>, <code>--since today</code> (since midnight), <code>--since yesterday</code>. <b>The box does not run these: they read the clock, so no two runs print the same thing.</b></p>
+<!-- no-check -->
+<pre class="code"><code>journalctl -u smb --since "1 hour ago"</code></pre>
+<p>Both flags combine with every other filter. Only the entries that pass all of them print.</p>
+<details class="check"><summary><code>--since 2026-01-02</code> has no time. Which time does it mean?</summary><p>Midnight at the start of that day, 00:00:00.</p></details>
+
+<h3>7. Searching and shaping: -g and -o</h3>
+<!-- box: fx=journal -->
+<p><b><code>-g pattern</code> keeps the entries whose message matches a regular expression.</b> It is <code>grep</code> inside journalctl. <b>The case rule is "smart":</b> an all-lowercase pattern ignores case, and a pattern with a capital letter does not. So <code>fail</code> finds both messages, and <code>FAILED</code> finds neither:</p>
+<pre class="code"><code>journalctl --file /srv/box.journal --no-pager -g fail -o cat</code></pre>
+<pre class="out"><code>bind failed
+Failed password</code></pre>
+<pre class="code"><code>journalctl --file /srv/box.journal --no-pager -g FAILED -o cat | wc -l</code></pre>
+<pre class="out"><code>0</code></pre>
+<p><b><code>-o format</code> sets how an entry prints.</b> <code>cat</code> prints the message only. <code>short-iso</code> keeps the default shape and writes the time as ISO 8601, with its zone:</p>
+<pre class="code"><code>journalctl --file /srv/box.journal --no-pager -n 1 -o short-iso</code></pre>
+<pre class="out"><code>2026-01-02T09:00:40+00:00 drillbox sshd: Failed password</code></pre>
+<p>Use <code>-o cat</code> when you pipe into <code>grep</code>, <code>sort</code> or <code>wc</code> (round 3): the text you match is then only the message. <code>-o json</code> prints one JSON object per entry, with every field, for a program to read.</p>
+<details class="check"><summary>You want the number of error entries from the sshd unit. Write the pipe, after the options.</summary><p><code>journalctl -u sshd -p err -o cat | wc -l</code>. Filter first, drop the extra fields with <code>cat</code>, then count the lines.</p></details>
+
+<h3>8. What the box cannot show</h3>
+<p><b>Four more forms need a real machine,</b> and none of them runs in the box:</p>
+<table><tr><th>Command</th><th>What it does, and why the box skips it</th></tr>
+<tr><td><code>journalctl -u smb -f</code></td><td>follow: prints new lines as they arrive, until you press Ctrl+C. The box's journal gets no new lines. Run it in one terminal, then start the service in another</td></tr>
+<tr><td><code>journalctl -xe</code></td><td><code>-e</code> opens the pager at the end; <code>-x</code> adds a help text under entries that systemd has one for. It filters nothing: it takes you to the newest lines</td></tr>
+<tr><td><code>journalctl -k</code></td><td>kernel messages only, as <code>dmesg</code> does. The box's journal holds no kernel entries</td></tr>
+<tr><td><code>journalctl --since "1 hour ago"</code></td><td>a relative time, from idea 6</td></tr></table>
+<p><b>Who may read the system journal:</b> root, and users in the <code>systemd-journal</code> group (and, on Arch, <code>wheel</code> and <code>adm</code>). A normal user outside those groups sees only their own entries and a hint. The box skips this: its file is open to every user.</p>
+<p><b>One log is not in the journal.</b> Samba writes what it does for each connection into its own files in <code>/var/log/samba/</code>. <code>journalctl -u smb</code> shows that smbd started, stopped or crashed, and why it refused to start; for "why was this user denied?" you read the files.</p>
+<p class="tip"><b>In your fish.</b> Nothing here differs from bash. One thing helps: type <code>journalctl -u</code> and press <b>Up</b>, and fish steps back through earlier lines that start with those words, so the last unit you read comes back.</p>
+<details class="check"><summary>You must watch smb while you restart it in another window. Which flag, and which key stops it?</summary><p><code>journalctl -u smb -f</code>. Ctrl+C stops following.</p></details>

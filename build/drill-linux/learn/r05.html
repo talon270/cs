@@ -1,0 +1,192 @@
+<div class="lesson-map"><b>What you need first:</b> rounds 1 and 3 (<code>whoami</code>, <code>cat</code>, <code>grep</code>, pipes and <code>2&gt;</code>). Every file on Linux belongs to one user and one group, and every permission in rounds 6 and 7 is a question about them. The Samba share in round 15 is a group in the end: one group, everyone who may use the share in it, and the folder given to that group. This round teaches where users and groups live and how to change them.
+<ol><li>Who you are: whoami and id</li><li>The user list: /etc/passwd</li><li>Groups: /etc/group and the primary group</li><li>Passwords: /etc/shadow, and why only root edits these files</li><li>Making a user: useradd</li><li>Joining groups: usermod -aG, never bare -G</li><li>A new group needs a new login</li><li>Removing a user: userdel</li></ol></div>
+
+<h3>1. Who you are: whoami and id</h3>
+<p>A <b>user</b> is an account: a name the system knows, with a number behind it. A <b>group</b> is a named set of users. <code>whoami</code> prints your user name; <code>id</code> prints the whole picture.</p>
+<pre class="code"><code>whoami</code></pre>
+<pre class="out"><code>ada</code></pre>
+<pre class="code"><code>id</code></pre>
+<pre class="out"><code>uid=1000(ada) gid=1000(ada) groups=1000(ada),1100(share)</code></pre>
+<p>Read it in three parts:</p>
+<table><tr><th>Part</th><th>Means</th></tr>
+<tr><td><code>uid=1000(ada)</code></td><td>your <b>user id</b>, the number, with its name in brackets</td></tr>
+<tr><td><code>gid=1000(ada)</code></td><td>your <b>primary group</b>: the group a new file you make gets</td></tr>
+<tr><td><code>groups=…</code></td><td>every group you are in: the primary one, then your <b>supplementary</b> groups</td></tr></table>
+<p><b>The kernel works with the numbers, not the names.</b> A file stores its owner as <code>1000</code>; <code>ls</code> and <code>id</code> look the name up when they print. Idea 8 shows what happens when the name is gone.</p>
+<p>On Arch, people get numbers from 1000 up, and the first account you made is usually <code>1000</code>. Below 1000 are <b>system accounts</b>, made by packages for services. <code>root</code> is always 0. In the box, <code>ada</code> is 1000 and <code>lin</code> is 1001; on your machine, <code>id</code> prints your own name and groups, probably with <code>wheel</code> among them (round 8).</p>
+<p><code>-n</code> prints names instead of numbers, and with <code>-G</code> you get just the group list:</p>
+<pre class="code"><code>id -nG</code></pre>
+<pre class="out"><code>ada share</code></pre>
+<p>bash also keeps your user id in a variable:</p>
+<pre class="code"><code>echo $UID</code></pre>
+<pre class="out"><code>1000</code></pre>
+<p class="tip"><b>In your fish.</b> fish has no <code>$UID</code>. It is not an error, just an empty variable, so <code>echo $UID</code> prints an empty line. <code>id -u</code> works in both shells.</p>
+<pre class="code"><code>fish --no-config -c 'echo $UID'</code></pre>
+<pre class="out"><code></code></pre>
+<pre class="code"><code>fish --no-config -c 'id -u'</code></pre>
+<pre class="out"><code>1000</code></pre>
+<details class="check"><summary><code>id</code> prints <code>uid=1001(lin) gid=1001(lin) groups=1001(lin),1100(share)</code>. What is lin's primary group, and which group is supplementary?</summary><p>The primary group is <code>lin</code> (the <code>gid</code>). <code>share</code> is supplementary: it appears only in the <code>groups</code> list.</p></details>
+
+<h3>2. The user list: /etc/passwd</h3>
+<p>Every account is one line of <code>/etc/passwd</code>, a plain text file that anyone may read. The box holds four accounts:</p>
+<pre class="code"><code>cat /etc/passwd</code></pre>
+<pre class="out"><code>root:x:0:0:root:/root:/usr/bin/bash
+ada:x:1000:1000:Ada:/home/ada:/usr/bin/bash
+lin:x:1001:1001:Lin:/home/lin:/usr/bin/bash
+nobody:x:65534:65534:Nobody:/:/usr/bin/nologin</code></pre>
+<p>Your machine's file is much longer, because each service a package installs brings its own system account. The shape is the same: seven <b>fields</b>, split by <code>:</code>.</p>
+<table><tr><th>#</th><th>Field</th><th>In ada's line</th></tr>
+<tr><td>1</td><td>user name</td><td><code>ada</code></td></tr>
+<tr><td>2</td><td>password: <code>x</code> means "look in <code>/etc/shadow</code>" (idea 4)</td><td><code>x</code></td></tr>
+<tr><td>3</td><td>user id</td><td><code>1000</code></td></tr>
+<tr><td>4</td><td>primary group id</td><td><code>1000</code></td></tr>
+<tr><td>5</td><td>comment, usually the full name; may be empty</td><td><code>Ada</code></td></tr>
+<tr><td>6</td><td>home directory</td><td><code>/home/ada</code></td></tr>
+<tr><td>7</td><td>login shell: the program that starts when the user logs in</td><td><code>/usr/bin/bash</code></td></tr></table>
+<p><code>getent passwd NAME</code> prints one account's line. It asks the system's account database, which on a plain Arch machine is this file; on a machine joined to a network directory it also finds users the file does not hold, so it is the safer habit.</p>
+<pre class="code"><code>getent passwd lin</code></pre>
+<pre class="out"><code>lin:x:1001:1001:Lin:/home/lin:/usr/bin/bash</code></pre>
+<p><code>cut</code> takes fields out of each line: <code>-d:</code> says the fields are split by <code>:</code>, and <code>-f</code> names which to keep.</p>
+<pre class="code"><code>cut -d: -f1,7 /etc/passwd</code></pre>
+<pre class="out"><code>root:/usr/bin/bash
+ada:/usr/bin/bash
+lin:/usr/bin/bash
+nobody:/usr/bin/nologin</code></pre>
+<p><code>nobody</code> has the shell <code>/usr/bin/nologin</code>. That program prints one line and exits with a failure, so a login as <code>nobody</code> ends at once. It is how an account exists without being able to log in:</p>
+<pre class="code"><code>/usr/bin/nologin
+echo $?</code></pre>
+<pre class="out"><code>This account is currently not available.
+1</code></pre>
+<details class="check"><summary>A line reads <code>smb1:x:1002:1002::/home/smb1:/usr/bin/nologin</code>. Field 5 is empty. Is the line broken?</summary><p>No. The comment field may be empty, and <code>::</code> is how an empty field looks. The line still has seven fields.</p></details>
+
+<h3>3. Groups: /etc/group and the primary group</h3>
+<p>Groups have their own file, <code>/etc/group</code>, one group per line, four fields: name, password (unused, <code>x</code>), group id, and the <b>members</b>, split by commas.</p>
+<pre class="code"><code>cat /etc/group</code></pre>
+<pre class="out"><code>root:x:0:
+mail:x:12:
+ada:x:1000:
+lin:x:1001:
+share:x:1100:ada,lin
+nogroup:x:65534:</code></pre>
+<pre class="code"><code>getent group share</code></pre>
+<pre class="out"><code>share:x:1100:ada,lin</code></pre>
+<p>That line is the whole of "ada and lin are in <code>share</code>". It is how round 15's share works: the folder belongs to the group <code>share</code>, and adding a person to the share means adding a name to this list.</p>
+<p><b>The trap.</b> Look at the line for the group <code>ada</code>:</p>
+<pre class="code"><code>getent group ada</code></pre>
+<pre class="out"><code>ada:x:1000:</code></pre>
+<p>No members, yet <code>id</code> said ada is in it. A user is in their <b>primary group</b> through field 4 of their <code>/etc/passwd</code> line, not through this list. So the members field holds only <b>supplementary</b> members, and an empty list does not mean an empty group. Arch gives each new user a primary group of their own name, with the same number, so this pattern is on every line for a person.</p>
+<p><code>groups NAME</code> reads both files and prints the user's full list:</p>
+<pre class="code"><code>groups lin</code></pre>
+<pre class="out"><code>lin : lin share</code></pre>
+<details class="check"><summary>A group line reads <code>audit:x:1101:</code>. Can you be sure that no user is in <code>audit</code>?</summary><p>No. A user whose primary group is 1101 is in <code>audit</code> without being listed. Check field 4 of <code>/etc/passwd</code>, or run <code>groups</code> for the user.</p></details>
+
+<h3>4. Passwords: /etc/shadow, and why only root edits these files</h3>
+<p>The <code>x</code> in field 2 of <code>/etc/passwd</code> sends you to <code>/etc/shadow</code>, which holds each account's password <b>hash</b>: a scrambled form that can check a password but not give it back. <code>/etc/passwd</code> must be readable by every program that turns a number into a name; the hashes are kept apart so that only root can read them.</p>
+<pre class="code"><code>ls -l /etc/passwd /etc/shadow</code></pre>
+<pre class="out"><code>-rw-r--r-- 1 root root 171 Jan  1  2026 /etc/passwd
+-rw------- 1 root root  80 Jan  1  2026 /etc/shadow</code></pre>
+<p>Round 6 reads these marks in full. For now: <code>r</code> is read, and <code>/etc/shadow</code> shows it only for its owner, <code>root</code>. So ada gets a refusal:</p>
+<pre class="code"><code>cat /etc/shadow</code></pre>
+<pre class="out"><code>cat: /etc/shadow: Permission denied</code></pre>
+<p>All three files belong to root, so only root may change them, and the commands that change them refuse a normal user:</p>
+<pre class="code"><code>useradd lin2</code></pre>
+<pre class="out"><code>useradd: Permission denied.
+useradd: cannot lock /etc/passwd; try again later.</code></pre>
+<p>The rest of this round runs as root in the box. On your machine, put <code>sudo</code> in front of each of these commands; round 8 explains what that does. Always change accounts with the commands below, never by editing the three files by hand: the commands keep the files in step and lock them while they write.</p>
+<details class="check"><summary>Why is the password hash not kept in <code>/etc/passwd</code>, where the rest of the account is?</summary><p>Every user and program must be able to read <code>/etc/passwd</code>, to turn user ids into names. A hash anyone can read can be attacked offline by guessing, so it lives in <code>/etc/shadow</code>, which only root can read.</p></details>
+
+<h3>5. Making a user: useradd</h3>
+<!-- box: root -->
+<p><code>useradd</code> is Arch's tool for making accounts. The Debian names <code>adduser</code> and <code>deluser</code> are not installed on Arch. <b>Give it <code>-m</code></b>: on Arch, <code>useradd</code> without <code>-m</code> makes no home directory.</p>
+<pre class="code"><code>useradd -m lin2
+getent passwd lin2</code></pre>
+<pre class="out"><code>lin2:x:1002:1002::/home/lin2:/bin/bash</code></pre>
+<p>One command wrote three things. The account got the next free number, 1002. It got a primary group of its own name with the same number:</p>
+<pre class="code"><code>getent group lin2</code></pre>
+<pre class="out"><code>lin2:x:1002:</code></pre>
+<p>And it got a home directory that only lin2 may enter (<code>drwx------</code>, round 6):</p>
+<pre class="code"><code>ls -ld /home/lin2</code></pre>
+<pre class="out"><code>drwx------ 2 lin2 lin2 40 Jan  1  2026 /home/lin2</code></pre>
+<p>The <code>40</code> is the size of an empty directory on the box's memory disk; your <code>/home</code> is btrfs and shows another number. Round 6 explains it. The shell is <code>/bin/bash</code>, where ada's is <code>/usr/bin/bash</code>: on Arch, <code>/bin</code> is a link to <code>/usr/bin</code>, so both name the same program.</p>
+<p>The new account has no password yet, so nobody can log in with one. <code>passwd lin2</code> sets it: it asks for the new password twice and shows nothing as you type. <code>passwd</code> with no name changes your own. The box cannot show it, because it reads from a keyboard.</p>
+<!-- no-check -->
+<pre class="code"><code>passwd lin2</code></pre>
+<p>Four options do most of the work:</p>
+<table><tr><th>Option</th><th>Does</th></tr>
+<tr><td><code>-m</code></td><td>make the home directory</td></tr>
+<tr><td><code>-G share</code></td><td>add supplementary groups at once, split by commas</td></tr>
+<tr><td><code>-s /usr/bin/nologin</code></td><td>set the login shell</td></tr>
+<tr><td><code>-M</code></td><td>make <b>no</b> home directory</td></tr></table>
+<p>Your notes use the last two together for an account that may use the Samba share but never log in. The account needs no home, and <code>nologin</code> (idea 2) closes the terminal door:</p>
+<pre class="code"><code>useradd -M -s /usr/bin/nologin smb1
+getent passwd smb1
+ls -d /home/smb1</code></pre>
+<pre class="out"><code>smb1:x:1003:1003::/home/smb1:/usr/bin/nologin
+ls: cannot access '/home/smb1': No such file or directory</code></pre>
+<p>Field 7 is now <code>/usr/bin/nologin</code>. Without <code>-s</code> it is <code>/bin/bash</code>, as lin2's is, and the account could log in once it has a password. The line still names <code>/home/smb1</code>; <code>-M</code> only stops the directory being made. <code>-r</code> makes a <b>system account</b> instead, with a number below 1000, taken from the top down:</p>
+<pre class="code"><code>useradd -r svc
+getent passwd svc</code></pre>
+<pre class="out"><code>svc:x:999:999::/home/svc:/bin/bash</code></pre>
+<p>A system account is for a service, not a person, so it is usually given <code>-s /usr/bin/nologin</code> as well.</p>
+<details class="check"><summary>You run <code>useradd lin4</code> on Arch, with no options, and set a password. lin4 logs in. What is missing?</summary><p>The home directory. Without <code>-m</code>, Arch's <code>useradd</code> writes <code>/home/lin4</code> into the account but does not make it, so the login starts with no home.</p></details>
+
+<h3>6. Joining groups: usermod -aG, never bare -G</h3>
+<!-- box: root -->
+<p><code>groupadd NAME</code> makes a group; <code>usermod</code> changes an account. To add a user to a group, use <code>usermod -aG GROUP USER</code>:</p>
+<pre class="code"><code>useradd -m lin2
+groupadd audit
+usermod -aG share lin2
+id lin2</code></pre>
+<pre class="out"><code>uid=1002(lin2) gid=1002(lin2) groups=1002(lin2),1100(share)</code></pre>
+<p><b>The <code>-a</code> is not optional.</b> <code>-G</code> on its own <b>sets</b> the supplementary list to exactly what you name, so every group not named is dropped, with no warning. <code>-a</code> means append: add this group, keep the rest.</p>
+<pre class="code"><code>usermod -G audit lin2
+id lin2</code></pre>
+<pre class="out"><code>uid=1002(lin2) gid=1002(lin2) groups=1002(lin2),1101(audit)</code></pre>
+<p><code>share</code> is gone. On a real machine the group dropped is often <code>wheel</code>, which is what lets you use <code>sudo</code>; drop it from your only admin account and you have locked yourself out of root. Putting it back takes <code>-aG</code>:</p>
+<pre class="code"><code>usermod -aG share lin2
+id lin2</code></pre>
+<pre class="out"><code>uid=1002(lin2) gid=1002(lin2) groups=1002(lin2),1100(share),1101(audit)</code></pre>
+<p>The list comes out in the order of <code>/etc/group</code>, not the order you added the groups in. <code>gpasswd</code> does one group at a time, and is the usual way to take a user <b>out</b> of one group:</p>
+<pre class="code"><code>gpasswd -d lin2 audit
+id lin2</code></pre>
+<pre class="out"><code>Removing user lin2 from group audit
+uid=1002(lin2) gid=1002(lin2) groups=1002(lin2),1100(share)</code></pre>
+<p><code>gpasswd -a USER GROUP</code> adds one, like <code>usermod -aG</code>. Mind the order of the words: <code>usermod</code> takes the group first and the user last; <code>gpasswd</code> takes the user first.</p>
+<details class="check"><summary>lin is in <code>share</code> and <code>wheel</code>. You run <code>usermod -G audit lin</code>. Which groups is lin in now?</summary><p><code>lin</code> (the primary group) and <code>audit</code>. <code>-G</code> without <code>-a</code> replaced the supplementary list, so <code>share</code> and <code>wheel</code> are gone.</p></details>
+
+<h3>7. A new group needs a new login</h3>
+<!-- box: root -->
+<p>A program gets its groups when it starts, and keeps them. A change to <code>/etc/group</code> does not reach a shell that is already running. <code>id</code> shows both sides: <code>id USER</code> reads the files, so it shows a change at once; plain <code>id</code> shows the groups <b>this shell</b> holds.</p>
+<pre class="code"><code>usermod -aG share root
+id -nG
+id -nG root</code></pre>
+<pre class="out"><code>root
+root share</code></pre>
+<p>The files say root is in <code>share</code>; the shell that ran the command is not. On your machine: after you add yourself to a group, log out and back in, and only then expect the new access. Samba works the same way: it reads a user's groups when the client connects, so a client must disconnect and connect again before a new membership counts.</p>
+<details class="check"><summary>You run <code>sudo usermod -aG share $USER</code>, then <code>id</code>, and <code>share</code> is not in the list. Did the command fail?</summary><p>No. Plain <code>id</code> shows the groups your running shell started with. <code>id $USER</code> reads the files and will list <code>share</code>. Log out and in to get it in your shell.</p></details>
+
+<h3>8. Removing a user: userdel</h3>
+<!-- box: root -->
+<p><code>userdel NAME</code> removes the account and its own group, and <b>keeps</b> the home directory. <code>userdel -r NAME</code> removes the home directory and mail file as well.</p>
+<pre class="code"><code>useradd -m lin2
+userdel lin2
+getent passwd lin2
+echo $?</code></pre>
+<pre class="out"><code>2</code></pre>
+<p><code>getent</code> printed nothing and exited 2, its status for "no such entry". The home directory is still there, and its owner has turned into a number:</p>
+<pre class="code"><code>ls -ld /home/lin2</code></pre>
+<pre class="out"><code>drwx------ 2 1002 1002 40 Jan  1  2026 /home/lin2</code></pre>
+<p>This is idea 1 again: the directory stores <code>1002</code>, and <code>ls</code> found no name for it. Now 1002 is free, and the next new user gets it:</p>
+<pre class="code"><code>useradd -m lin3
+ls -ld /home/lin2</code></pre>
+<pre class="out"><code>drwx------ 2 lin3 lin3 40 Jan  1  2026 /home/lin2</code></pre>
+<p>lin3 now owns everything lin2 left behind, and nothing warned you. Even <code>-r</code> removes only the home directory; files the user owned anywhere else stay behind, owned by a bare number:</p>
+<pre class="code"><code>touch /srv/plan.txt
+chown lin3:lin3 /srv/plan.txt
+userdel -r lin3
+ls -d /home/lin3
+ls -l /srv/plan.txt</code></pre>
+<pre class="out"><code>ls: cannot access '/home/lin3': No such file or directory
+-rw-r--r-- 1 1002 1002 0 Jan  1  2026 /srv/plan.txt</code></pre>
+<p><code>chown</code> gives a file to another user (round 7). Before you delete a user who worked in a shared folder, give their files to someone else first.</p>
+<details class="check"><summary><code>ls -l</code> in a shared folder shows <code>1004</code> where an owner's name should be. What happened?</summary><p>The file's owner was user 1004, and that account no longer exists, so no name matches the number. The file is still there, and a new account given 1004 would own it.</p></details>

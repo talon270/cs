@@ -1,0 +1,50 @@
+<section data-id="r14.drop-wait">
+<p><b>The idea.</b> A <code>drop</code> rule discards the packet and sends nothing back, so the sender waits until its own timer ends.</p>
+<ol><li>The rule matches TCP port 445, and the probe connects to port 445.</li><li>No reply comes, and <code>timeout</code> kills the probe after 2 seconds with status 124.</li></ol>
+<p><b>Common wrong answer.</b> <code>1</code>. That is the answer for a reject, or for an open port with nothing listening. A drop is the one that makes a client hang.</p>
+</section>
+<section data-id="r14.first-match">
+<p><b>The idea.</b> A chain reads from the top and the first matching rule decides. Rules below it are not looked at for that packet.</p>
+<ol><li>The drop rule was added first, so it is first in the chain.</li><li>A packet for port 445 meets it, matches, and is dropped.</li><li>The accept rule below it is never reached, so the probe times out: 124.</li></ol>
+<p><b>Common wrong answer.</b> <code>1</code>, on the idea that a later accept overrides an earlier drop. Order, not recency, decides.</p>
+</section>
+<section data-id="r14.insert-order">
+<p><b>The idea.</b> <code>add</code> appends and <code>insert</code> prepends.</p>
+<ol><li>After the two adds the chain holds 80, then 445.</li><li><code>insert</code> puts 22 at the front.</li><li>The listing runs top to bottom: 22, 80, 445.</li></ol>
+<p><b>Common wrong answer.</b> 80, 445, 22. That is where <code>add</code> would put it.</p>
+</section>
+<section data-id="r14.load-twice">
+<p><b>The idea.</b> <code>nft -f</code> adds what the file says to what is already loaded. It does not replace the ruleset.</p>
+<ol><li>The first load creates the table, the chain and one rule.</li><li>The second finds the table and chain already there, and appends its rule again.</li><li>The chain now holds two copies, so <code>grep -c</code> counts 2.</li></ol>
+<p><b>Common wrong answer.</b> <code>1</code>. That needs <code>flush ruleset</code> as the file's first line.</p>
+</section>
+<section data-id="r14.lockout">
+<p><b>The idea.</b> A drop policy drops every packet that no rule accepts, and an open session's replies are packets too.</p>
+<ol><li>The chain is on the input hook, so it sees each packet that arrives, including the ones your SSH session depends on.</li><li>With no rule that accepts them, they are all dropped, and the session freezes.</li><li>The proof makes the same chain and connects to the machine itself: no answer, status 124.</li></ol>
+<p><b>Common wrong answer.</b> "Only new connections". Only a rule such as <code>ct state established,related accept</code> gives open connections that exemption.</p>
+</section>
+<section data-id="r14.smb-ports">
+<p><b>The idea.</b> Modern SMB runs directly on TCP port 445. The other ports belong to older or helper services.</p>
+<ol><li>139/tcp and 137, 138/udp are the NetBIOS layer, kept for old clients.</li><li>3702/udp and 5357/tcp are wsdd, which only makes the share show in Windows' Network view.</li><li>A client that types the server's address or name needs 445.</li></ol>
+<p><b>Common wrong answer.</b> 137 and 138. That is name lookup and browsing, and a client that connects by address does not use it.</p>
+</section>
+<section data-id="r14.ufw-enable">
+<p><b>The idea.</b> ufw stores the rules you give it, and loads them only when it is switched on.</p>
+<ol><li><code>ufw allow ...</code> adds a rule to ufw's list.</li><li>While ufw is off, the kernel has no such rule, so no packet is judged by it.</li><li><code>ufw enable</code> loads them and starts ufw at boot.</li></ol>
+<p><b>Common wrong answer.</b> "Needs a reboot". Enabling is enough; it loads the rules now.</p>
+</section>
+<section data-id="r14.lan-445">
+<p><b>The idea.</b> A rule is a test plus a verdict, and the test can name a source network.</p>
+<ol><li><code>nft add rule inet filter input</code> appends to the chain.</li><li><code>ip saddr 192.0.2.0/24</code> limits it to the LAN, and <code>tcp dport 445</code> names the port.</li><li><code>accept</code> is the verdict.</li></ol>
+<p><b>Common wrong answer.</b> Leaving out <code>ip saddr</code>. The rule works for the LAN and for every other address too.</p>
+</section>
+<section data-id="r14.base-chain">
+<p><b>The idea.</b> A chain joins the packet path only if it has a type, a hook and a priority. The policy is the verdict for a packet no rule took.</p>
+<ol><li><code>type filter hook input priority 0;</code> puts the chain on arriving packets.</li><li><code>policy drop;</code> sets the default.</li><li>The braces and semicolons are quoted, so the shell passes them to nft whole.</li></ol>
+<p><b>Common wrong answer.</b> No quotes. The shell then ends the command at the first <code>;</code> and nft gets half a chain.</p>
+</section>
+<section data-id="r14.ufw-allow">
+<p><b>The idea.</b> ufw's rule has the shape <code>allow from NETWORK to any app PROFILE</code>, and the profile for Samba on plain Arch is <code>CIFS</code>.</p>
+<ol><li><code>from 192.0.2.0/24</code> keeps the rule to the LAN.</li><li><code>app CIFS</code> stands for 137, 138/udp and 139, 445/tcp.</li><li>Run it with <code>sudo</code>, then <code>ufw enable</code> if ufw is off.</li></ol>
+<p><b>Common wrong answer.</b> <code>app Samba</code>. That profile exists only where <code>ufw-extras</code> is installed, as on CachyOS.</p>
+</section>

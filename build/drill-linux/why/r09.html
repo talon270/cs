@@ -1,0 +1,75 @@
+<section data-id="r09.child-ppid">
+<p><b>The idea.</b> A command the shell runs is its child, so the child's <code>$PPID</code> is the shell's <code>$$</code>.</p>
+<ol><li><code>echo "$$" &gt; me</code> writes this shell's PID.</li><li><code>bash -c</code> starts a new bash as a child of this shell. Its <code>$PPID</code> is this shell's PID, and it writes that to <code>parent</code>.</li><li>The two files hold the same number, so <code>cmp -s</code> succeeds and <code>echo same</code> runs.</li></ol>
+<p><b>Common wrong answer.</b> <code>different</code>, from reading <code>$$</code> in the child as the child's own PID. It would be, but the child prints <code>$PPID</code>, its parent's.</p>
+</section>
+<section data-id="r09.term-status">
+<p><b>The idea.</b> <code>kill</code> with no signal named sends TERM, 15. A process that a signal ended exits with 128 plus the signal's number.</p>
+<ol><li><code>sleep 100 &amp;</code> starts a background job; <code>$!</code> is its PID.</li><li><code>kill $!</code> sends TERM, and <code>sleep</code> does not catch it, so it ends.</li><li><code>wait $!</code> collects its status: 128 + 15 = 143.</li></ol>
+<p><b>Common wrong answer.</b> <code>0</code>, the status of <code>kill</code> itself, or of a plain <code>wait</code> with no PID. <code>wait $!</code> gives the job's own status.</p>
+</section>
+<section data-id="r09.kill-names">
+<p><b>The idea.</b> <code>kill -l</code> with numbers prints each signal's name, one per line, without the <code>SIG</code> prefix.</p>
+<ol><li>2 is INT, the signal Ctrl-C sends.</li><li>9 is KILL, which no program can catch.</li><li>15 is TERM, what <code>kill</code> sends by default.</li></ol>
+<p><b>Common wrong answer.</b> <code>SIGINT SIGKILL SIGTERM</code> on one line. The names come without the prefix, one per line.</p>
+</section>
+<section data-id="r09.not-yours">
+<p><b>The idea.</b> You may signal only your own processes. Signalling another user's is refused for who you are, so the message is <code>Operation not permitted</code>.</p>
+<ol><li>The script runs as ada; PID 1 is root's.</li><li><code>kill 1</code> is refused. bash's <code>kill</code> names the script and line, then the PID in brackets.</li><li><code>$?</code> is 1, and the script goes on to print it.</li></ol>
+<p><b>Common wrong answer.</b> <code>No such process</code>. That is the message for a PID nobody has. PID 1 always exists.</p>
+</section>
+<section data-id="r09.stopped-state">
+<p><b>The idea.</b> STOP freezes a process. <code>ps</code> shows it in state <code>T</code> until CONT arrives.</p>
+<ol><li><code>sleep 100 &amp;</code> starts a <code>sleep</code>, in state <code>S</code>: it waits for time to pass.</li><li><code>kill -STOP $!</code> stops it; <code>sleep 0.2</code> gives the kernel time to act on the signal.</li><li><code>ps -o s=,comm= -p $!</code> prints only that process's state and name, with no heading line: <code>T sleep</code>.</li></ol>
+<p><b>Common wrong answer.</b> Nothing, as if STOP ended the process. STOP pauses; only CONT, or KILL, changes it again.</p>
+</section>
+<section data-id="r09.trap-self">
+<p><b>The idea.</b> A trap runs its own code when a signal arrives, in place of the default, and then the shell goes on.</p>
+<ol><li><code>trap 'echo caught TERM' TERM</code> sets the trap.</li><li><code>kill $$</code> sends TERM to this shell. The trap runs, and prints <code>caught TERM</code>.</li><li>The trap does not exit, so the next line runs: <code>after</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>caught TERM</code> alone, as if a trap always ended the script. Only an <code>exit</code> inside the trap does that.</p>
+</section>
+<section data-id="r09.orphan">
+<p><b>The idea.</b> When a parent ends before its child, the kernel gives the orphan a new parent: PID 1.</p>
+<ol><li><code>bash -c</code> starts <code>sleep 100</code> in the background, writes its PID to <code>pid</code>, and ends at once.</li><li><code>sleep</code> keeps running, now without its parent, so PID 1 takes it in.</li><li><code>ps -o ppid=</code> prints its parent's PID with spaces in front; <code>tr -d ' '</code> takes them away: <code>1</code>.</li></ol>
+<p><b>Common wrong answer.</b> This shell's PID, the grandparent. The kernel never hands an orphan to its grandparent; it goes to PID 1, or on a desktop to a <code>systemd --user</code> that asked to take orphans in.</p>
+</section>
+<section data-id="r09.two-jobs">
+<p><b>The idea.</b> <code>jobs</code> lists this shell's background jobs by number. <code>+</code> marks the last one started, <code>-</code> the one before.</p>
+<ol><li><code>sleep 100 &amp;</code> is job 1.</li><li><code>sleep 200 &amp;</code> is job 2, and the most recent, so it gets the <code>+</code>.</li><li>Both are still running, and <code>jobs</code> shows each with its command and the <code>&amp;</code>.</li></ol>
+<p><b>Common wrong answer.</b> The <code>+</code> on job 1, as the first. The <code>+</code> is the job <code>%%</code> and <code>fg</code> with no number pick: the most recent.</p>
+</section>
+<section data-id="r09.kill-9">
+<p><b>The idea.</b> A program may catch or ignore TERM. It cannot catch or ignore KILL, 9: the kernel ends the process itself.</p>
+<ol><li>The box starts a <code>sleep</code> that ignores TERM, and sends it TERM: it is still running.</li><li><code>kill -9</code> ends it, and its status is 128 + 9 = 137.</li><li><code>kill -15</code> is TERM again. STOP only pauses it. HUP is another signal the program may catch.</li></ol>
+<p><b>Common wrong answer.</b> <code>kill -STOP</code>, because it also cannot be caught. It cannot, but it pauses the process and leaves it in memory, state <code>T</code>.</p>
+</section>
+<section data-id="r09.cont">
+<p><b>The idea.</b> CONT is the one signal that lets a stopped process run again. <code>fg</code> and <code>bg</code> send it.</p>
+<ol><li>STOP puts the <code>sleep</code> in state <code>T</code>.</li><li><code>kill -CONT</code> lets it run: it goes back to <code>S</code>, waiting for its time to pass.</li><li>TERM, HUP and INT would sit waiting until the process ran again; none of them resumes it.</li></ol>
+<p><b>Common wrong answer.</b> <code>TERM</code>, on the idea that it "wakes" the process to end it. TERM waits until the process runs again. Only KILL acts on a stopped process at once.</p>
+</section>
+<section data-id="r09.int-bg">
+<p><b>The idea.</b> In a script, bash starts every <code>&amp;</code> job with INT ignored, so a Ctrl-C meant for the script's foreground command does not end its background work.</p>
+<ol><li><code>sleep 100 &amp;</code> starts with INT ignored.</li><li><code>kill -INT $!</code> is delivered, and ignored.</li><li><code>ps</code> shows the <code>sleep</code> still in state <code>S</code>. A <code>wait $!</code> here would wait the full 100 seconds.</li></ol>
+<p><b>Common wrong answer.</b> It ends with 130. That is what INT does to a foreground command, or to a job started at a prompt, where job control is on.</p>
+</section>
+<section data-id="r09.pid1-arch">
+<p><b>The idea.</b> PID 1 is the first process the kernel starts. On Arch it is <code>systemd</code>.</p>
+<ol><li>The kernel starts one program, PID 1, and every other process descends from it.</li><li>On Arch that program is <code>systemd</code>: it starts the services, and <code>systemctl</code> (round 11) talks to it.</li><li>PID 1 also takes in orphans and collects their exit status.</li></ol>
+<p><b>Common wrong answer.</b> <code>bwrap</code>, from this round's lesson. That is PID 1 inside the box's own set of PIDs, not on your machine. The kernel is not a process with a PID, and your login shell starts long after boot.</p>
+</section>
+<section data-id="r09.pkill-name">
+<p><b>The idea.</b> <code>pkill</code> sends a signal, TERM by default, to every process whose name matches. <code>-x</code> makes the name match whole.</p>
+<ol><li>Two <code>sleep</code> processes are running.</li><li><code>pkill -x sleep</code> sends TERM to both.</li><li><code>wait</code> collects them; <code>pgrep -c sleep</code> then counts 0.</li></ol>
+<p><b>Common wrong answer.</b> <code>kill sleep</code>. <code>kill</code> takes PIDs or job numbers, not names, and refuses the word. <code>pkill sleep</code> works here too, but would also end a process named, say, <code>sleepwatch</code>.</p>
+</section>
+<section data-id="r09.kill-hard">
+<p><b>The idea.</b> When TERM is ignored, KILL ends the process: no program can catch or ignore it.</p>
+<ol><li>The test starts a <code>sleep</code> with TERM ignored, as a background job.</li><li><code>kill -9 $!</code> sends KILL to it.</li><li><code>wait $!</code> collects its status, 137; the <code>2&gt;/dev/null</code> hides bash's <code>Killed</code> line.</li></ol>
+<p><b>Common wrong answer.</b> <code>kill $!</code> again, or <code>kill -15 $!</code>. Both send TERM, which this process ignores. <code>kill -KILL $!</code> and <code>kill -9 %1</code> are also right.</p>
+</section>
+<section data-id="r09.ps-columns">
+<p><b>The idea.</b> <code>ps -o</code> takes a comma list of columns, in the order to print them. With no other option it lists the processes on your terminal.</p>
+<ol><li><code>pid</code> is the process's number, <code>ppid</code> its parent's.</li><li><code>s</code> is the state in one letter, <code>comm</code> the command name.</li><li>The test reads the heading line: <code>PID PPID S COMMAND</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>ps -ef</code> or <code>ps aux</code>. They list every process, with more columns than asked for, and the start time and CPU time among them.</p>
+</section>

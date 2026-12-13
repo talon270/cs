@@ -1,0 +1,70 @@
+<section data-id="r11.two-exec">
+<p><b>The idea.</b> A service that is not a <code>oneshot</code> may have one <code>ExecStart=</code>. <code>verify</code> loads the unit the way systemd does and refuses it.</p>
+<ol><li>The file has two <code>ExecStart=</code> lines, and no <code>Type=</code>, so the type is <code>simple</code>.</li><li><code>verify</code> prints its reason and a second line that names the unit.</li><li>A refusal exits 1, and <code>echo "status $?"</code> prints that.</li></ol>
+<p><b>Common wrong answer.</b> <code>status 0</code>, on the idea that the second line wins or that both run. Only a oneshot runs several commands.</p>
+</section>
+<section data-id="r11.typo-key">
+<p><b>The idea.</b> A key that systemd does not know is a warning. It ignores the line, loads the unit, and exits 0.</p>
+<ol><li>The warning names the file with its full path, the line (3) and the key.</li><li>The unit still has an <code>ExecStart=</code>, so nothing refuses it.</li><li>The exit status is 0, although the service will never restart.</li></ol>
+<p><b>Common wrong answer.</b> <code>status 1</code>. Only a refusal exits 1; a warning does not.</p>
+</section>
+<section data-id="r11.oneshot-restart">
+<p><b>The idea.</b> A oneshot ends when its command ends. <code>Restart=always</code> would start it again for ever, so systemd refuses the pair.</p>
+<ol><li><code>Type=oneshot</code> is allowed: it has one <code>ExecStart=</code>.</li><li><code>Restart=always</code> (and <code>on-success</code>) is not allowed with it.</li><li>The refusal exits 1.</li></ol>
+<p><b>Common wrong answer.</b> No message and <code>status 0</code>, from reading <code>Restart=always</code> as harmless. <code>on-failure</code> would be allowed.</p>
+</section>
+<section data-id="r11.bad-section">
+<p><b>The idea.</b> An unknown section is skipped, with its keys. A service whose only section is skipped has no <code>ExecStart=</code>.</p>
+<ol><li>Line 1 is <code>[Servce]</code>, an unknown section, and <code>verify</code> says so, with the path.</li><li>With the section gone, the unit has no <code>ExecStart=</code>, and systemd refuses it.</li><li>Three lines print, and the status is 1.</li></ol>
+<p><b>Common wrong answer.</b> Only the first line, with <code>status 0</code>. The warning is not the whole result: what it skipped matters.</p>
+</section>
+<section data-id="r11.cat-merged">
+<p><b>The idea.</b> systemd reads the packaged unit first and then each drop-in, and <code>cat-config</code> prints the files in that order, each under a line that names it.</p>
+<ol><li>The first block is the file in <code>usr/lib/systemd/system</code>, the packaged one.</li><li>A blank line, then the drop-in's path and its lines.</li><li>For <code>Restart=</code>, which takes one value, the later <code>always</code> beats the earlier <code>no</code>.</li></ol>
+<p><b>Common wrong answer.</b> One merged block with <code>Restart=always</code> only. systemd reads both files, but the command shows each file whole.</p>
+</section>
+<section data-id="r11.calendar">
+<p><b>The idea.</b> <code>systemd-analyze calendar</code> fills in what a short schedule leaves out, and prints the result as the normalized form.</p>
+<ol><li>The first line repeats your text.</li><li>The second adds the seconds: <code>03:00</code> becomes <code>03:00:00</code>.</li><li><code>head -2</code> cuts the lines about the next run, which depend on the clock.</li></ol>
+<p><b>Common wrong answer.</b> A form with the date filled in, such as <code>2026-12-14</code>. <code>*-*-*</code> stays, because the schedule is every day.</p>
+</section>
+<section data-id="r11.start-enable">
+<p><b>The idea.</b> <code>start</code> changes the service now. <code>enable</code> changes what happens at boot. They never do each other's work.</p>
+<ol><li><code>start</code> runs the program, and nothing is written for the next boot.</li><li>At reboot systemd starts what is enabled, and Samba is not.</li><li>The cure is <code>systemctl enable --now smb</code>.</li></ol>
+<p><b>Common wrong answer.</b> "Yes, systemd remembers". It does not remember what ran, only what is enabled.</p>
+</section>
+<section data-id="r11.mask">
+<p><b>The idea.</b> <code>disable</code> removes the boot link only. <code>mask</code> links the unit file to <code>/dev/null</code>, so no start request finds a unit.</p>
+<ol><li>Another unit that <code>Wants=</code> foo, or a person, can still start a disabled unit.</li><li>A masked unit refuses every start.</li><li><code>unmask</code> puts it back.</li></ol>
+<p><b>Common wrong answer.</b> <code>stop</code>: it ends the running program once, and nothing stops the next start.</p>
+</section>
+<section data-id="r11.edit-where">
+<p><b>The idea.</b> <code>systemctl edit</code> writes a drop-in under <code>/etc</code>, and an update of the package never touches <code>/etc</code>.</p>
+<ol><li>The drop-in folder is named after the unit: <code>smb.service.d</code>.</li><li>The file is <code>override.conf</code>, read after the packaged unit.</li><li>(<code>--full</code> copies the whole unit into <code>/etc</code> instead. The plain form is the drop-in.)</li></ol>
+<p><b>Common wrong answer.</b> <code>/etc/smb.conf</code>. That is Samba's own config, read by the program; systemd never reads it.</p>
+</section>
+<section data-id="r11.warn-exit">
+<p><b>The idea.</b> The exit status of <code>verify</code> says whether systemd refused the unit, not whether it printed a line.</p>
+<ol><li>The key is unknown, so systemd skips it.</li><li>The unit still loads: it has an <code>ExecStart=</code>.</li><li>The status is 0, which the box ran.</li></ol>
+<p><b>Common wrong answer.</b> <code>1</code>, from "any message is a failure". A script must read the text as well as the status.</p>
+</section>
+<section data-id="r11.dropin-append">
+<p><b>The idea.</b> For a list key, a drop-in adds a line and does not replace the old one.</p>
+<ol><li>The unit now has two <code>ExecStart=</code> lines.</li><li>It is not a oneshot, so <code>verify</code> refuses it, with "more than one ExecStart".</li><li>The fix is the next card: an empty <code>ExecStart=</code> first.</li></ol>
+<p><b>Common wrong answer.</b> "The drop-in replaces it". That holds for <code>Restart=</code> and other single-value keys, not for lists.</p>
+</section>
+<section data-id="r11.escape-path">
+<p><b>The idea.</b> <code>--path</code> turns an absolute path into a unit name: slashes become dashes, and a real dash becomes <code>\x2d</code>.</p>
+<ol><li><code>/srv/my-data</code> loses its leading slash and the slash between <code>srv</code> and <code>my-data</code> becomes <code>-</code>.</li><li>The dash inside <code>my-data</code> is written <code>\x2d</code>, so the name can be turned back.</li><li>The answer is <code>srv-my\x2ddata</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>srv-my-data</code>. It would turn back into <code>/srv/my/data</code>.</p>
+</section>
+<section data-id="r11.verify-cmd">
+<p><b>The idea.</b> <code>systemd-analyze verify FILE</code> loads the unit and reports, and starts nothing.</p>
+<ol><li>It takes the file name as its argument.</li><li>The file has two <code>ExecStart=</code> lines, so it prints the refusal.</li><li>The test adds <code>echo "status $?"</code>, which prints 1.</li></ol>
+<p><b>Common wrong answer.</b> <code>systemctl start d.service</code>. That starts the unit, and the box could not run it; <code>verify</code> only reads.</p>
+</section>
+<section data-id="r11.reset-exec">
+<p><b>The idea.</b> An empty <code>ExecStart=</code> empties the list that has been built so far. The next line then starts a list of one.</p>
+<ol><li>The packaged file gave <code>sleep 100</code>.</li><li>Your line <code>ExecStart=</code> removes it.</li><li><code>ExecStart=/usr/bin/sleep 5</code> follows, so the unit has one command, and <code>verify</code> is silent: <code>status 0</code>.</li></ol>
+<p><b>Common wrong answer.</b> A second full command, or a line that says <code>ExecStart=none</code>. Both leave two commands, or run a program named <code>none</code>.</p>
+</section>

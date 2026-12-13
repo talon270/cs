@@ -1,0 +1,160 @@
+<div class="lesson-map"><b>What you need first:</b> round 4 (<code>$?</code> and quoting), round 5 (users, groups, <code>usermod -aG</code>) and round 6 (root ignores the bits). A fresh Arch install has one account, root, and no sudo. This round makes the step every later round leans on: you work as yourself, and borrow root for one command at a time. Rounds 10, 11 and 15 put <code>sudo</code> in front of almost every line.
+<ol><li>root: the account the bits do not stop</li><li>sudo: root for one command</li><li>Who may use sudo: wheel and the sudoers rule</li><li>visudo: an edit that is checked before it is saved</li><li>Drop-in files in /etc/sudoers.d</li><li>Running as someone else: sudo -u, sudo -i and su</li><li>What sudo does not reach: built-ins and redirection</li></ol></div>
+
+<h3>1. root: the account the bits do not stop</h3>
+<!-- box: root -->
+<p><b>root is the user with id 0, and the kernel lets id 0 do almost anything.</b> The name does not matter; the number does.</p>
+<pre class="code"><code>id
+whoami</code></pre>
+<pre class="out"><code>uid=0(root) gid=0(root) groups=0(root)
+root</code></pre>
+<p>Round 6 showed that root reads a file whose mode gives nobody anything:</p>
+<pre class="code"><code>echo secret &gt; f
+chmod 000 f
+cat f</code></pre>
+<pre class="out"><code>secret</code></pre>
+<p><b>So do your daily work as a normal user.</b> A mistyped <code>rm -r</code> as ada can only remove ada's files. The same line as root can remove the system. Every program you start as root also runs as root, with the same reach.</p>
+<details class="check"><summary>You rename the account <code>root</code> to <code>boss</code> in <code>/etc/passwd</code>, and keep its uid 0. Is <code>boss</code> still all-powerful?</summary><p>Yes. The kernel checks the number, 0, not the name.</p></details>
+
+<h3>2. sudo: root for one command</h3>
+<p><b><code>sudo</code> runs one command as root, after it checks two things:</b> that you are who you say (your password), and that the rules let you do this (the next idea). It asks for <b>your</b> password, not root's. So nobody has to share the root password, and every root action has a name on it.</p>
+<p>On your machine, this asks for your password, then prints <code>root</code>:</p>
+<!-- no-check -->
+<pre class="code"><code>sudo whoami</code></pre>
+<p>sudo then remembers you for a few minutes (5, unless your rules say otherwise) in that terminal, so the next <code>sudo</code> does not ask. <code>sudo -k</code> makes it forget, and the next <code>sudo</code> asks again.</p>
+<p><b>The box cannot run sudo for ada.</b> sudo is a setuid program: it starts as root whoever runs it. The sandbox sets a "no new privileges" flag that blocks exactly that, and sudo says so and stops:</p>
+<pre class="code"><code>sudo whoami</code></pre>
+<pre class="out"><code>sudo: The "no new privileges" flag is set, which prevents sudo from running as root.
+sudo: If sudo is running in a container, you may need to adjust the container configuration to disable the flag.</code></pre>
+<p>So in the rest of this round, the box runs sudo as root, and asks it about ada and lin.</p>
+<p class="tip"><b>In your fish.</b> bash's <code>sudo !!</code> (run the last command again with sudo) does not work in fish. Press <b>Alt+S</b>: fish puts <code>sudo</code> in front of the line you are typing, or of the last command when the line is empty.</p>
+<details class="check"><summary>You ran <code>sudo pacman -Syu</code> a minute ago. You now type <code>sudo -k</code>, then <code>sudo whoami</code>. Does sudo ask for a password?</summary><p>Yes. <code>-k</code> threw away the remembered login, so the next <code>sudo</code> asks again.</p></details>
+
+<h3>3. Who may use sudo: wheel and the sudoers rule</h3>
+<!-- box: root fx=sudoers -->
+<p><b>sudo reads its rules from <code>/etc/sudoers</code>.</b> Arch's own file is long and almost all comments, and the line that lets the group <code>wheel</code> use sudo starts commented out. The box's file is three lines:</p>
+<pre class="code"><code>cat /etc/sudoers</code></pre>
+<pre class="out"><code>root ALL=(ALL:ALL) ALL
+%wheel ALL=(ALL:ALL) ALL
+@includedir /etc/sudoers.d</code></pre>
+<p>Read the <code>%wheel</code> rule in four parts:</p>
+<table><tr><th>Part</th><th>Here</th><th>Means</th></tr>
+<tr><td>who</td><td><code>%wheel</code></td><td>every member of the group <code>wheel</code>; <code>%</code> marks a group, a bare word is a user</td></tr>
+<tr><td>on which host</td><td><code>ALL</code></td><td>any machine that reads this file</td></tr>
+<tr><td>as whom</td><td><code>(ALL:ALL)</code></td><td>as any user, and with any group</td></tr>
+<tr><td>which commands</td><td><code>ALL</code></td><td>any command</td></tr></table>
+<p><b><code>wheel</code> is only a name.</b> The group gives nothing by itself; the rule that names it does. That is why the guide adds you to <code>wheel</code> <i>and</i> uncomments the rule.</p>
+<p><code>sudo -l</code> lists what you may do. As root, <code>-U</code> asks for another user. ada is in <code>wheel</code>, lin is not:</p>
+<pre class="code"><code>sudo -l -U ada</code></pre>
+<pre class="out"><code>User ada may run the following commands on drillbox:
+    (ALL : ALL) ALL</code></pre>
+<pre class="code"><code>sudo -l -U lin</code></pre>
+<pre class="out"><code>User lin is not allowed to run sudo on drillbox.</code></pre>
+<p>Your machine's <code>sudo -l</code> may print a block of <code>Matching Defaults entries</code> first: those are the <code>Defaults</code> lines of your sudoers, and the box's file has none. The box also gives sudo a four-line PAM file that lets root in with no password, so <code>-l -U</code> runs here; yours asks for your password.</p>
+<p>Add lin to <code>wheel</code> (round 5: <code>-aG</code>, never bare <code>-G</code>) and ask again:</p>
+<pre class="code"><code>usermod -aG wheel lin</code></pre>
+<pre class="code"><code>sudo -l -U lin</code></pre>
+<pre class="out"><code>User lin may run the following commands on drillbox:
+    (ALL : ALL) ALL</code></pre>
+<p>sudo reads the group list when it runs, so the answer changes at once. lin's open shells still carry the old group list until lin logs in again (round 5).</p>
+<details class="check"><summary>The rule reads <code>lin ALL=(ALL:ALL) ALL</code>, with no <code>%</code>. Who does it cover?</summary><p>The user lin only. Without <code>%</code>, the first word is a user name.</p></details>
+
+<h3>4. visudo: an edit that is checked before it is saved</h3>
+<p><b>Never edit sudoers with a plain editor.</b> One typo in it and sudo refuses to run at all, for everyone. If root has no password, you have then lost every way to fix it. <code>visudo</code> opens a copy, and when you save, it checks the syntax before it puts the copy in place.</p>
+<p><code>visudo -c -f file</code> runs that check on any file, without installing it. ada can check a draft in ada's own home. Here the rule has lost its last part:</p>
+<pre class="code"><code>echo '%wheel ALL=(ALL:ALL)' &gt; draft
+visudo -c -f draft</code></pre>
+<pre class="out"><code>draft:1:21: syntax error
+%wheel ALL=(ALL:ALL)
+                    ^</code></pre>
+<p><code>1:21</code> is line 1, column 21, and the caret points there: after <code>(ALL:ALL)</code>, a command list must follow. Put it back:</p>
+<pre class="code"><code>echo '%wheel ALL=(ALL:ALL) ALL' &gt; draft
+visudo -c -f draft</code></pre>
+<pre class="out"><code>draft: parsed OK</code></pre>
+<p>When an edit in <code>visudo</code> fails the check, visudo does not save. It asks <code>What now?</code>, and <code>e</code> takes you back to the editor.</p>
+<p><b>visudo needs an editor, and base Arch has none it knows.</b> It looks at <code>SUDO_EDITOR</code>, then <code>VISUAL</code>, then <code>EDITOR</code>, and with none of them set it falls back to <code>vi</code>, which base Arch does not install:</p>
+<pre class="code"><code>visudo -f draft</code></pre>
+<pre class="out"><code>visudo: no editor found (editor path = /usr/bin/vi)</code></pre>
+<p>Name an editor for that one command. Here the editor is <code>cat</code>, so you can see what visudo hands it: a copy called <code>draft.tmp</code>, which <code>cat</code> prints and does not change:</p>
+<pre class="code"><code>EDITOR=cat visudo -f draft</code></pre>
+<pre class="out"><code>%wheel ALL=(ALL:ALL) ALL
+visudo: draft.tmp unchanged</code></pre>
+<p><b><code>NAME=value command</code> sets a variable for that one command only.</b> The shell you type in does not keep it:</p>
+<pre class="code"><code>X=1 bash -c 'echo "inside: $X"'
+echo "after: [$X]"</code></pre>
+<pre class="out"><code>inside: 1
+after: []</code></pre>
+<p>So on your machine, as root right after the install, or later as yourself:</p>
+<!-- no-check -->
+<pre class="code"><code>EDITOR=nano visudo
+sudo EDITOR=nano visudo</code></pre>
+<p class="tip"><b>In your fish.</b> fish 3.1 and later accept <code>NAME=value command</code> too, and it means the same: the variable lives for that one command.</p>
+<pre class="code"><code>fish --no-config -c 'X=1 bash -c "echo inside: \$X"; echo "after: [$X]"'</code></pre>
+<pre class="out"><code>inside: 1
+after: []</code></pre>
+<details class="check"><summary>You type <code>EDITOR=nano visudo</code>, save, and quit. Then you type <code>visudo</code> alone. Which editor opens?</summary><p>None: it stops with <code>no editor found</code> again. The prefix set <code>EDITOR</code> for the first command only.</p></details>
+
+<h3>5. Drop-in files in /etc/sudoers.d</h3>
+<!-- box: root fx=sudoers -->
+<p><b>A rule can live in its own file under <code>/etc/sudoers.d</code>,</b> because the last line of the main file, <code>@includedir /etc/sudoers.d</code>, reads every file there. Arch's sudoers has that line too. Then the main file stays as the package shipped it, and you remove the rule by removing one file. On your machine: <code>EDITOR=nano visudo -f /etc/sudoers.d/10-wheel</code>.</p>
+<p>A rule can also be narrow: one user, one command, as root only. Write a file by hand, and check everything with <code>visudo -c</code>:</p>
+<pre class="code"><code>echo 'lin ALL=(root) /usr/bin/systemctl restart smb' &gt; /etc/sudoers.d/10-lin
+visudo -c</code></pre>
+<pre class="out"><code>/etc/sudoers: parsed OK
+/etc/sudoers.d/10-lin: bad permissions, should be mode 0440</code></pre>
+<p><b>The mode must be 0440:</b> read for root and the group root, nothing else. A file written with <code>echo</code> gets 644 (round 7's umask). <code>visudo -f</code> sets the right mode for you; a hand-written file needs <code>chmod</code>:</p>
+<pre class="code"><code>chmod 440 /etc/sudoers.d/10-lin
+visudo -c</code></pre>
+<pre class="out"><code>/etc/sudoers: parsed OK
+/etc/sudoers.d/10-lin: parsed OK</code></pre>
+<pre class="code"><code>sudo -l -U lin</code></pre>
+<pre class="out"><code>User lin may run the following commands on drillbox:
+    (root) /usr/bin/systemctl restart smb</code></pre>
+<p>lin may restart Samba as root, and nothing else. The command is a full path, so lin cannot put another program called <code>systemctl</code> first in the <code>PATH</code>.</p>
+<p><b>sudo skips a file whose name has a dot in it, or ends in <code>~</code>.</b> So an editor's backup copy is never read as a rule. Name the same file <code>10-lin.conf</code> and the rule is gone:</p>
+<pre class="code"><code>mv /etc/sudoers.d/10-lin /etc/sudoers.d/10-lin.conf
+sudo -l -U lin</code></pre>
+<pre class="out"><code>User lin is not allowed to run sudo on drillbox.</code></pre>
+<details class="check"><summary>You save a rule as <code>/etc/sudoers.d/samba.rules</code> with <code>visudo -f</code>, and <code>visudo -c</code> is happy. The rule still does nothing. Why?</summary><p>The name has a dot, so <code>@includedir</code> skips the file. Call it <code>samba-rules</code>.</p></details>
+
+<h3>6. Running as someone else: sudo -u, sudo -i and su</h3>
+<!-- box: root fx=sudoers -->
+<p><b><code>sudo -u name command</code> runs one command as that user.</b> The guide uses it to test what a Samba user can really touch. It works for an account with no login shell too, because it starts the command directly.</p>
+<pre class="code"><code>sudo -u lin touch /home/lin/hello</code></pre>
+<pre class="code"><code>stat -c '%U %n' /home/lin/hello</code></pre>
+<pre class="out"><code>lin /home/lin/hello</code></pre>
+<pre class="code"><code>sudo -u lin id</code></pre>
+<pre class="out"><code>uid=1001(lin) gid=1001(lin) groups=1001(lin),1100(share)</code></pre>
+<p>ada's home is mode 700 (round 6), so lin gets nowhere in it, even though root asked:</p>
+<pre class="code"><code>sudo -u lin ls /home/ada</code></pre>
+<pre class="out"><code>ls: cannot open directory '/home/ada': Permission denied</code></pre>
+<p>Three more forms, which the box does not run because each one waits for a keyboard:</p>
+<table><tr><th>Command</th><th>What it does</th></tr>
+<tr><td><code>sudo -i</code></td><td>a root login shell, in <code>/root</code>, for a long stretch of admin work; <code>exit</code> leaves it</td></tr>
+<tr><td><code>sudo -s</code></td><td>a root shell that stays in the current directory</td></tr>
+<tr><td><code>su - lin</code></td><td>log in as lin: asks for <b>lin's</b> password, and lin needs a real login shell</td></tr></table>
+<details class="check"><summary>The Samba account <code>smb1</code> has the shell <code>/usr/bin/nologin</code>. Which of <code>su - smb1</code> and <code>sudo -u smb1 ls /srv</code> can show you what smb1 sees?</summary><p><code>sudo -u smb1 ls /srv</code>. <code>su -</code> starts smb1's login shell, which is <code>nologin</code>, so it refuses; <code>sudo -u</code> runs <code>ls</code> directly.</p></details>
+
+<h3>7. What sudo does not reach: built-ins and redirection</h3>
+<!-- box: root fx=sudoers -->
+<p><b>sudo runs a program. Your shell does everything else on the line.</b> Two traps follow from that.</p>
+<p>First, <code>cd</code> is part of the shell (a built-in), not a program, so sudo has nothing to run:</p>
+<pre class="code"><code>sudo cd /root</code></pre>
+<pre class="out"><code>sudo: cd: command not found
+sudo: "cd" is a shell built-in command, it cannot be run directly.
+sudo: the -s option may be used to run a privileged shell.
+sudo: the -D option may be used to run a command in a specific directory.</code></pre>
+<p>Second, <b>a <code>&gt;</code> is opened by your shell, as you, before sudo starts.</b> sudo only runs <code>echo</code>. The box shows it from the other side: root's shell, and <code>echo</code> as lin. The file belongs to root, who opened it:</p>
+<pre class="code"><code>sudo -u lin echo hi &gt; note</code></pre>
+<pre class="code"><code>stat -c '%U %n' note</code></pre>
+<pre class="out"><code>root note</code></pre>
+<p>On your machine it is the other way round: <code>sudo echo hi &gt; /etc/motd</code> runs <code>echo</code> as root, but your own shell opens <code>/etc/motd</code>, and you may not write there, so you get <code>Permission denied</code>. <b>The fix is <code>tee</code>,</b> which opens the file itself, so it opens it as whoever sudo makes it:</p>
+<pre class="code"><code>echo hi | sudo -u lin tee /home/lin/note</code></pre>
+<pre class="out"><code>hi</code></pre>
+<pre class="code"><code>stat -c '%U %n' /home/lin/note</code></pre>
+<pre class="out"><code>lin /home/lin/note</code></pre>
+<p><code>tee</code> also prints what it writes; add <code>&gt; /dev/null</code> to hide it. On your machine, to add a line to a root-owned file:</p>
+<!-- no-check -->
+<pre class="code"><code>echo 'line' | sudo tee -a /etc/some.conf &gt; /dev/null</code></pre>
+<p><code>-a</code> adds to the end; without it, <code>tee</code> empties the file first, as <code>&gt;</code> does.</p>
+<details class="check"><summary>Why does <code>sudo sh -c 'echo hi &gt; /etc/motd'</code> work where <code>sudo echo hi &gt; /etc/motd</code> fails?</summary><p>The quotes hide the <code>&gt;</code> from your shell. sudo starts <code>sh</code> as root, and that root shell opens the file.</p></details>

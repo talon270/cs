@@ -60,8 +60,8 @@ CARDS = [
               "code, pick the rule. Every output answer was printed by gcc and clang, never typed.",
          tags=["14 rounds", "SM-2 spacing", "recall, not just recognition",
                "writes only its own key"]),
-    # No round count in the text: the rounds ship one at a time, so a number here
-    # goes stale. The card total is read from the content at build time.
+    # All 18 rounds shipped 2026-12-13, so the tag names the count; the card
+    # total is still read from the content at build time.
     dict(slug="ldrill", href="linux-drill.html", key="studyTools.ldrill.v1", name="Linux drill",
          sub="learn, then review", accent="#006B68",
          line="Linux on Arch from the first prompt to a working Samba share &mdash; a lesson "
@@ -69,7 +69,7 @@ CARDS = [
               "Predict the output, write the command, pick the rule. Every output answer was "
               "printed by a command run in a sandbox, never typed; what a sandbox cannot run "
               "is tagged &ldquo;not run here&rdquo;.",
-         tags=["SM-2 spacing", "outputs run in a sandbox", "writes only its own key"]),
+         tags=["18 rounds", "SM-2 spacing", "outputs run in a sandbox", "writes only its own key"]),
     dict(slug="dsdrill", href="ds-drill.html", key="studyTools.dsdrill.v1", name="DS drill",
          sub="learn, then review", accent="#8A2F7A",
          line="CSD102 Data Structures in C &mdash; lists, stacks and queues, trees, graphs, "

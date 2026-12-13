@@ -1,0 +1,83 @@
+<section data-id="r02.mkdir-parent">
+<p><b>The idea.</b> <code>mkdir</code> makes one directory, inside a parent that must already exist. <code>-p</code> makes the missing parents too.</p>
+<ol><li>The directory is empty, so <code>proj</code> does not exist.</li><li><code>mkdir proj/src</code> needs <code>proj</code> to put <code>src</code> in, finds nothing, and stops.</li><li>It makes nothing at all: not <code>proj</code> either.</li></ol>
+<p><b>Common wrong answer.</b> No output, as if both directories were made. That is what <code>mkdir -p proj/src</code> does.</p>
+</section>
+<section data-id="r02.cp-no-r">
+<p><b>The idea.</b> <code>cp</code> copies files. A directory needs <code>-r</code>; without it, <code>cp</code> skips the directory and says so.</p>
+<ol><li><code>mkdir notes</code> makes a directory.</li><li><code>cp notes bak</code> sees a directory and no <code>-r</code>: it prints the message and copies nothing.</li><li><code>ls</code> shows only <code>notes</code>. There is no <code>bak</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>bak  notes</code>. The copy never happened; <code>cp -r notes bak</code> makes it.</p>
+</section>
+<section data-id="r02.cp-r-twice">
+<p><b>The idea.</b> When the last name is an existing directory, <code>cp</code> copies <i>into</i> it. So the same <code>cp -r</code> line does a different thing the second time.</p>
+<ol><li>First <code>cp -r notes bak</code>: <code>bak</code> does not exist, so it becomes the copy and holds <code>a.txt</code>.</li><li>Second <code>cp -r notes bak</code>: <code>bak</code> now exists, so <code>notes</code> is copied inside it as <code>bak/notes</code>.</li><li><code>ls bak</code> shows both: <code>a.txt  notes</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>a.txt</code>, as if the second copy replaced the first. It nests instead. Scripts that back up with <code>cp -r</code> grow a new level on every run this way.</p>
+</section>
+<section data-id="r02.mv-three">
+<p><b>The idea.</b> With three or more names, <code>mv</code> moves every name but the last into the last, so the last must be a directory that exists.</p>
+<ol><li><code>a.txt</code> and <code>b.txt</code> exist; <code>c.txt</code> does not.</li><li><code>mv a.txt b.txt c.txt</code> means "move a.txt and b.txt into the directory c.txt".</li><li>There is no <code>c.txt</code> to move into, so <code>mv</code> refuses and moves nothing.</li></ol>
+<p><b>Common wrong answer.</b> No output, with the files renamed in a chain. <code>mv</code> never renames more than one name at a time.</p>
+</section>
+<section data-id="r02.rmdir-full">
+<p><b>The idea.</b> <code>rmdir</code> removes only an empty directory. That is its safety: it can never take files with it.</p>
+<ol><li><code>old</code> holds <code>a.txt</code>.</li><li><code>rmdir old</code> sees a file inside and refuses.</li></ol>
+<p><b>Common wrong answer.</b> No output, with <code>old</code> removed. That needs <code>rm -r old</code>.</p>
+</section>
+<section data-id="r02.glob-one">
+<p><b>The idea.</b> In a glob, <code>?</code> matches exactly one character. <code>*</code> matches any number, none included.</p>
+<ol><li><code>a1</code> and <code>a2</code>: <code>a</code> plus one character. Both match.</li><li><code>a10</code>: <code>a</code> plus two characters. No match.</li><li><code>b1</code> does not start with <code>a</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>a1 a10 a2</code>. That is <code>echo a*</code>.</p>
+</section>
+<section data-id="r02.glob-none">
+<p><b>The idea.</b> When a glob matches no file, bash leaves it as it is. The command then receives the pattern itself as a name.</p>
+<ol><li>The only file is <code>a.txt</code>, so <code>*.log</code> matches nothing.</li><li>bash runs <code>rm</code> with the argument <code>*.log</code>, star and all.</li><li><code>rm</code> looks for a file literally named <code>*.log</code>, finds none, and says so.</li></ol>
+<p><b>Common wrong answer.</b> No output, as if nothing to remove were fine. That is <code>rm -f *.log</code>. In fish the line does not run at all: fish reports that no file matches the wildcard.</p>
+</section>
+<section data-id="r02.glob-hidden">
+<p><b>The idea.</b> A name that starts with a dot is hidden, and <code>*</code> does not match it.</p>
+<ol><li>The directory holds <code>.env</code>, <code>a.txt</code> and <code>b.txt</code>.</li><li>bash expands <code>*</code> to the names that do not start with a dot, sorted.</li><li><code>echo</code> prints them on one line.</li></ol>
+<p><b>Common wrong answer.</b> <code>.env a.txt b.txt</code>. This is also why <code>rm *</code> leaves dot files behind, and why <code>ls -A</code> exists.</p>
+</section>
+<section data-id="r02.space-split">
+<p><b>The idea.</b> The shell splits a line into words at spaces before the command sees it.</p>
+<ol><li><code>touch my notes.txt</code> reaches <code>touch</code> as two names: <code>my</code> and <code>notes.txt</code>.</li><li><code>touch</code> makes both.</li><li><code>ls</code> lists them in columns, two spaces apart.</li></ol>
+<p><b>Common wrong answer.</b> <code>'my notes.txt'</code>, one file. That needs quotes: <code>touch "my notes.txt"</code>.</p>
+</section>
+<section data-id="r02.rm-tree">
+<p><b>The idea.</b> <code>rm -r</code> removes a directory and everything below it.</p>
+<ol><li><code>rmdir old</code> refuses: <code>old</code> is not empty.</li><li><code>rm old</code> refuses: <code>old</code> is a directory.</li><li><code>rm -f old</code> is still a plain <code>rm</code>, and still refuses a directory. <code>-f</code> only stops the questions and the complaint about missing names.</li></ol>
+<p>There is no trash. Check the line before you run it.</p>
+</section>
+<section data-id="r02.who-expands">
+<p><b>The idea.</b> The shell expands globs before the command starts. The command receives a plain list of names.</p>
+<p>The proof: <code>echo</code> knows nothing about files, yet <code>echo *.txt</code> prints <code>a.txt b.txt</code>. The names came from the shell.</p>
+<p><b>Common wrong answer.</b> "<code>rm</code> matches it." Then every command would need its own matching code. It does not: the shell does it once, for all of them.</p>
+</section>
+<section data-id="r02.mv-dir">
+<p><b>The idea.</b> <code>mv</code> renames a directory as it renames a file. It has no <code>-r</code>, because it moves the name, not the contents.</p>
+<ol><li><code>mv -r</code> is an error: <code>mv</code> has no such option.</li><li><code>cp drafts final</code> refuses a directory without <code>-r</code>, and would copy, not rename.</li><li><code>rmdir</code> removes; it does not rename.</li></ol>
+</section>
+<section data-id="r02.brace-glob">
+<p><b>The idea.</b> Brace expansion makes words from a list without looking at the disk. A glob only matches names that exist.</p>
+<ol><li><code>{x,y}.txt</code> becomes <code>x.txt y.txt</code>, files or no files.</li><li><code>[xy].txt</code>, <code>?.txt</code> and <code>*.txt</code> are globs. In an empty directory they match nothing, so bash prints each pattern unchanged.</li></ol>
+</section>
+<section data-id="r02.make-tree">
+<p><b>The idea.</b> <code>mkdir -p</code> makes every missing directory in the path, and is quiet when they already exist.</p>
+<p><b>Step by step.</b> <code>proj</code>, <code>proj/src</code> and <code>proj/src/lib</code> are made in that order. The test lists the deepest one.</p>
+<p><b>Common wrong answer.</b> <code>mkdir proj/src/lib</code>, which fails because <code>proj</code> does not exist. <code>mkdir proj proj/src proj/src/lib</code> also works, but it is three names, and it fails if one already exists.</p>
+</section>
+<section data-id="r02.copy-dir">
+<p><b>The idea.</b> Copying a directory needs <code>-r</code>.</p>
+<p><b>Step by step.</b> <code>notes.bak</code> does not exist, so <code>cp -r notes notes.bak</code> makes it a copy of <code>notes</code>, with <code>a.txt</code> and <code>b.txt</code> inside.</p>
+<p><b>Common wrong answer.</b> <code>cp notes notes.bak</code>, which skips the directory. And run <code>cp -r</code> a second time, and the copy nests as <code>notes.bak/notes</code>.</p>
+</section>
+<section data-id="r02.move-logs">
+<p><b>The idea.</b> A glob hands <code>mv</code> every matching name, and the last name, a directory, receives them all.</p>
+<p><b>Step by step.</b> bash expands <code>mv *.log logs</code> to <code>mv a.log b.log logs</code>. <code>logs</code> is a directory, so both files move into it. <code>notes.txt</code> does not match and stays.</p>
+<p><b>Common wrong answer.</b> <code>mv *.log</code> with no target: two names, so bash runs <code>mv a.log b.log</code>, which renames <code>a.log</code> over <code>b.log</code> and loses one file. <code>mv logs/ *.log</code> has the order backwards. <code>mv *.log logs/</code>, with the slash, is also right.</p>
+</section>
+<section data-id="r02.space-name">
+<p><b>The idea.</b> Quotes keep a name with a space in it as one word.</p>
+<p><b>Step by step.</b> <code>touch "my notes.txt"</code> passes one argument, <code>my notes.txt</code>, and makes one file. The test pipes <code>ls</code> through <code>cat</code>, so the name prints bare, one per line.</p>
+<p><b>Common wrong answer.</b> <code>touch my notes.txt</code>, which makes two files. Single quotes, <code>'my notes.txt'</code>, work too, and so does <code>my\ notes.txt</code>.</p>
+</section>

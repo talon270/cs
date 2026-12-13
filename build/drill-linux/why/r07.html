@@ -1,0 +1,85 @@
+<section data-id="r07.symbolic-add">
+<p><b>The idea.</b> A letter mode changes only the bits it names. <code>g+r,o+r</code> adds <code>r</code> to the group and to everyone else, and leaves the owner alone.</p>
+<ol><li><code>chmod 600 f</code> gives <code>rw-------</code>.</li><li><code>g+r</code> adds <code>r</code> to the group: <code>rw-r-----</code>.</li><li><code>o+r</code> adds <code>r</code> to everyone else: <code>rw-r--r--</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>----r--r--</code>, as if the letters replaced the whole mode. Only <code>=</code> sets a set exactly, and only for the sets it names.</p>
+</section>
+<section data-id="r07.equals">
+<p><b>The idea.</b> <code>=</code> sets the named sets to exactly the bits after it. Sets that are not named do not change.</p>
+<ol><li><code>chmod 777 f</code> gives <code>rwxrwxrwx</code>.</li><li><code>go=r</code> sets the group and everyone else to <code>r--</code>, so their <code>w</code> and <code>x</code> go.</li><li>The owner is not named, so it keeps <code>rwx</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>-r--r--r--</code>, as if <code>=</code> reset the owner too. Name <code>a=r</code> for that.</p>
+</section>
+<section data-id="r07.no-who">
+<p><b>The idea.</b> With no <code>u</code>, <code>g</code>, <code>o</code> or <code>a</code>, chmod acts only on the bits the umask does not mask. With <code>0022</code>, that is the owner's <code>w</code>.</p>
+<ol><li><code>chmod 666 f</code> gives <code>rw-rw-rw-</code>.</li><li><code>-w</code> with no "who" leaves out the bits the umask names, the group's and everyone else's <code>w</code>. Only the owner's <code>w</code> goes: <code>r--rw-rw-</code>.</li><li>GNU <code>chmod</code> sees that the result is not what <code>a-w</code> would give, and prints a warning naming both modes.</li><li><code>stat</code> prints the mode as it now is.</li></ol>
+<p><b>Common wrong answer.</b> <code>-r--r--r--</code> with no warning. That is <code>chmod a-w f</code>. Name the "who" when you take bits away.</p>
+</section>
+<section data-id="r07.umask-002">
+<p><b>The idea.</b> A new file is asked for as <code>666</code> and a new directory as <code>777</code>. The umask switches off the bits it names.</p>
+<ol><li><code>002</code> names only everyone else's <code>w</code>.</li><li>The file: <code>rw-rw-rw-</code> without that <code>w</code> is <code>rw-rw-r--</code>, <code>664</code>.</li><li>The directory: <code>rwxrwxrwx</code> without it is <code>rwxrwxr-x</code>, <code>775</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>775</code> for the file too. A new file is never asked for with <code>x</code>, whatever the umask.</p>
+</section>
+<section data-id="r07.umask-033">
+<p><b>The idea.</b> The umask switches bits off; it does not subtract. A 3 names <code>w</code> and <code>x</code>.</p>
+<ol><li>For the file, the group and everyone else start at <code>rw-</code>. Switching off <code>w</code> and <code>x</code> leaves <code>r--</code>, 4. The file is <code>644</code>.</li><li>For the directory, they start at <code>rwx</code>. Switching off <code>w</code> and <code>x</code> leaves <code>r--</code>, 4. The directory is <code>744</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>633</code> for the file, from 666 minus 033. The digit 6 minus 3 would turn on an <code>x</code> the file never asked for; switching bits off can only take away.</p>
+</section>
+<section data-id="r07.capital-s">
+<p><b>The idea.</b> The fourth digit 2 is setgid, shown in the group's <code>x</code> place. A capital <code>S</code> means setgid without <code>x</code>.</p>
+<ol><li><code>644</code> is <code>rw-r--r--</code>: the group has no <code>x</code>.</li><li>The 2 in front sets setgid, so the group's <code>x</code> place shows it.</li><li>No <code>x</code> is under it, so the letter is a capital: <code>r-S</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>-rw-r-sr--</code>. A lowercase <code>s</code> means setgid and <code>x</code>, mode <code>2654</code>.</p>
+</section>
+<section data-id="r07.setgid-inherit">
+<p><b>The idea.</b> setgid on a directory makes every new file inside take the directory's group, not the maker's primary group.</p>
+<ol><li><code>mkdir s</code> makes a directory in ada's group <code>ada</code>.</li><li>ada is in <code>share</code>, so <code>chgrp share s</code> is allowed.</li><li><code>chmod 2770 s</code> gives <code>rwxrws---</code>: <code>s</code> in the group's place, with <code>x</code>.</li><li><code>touch s/a</code> makes a new file, which takes the group <code>share</code>. Its mode, 644, still comes from the umask.</li></ol>
+<p><b>Common wrong answer.</b> <code>ada</code> as the group of <code>s/a</code>. That is what a plain directory gives; the setgid bit is the difference.</p>
+</section>
+<section data-id="r07.numeric-keeps-setgid">
+<p><b>The idea.</b> GNU <code>chmod</code> keeps setgid on a directory when it is given three or four digits.</p>
+<ol><li><code>chmod 2770 s</code> sets setgid.</li><li><code>chmod 755 s</code> sets the nine bits to <code>rwxr-xr-x</code> and leaves setgid on.</li><li>So the mode is <code>2755</code>, and the group's place shows <code>s</code>: <code>drwxr-sr-x</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>755 drwxr-xr-x</code>. That needs <code>chmod 00755 s</code>, or <code>chmod g-s s</code>. On a file, <code>chmod 755</code> does clear setgid.</p>
+</section>
+<section data-id="r07.sticky-delete">
+<p><b>The idea.</b> In a sticky directory you may delete a file only if you own the file or the directory, even when you have <code>w</code> on the directory.</p>
+<ol><li><code>/srv/drop</code> is <code>rwxrwxrwt</code>: ada has <code>w</code> and <code>x</code>, which deleting needs.</li><li>The <code>t</code> adds the sticky rule. ada owns neither <code>lin.txt</code> nor <code>/srv/drop</code>.</li><li><code>rm</code> is refused. The rule is about who ada is, so the message is <code>Operation not permitted</code>, and <code>-f</code> does not hide it.</li></ol>
+<p><b>Common wrong answer.</b> Nothing printed, because the folder is open to all. That is what happens without the <code>t</code>.</p>
+</section>
+<section data-id="r07.capital-x">
+<p><b>The idea.</b> <code>X</code> adds <code>x</code> only to directories and to files that already have an <code>x</code>.</p>
+<ol><li><code>-R</code> reaches every directory and file in the tree.</li><li><code>g+rw</code> gives the group read and write everywhere.</li><li><code>X</code> gives the group <code>x</code> on <code>docs</code> and <code>docs/old</code>, and not on the plain files.</li></ol>
+<p><b>Common wrong answer.</b> <code>chmod -R 770 docs</code>. It gives every plain file <code>x</code>, and takes everything from everyone else. Without <code>-R</code>, <code>g+rwX</code> changes only <code>docs</code> itself.</p>
+</section>
+<section data-id="r07.clear-setgid">
+<p><b>The idea.</b> To clear a directory's setgid bit, name it: <code>g-s</code>. Three or four digits leave it on.</p>
+<ol><li><code>chmod 770 s</code> leaves <code>2770</code>.</li><li><code>chmod 0770 s</code> leaves <code>2770</code> too: a leading zero is not enough. So does <code>chmod -R 770 s</code>.</li><li><code>chmod g-s s</code> takes the bit away: <code>770</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>chmod 0770 s</code>, on the idea that the zero sets the fourth digit to nothing. GNU keeps setgid on a directory for any three- or four-digit mode. Five digits, <code>chmod 00770 s</code>, would also work. <code>-R</code> changes which files are reached, not this rule: <code>chmod -R 770 s</code> leaves <code>2770</code> as well.</p>
+</section>
+<section data-id="r07.chgrp-member">
+<p><b>The idea.</b> Only root may change a file's owner. The owner may change the group, to a group the owner is in.</p>
+<ol><li><code>chown lin f</code> gives the file away: refused.</li><li><code>chgrp lin f</code>: ada is not in <code>lin</code>: refused.</li><li><code>chown lin:share f</code> still gives the file away: refused.</li><li><code>chgrp share f</code>: ada owns <code>f</code> and is in <code>share</code>: allowed.</li></ol>
+<p><b>Common wrong answer.</b> <code>chown lin:share f</code>, because ada is in <code>share</code>. The group part would be allowed, but the owner part is not, and <code>chown</code> does nothing.</p>
+</section>
+<section data-id="r07.setuid-meaning">
+<p><b>The idea.</b> setuid on a program makes it run with the rights of the file's owner, not of the user who started it.</p>
+<ol><li>The <code>s</code> is in the owner's <code>x</code> place: setuid, with <code>x</code>.</li><li>The owner is root, so whoever runs <code>passwd</code>, it runs as root.</li><li>That lets it write <code>/etc/shadow</code>, which only root can read or write (round 5).</li></ol>
+<p><b>Common wrong answer.</b> "Only root may run it". Everyone else's set is <code>r-x</code>, so everyone may run it; setuid changes who it runs as. The box cannot show this run: it starts every program with no new privileges, so this card has no proof.</p>
+</section>
+<section data-id="r07.owner-x">
+<p><b>The idea.</b> When you want one change and the rest kept, use letters: <code>u+x</code> adds the owner's <code>x</code> and nothing else.</p>
+<ol><li><code>u</code>: the owner's set only.</li><li><code>+x</code>: add <code>x</code>, keep <code>rw</code>.</li><li>The group's <code>r--</code> and everyone else's <code>---</code> do not change: <code>-rwxr-----</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>chmod +x run.sh</code>. With the umask at <code>022</code> it adds <code>x</code> for the group and everyone else too, <code>-rwxr-x--x</code>. <code>chmod 740 run.sh</code> also works here, but it sets the whole mode rather than changing one bit.</p>
+</section>
+<section data-id="r07.umask-private">
+<p><b>The idea.</b> The umask names the bits to switch off. To keep everything from the group and everyone else, switch off all of theirs: 0, 7, 7.</p>
+<ol><li>The owner's digit is 0: the owner keeps <code>rw-</code> on a file and <code>rwx</code> on a directory.</li><li>The 7s switch off <code>r</code>, <code>w</code> and <code>x</code> for the group and everyone else.</li><li>A file gets <code>600</code>, a directory <code>700</code>. <code>umask 0077</code> is the same.</li></ol>
+<p><b>Common wrong answer.</b> <code>umask 700</code> or <code>umask 600</code>, giving the mode you want instead of the bits to take away. <code>umask 700</code> takes everything from the owner.</p>
+</section>
+<section data-id="r07.make-share">
+<p><b>The idea.</b> A share is a directory in the shared group, <code>rwx</code> for the owner and the group, nothing for others, and setgid so new files join the group: <code>2770</code>.</p>
+<ol><li><code>mkdir /srv/team</code>: root's, in group <code>root</code>.</li><li><code>chgrp share /srv/team</code> (or <code>chown :share</code>, or <code>chown root:share</code>).</li><li><code>chmod 2770 /srv/team</code>: the 2 is setgid, <code>770</code> the nine bits.</li></ol>
+<p><b>Common wrong answer.</b> <code>chmod 770</code> alone. The group can work in the folder, but each new file takes its maker's primary group, so the others may not be able to read it. <code>chmod 770</code> then <code>chmod g+s</code> works too.</p>
+</section>
+<section data-id="r07.give-to-lin">
+<p><b>The idea.</b> <code>chown user:group file</code> sets the owner and the group in one command, and only root may give a file to another user.</p>
+<ol><li><code>lin</code> before the colon: the new owner.</li><li><code>share</code> after it: the new group.</li><li>The mode does not change.</li></ol>
+<p><b>Common wrong answer.</b> <code>chown lin /srv/report.txt</code>, which leaves the group <code>ada</code>. <code>chown lin: /srv/report.txt</code> would set the group to lin's primary group, <code>lin</code>, not <code>share</code>.</p>
+</section>

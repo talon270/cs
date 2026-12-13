@@ -1,0 +1,75 @@
+<section data-id="r05.new-user-id">
+<p><b>The idea.</b> <code>useradd</code> takes the next free number from 1000 up, and on Arch gives the user a primary group of the same name and number.</p>
+<ol><li>1000 and 1001 are taken by ada and lin, so lin2 gets 1002.</li><li>A group <code>lin2</code> is made with id 1002 and set as lin2's primary group.</li><li>lin2 is in no other group, so the list holds only <code>1002(lin2)</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>gid=100(users)</code>, a single shared group for every user. That is what a system without user groups does; Arch's <code>USERGROUPS_ENAB yes</code> makes one group per user.</p>
+</section>
+<section data-id="r05.cut-fields">
+<p><b>The idea.</b> <code>cut -d: -f3,6</code> keeps fields 3 and 6 of the line, counting from 1, and joins them with the same <code>:</code>.</p>
+<ol><li>The fields are <code>lin</code>, <code>x</code>, <code>1001</code>, <code>1001</code>, <code>Lin</code>, <code>/home/lin</code>, <code>/usr/bin/bash</code>.</li><li>Field 3 is the user id, <code>1001</code>; field 6 is the home, <code>/home/lin</code>.</li><li><code>cut</code> prints them split by <code>:</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>1001:Lin</code>, counting from 0 or skipping the <code>x</code>. The <code>x</code> is field 2, so the home directory is field 6.</p>
+</section>
+<section data-id="r05.primary-hidden">
+<p><b>The idea.</b> The members field of <code>/etc/group</code> lists only supplementary members. A primary group's member is set in <code>/etc/passwd</code>.</p>
+<ol><li>ada's primary group id, field 4 of her <code>/etc/passwd</code> line, is 1000.</li><li>That alone puts her in the group <code>ada</code>; nothing is written in <code>/etc/group</code> for it.</li><li>So the line ends with an empty members field: <code>ada:x:1000:</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>ada:x:1000:ada</code>. It looks right, because <code>id</code> lists the group, but the file never names a user in their own primary group.</p>
+</section>
+<section data-id="r05.bare-g">
+<p><b>The idea.</b> <code>usermod -G</code> without <code>-a</code> sets the supplementary list to exactly the groups named.</p>
+<ol><li><code>usermod -aG share lin2</code> adds <code>share</code>: lin2 is in lin2 and share.</li><li><code>usermod -G audit lin2</code> replaces the supplementary list with <code>audit</code> alone.</li><li><code>share</code> is dropped, with no message. The primary group <code>lin2</code> is not touched.</li></ol>
+<p><b>Common wrong answer.</b> <code>groups=1002(lin2),1100(share),1101(audit)</code>, reading <code>-G</code> as "add". Only <code>-aG</code> adds. On a real machine the group lost is often <code>wheel</code>, and with it <code>sudo</code>.</p>
+</section>
+<section data-id="r05.new-login">
+<p><b>The idea.</b> A running shell keeps the groups it started with. <code>id</code> with no name reports the shell; <code>id root</code> reads the files.</p>
+<ol><li><code>usermod -aG share root</code> writes root into <code>share</code>'s line in <code>/etc/group</code>.</li><li><code>id -nG</code> asks about this shell, which started before the change: <code>root</code>.</li><li><code>id -nG root</code> looks root up in the files: <code>root share</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>root share</code> twice. The change is real, but it reaches only programs started by a new login.</p>
+</section>
+<section data-id="r05.shadow-denied">
+<p><b>The idea.</b> <code>/etc/shadow</code> holds the password hashes, and only root may read it.</p>
+<ol><li>The file is <code>-rw-------</code>, owned by root: read and write for root, nothing for anyone else.</li><li>ada is not root, so opening it fails.</li><li><code>cat</code> prints its error on stderr, which reaches the screen.</li></ol>
+<p><b>Common wrong answer.</b> The lines of the file, as with <code>/etc/passwd</code>. <code>/etc/passwd</code> is readable by all on purpose; the hashes were moved out of it so they could be hidden.</p>
+</section>
+<section data-id="r05.gpasswd-d">
+<p><b>The idea.</b> <code>gpasswd -d USER GROUP</code> takes one user out of one group, and says so.</p>
+<ol><li><code>gpasswd</code> removes <code>lin</code> from the members field of <code>share</code> and prints <code>Removing user lin from group share</code>.</li><li>The line now lists only <code>ada</code>.</li><li><code>getent group share</code> prints <code>share:x:1100:ada</code>.</li></ol>
+<p><b>Common wrong answer.</b> Only the group line, forgetting the message. Or <code>share:x:1100:ada,</code> with a comma left behind: <code>gpasswd</code> rewrites the list cleanly.</p>
+</section>
+<section data-id="r05.orphan">
+<p><b>The idea.</b> A file stores its owner as a number. <code>userdel -r</code> removes the home directory only, so a file elsewhere keeps the number of a user who no longer exists.</p>
+<ol><li>lin3 is the first new user, so it gets 1002, and its group 1002.</li><li><code>chown</code> gives <code>/srv/plan.txt</code> to 1002:1002.</li><li><code>userdel -r lin3</code> removes the account, its group and <code>/home/lin3</code>; <code>/srv/plan.txt</code> stays.</li><li><code>ls -l</code> finds no name for 1002 and prints the number in both columns.</li></ol>
+<p><b>Common wrong answer.</b> <code>No such file or directory</code>, reading <code>-r</code> as "remove everything the user owned". Or <code>lin3 lin3</code>: the name is gone, so <code>ls</code> has only the number.</p>
+</section>
+<section data-id="r05.why-a">
+<p><b>The idea.</b> <code>-G</code> sets the whole supplementary list; <code>-a</code> turns that into "add to the list".</p>
+<ol><li>lin2's supplementary list is <code>audit</code>.</li><li><code>usermod -G share lin2</code> would set it to <code>share</code> alone, and <code>id -nG lin2</code> would print <code>lin2 share</code>.</li><li><code>usermod -aG share lin2</code> keeps <code>audit</code> and adds <code>share</code>.</li></ol>
+<p><b>Common wrong answer.</b> That <code>-a</code> applies the change at once. Nothing does that for a running shell: every group change needs a new login, with or without <code>-a</code>.</p>
+</section>
+<section data-id="r05.samba-account">
+<p><b>The idea.</b> <code>-M</code> makes no home directory, and <code>-s /usr/bin/nologin</code> sets a shell that refuses every login.</p>
+<ol><li>The account gets a line in <code>/etc/passwd</code> with <code>/usr/bin/nologin</code> as its shell.</li><li>No <code>/home/smb1</code> is made.</li><li>Samba checks its own password list (round 15), not the login shell, so the account can still use the share.</li></ol>
+<p><b>Common wrong answer.</b> <code>useradd -r smb1</code>. <code>-r</code> makes a system account with a number below 1000, but leaves the shell as <code>/bin/bash</code>, so it could still log in once it has a password.</p>
+</section>
+<section data-id="r05.passwd-x">
+<p><b>The idea.</b> <code>x</code> is a placeholder: the real password field is in <code>/etc/shadow</code>.</p>
+<ol><li>Every program must read <code>/etc/passwd</code> to turn user ids into names, so it is readable by all.</li><li>The hashes moved to <code>/etc/shadow</code>, readable by root alone.</li><li>In the box, root sees <code>ada:!*:…</code> there: the <code>!</code> means no password can log in.</li></ol>
+<p><b>Common wrong answer.</b> "No password". An account with no password shows that in <code>/etc/shadow</code>, never in <code>/etc/passwd</code>, where every line says <code>x</code>.</p>
+</section>
+<section data-id="r05.arch-tool">
+<p><b>The idea.</b> Arch ships the low-level tools from the shadow package: <code>useradd</code>, <code>usermod</code>, <code>userdel</code>, <code>groupadd</code>, <code>gpasswd</code>.</p>
+<ol><li><code>adduser</code> is a friendlier front end that Debian and Ubuntu ship.</li><li>It is not part of Arch; your cheatsheet notes it exists only as an AUR package.</li><li>So tutorials written for Ubuntu need translating: <code>adduser lin2</code> becomes <code>useradd -m lin2</code> plus <code>passwd lin2</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>adduser</code>, from Ubuntu guides. On a fresh Arch it is <code>command not found</code>.</p>
+</section>
+<section data-id="r05.make-member">
+<p><b>The idea.</b> <code>useradd</code> can do it in one line: <code>-m</code> for the home, <code>-G</code> for the groups.</p>
+<ol><li><code>useradd -m -G share lin2</code> makes the account, its primary group <code>lin2</code>, and <code>/home/lin2</code>.</li><li><code>-G share</code> puts it in <code>share</code> at once. For a new user, there is no old list to lose, so <code>-G</code> is safe here.</li><li><code>useradd -m lin2</code> then <code>usermod -aG share lin2</code> is also right.</li></ol>
+<p><b>Common wrong answer.</b> Leaving out <code>-m</code>. On Arch the account then names <code>/home/lin2</code>, but the directory is never made.</p>
+</section>
+<section data-id="r05.shell-of">
+<p><b>The idea.</b> The login shell is field 7 of the account's line; <code>getent</code> fetches the line and <code>cut</code> takes the field.</p>
+<ol><li><code>getent passwd lin</code> prints <code>lin:x:1001:1001:Lin:/home/lin:/usr/bin/bash</code>.</li><li><code>cut -d: -f7</code> splits it at <code>:</code> and keeps the seventh part.</li><li>The output is <code>/usr/bin/bash</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>echo $SHELL</code>. That prints the shell of the user running the command, ada, not lin's.</p>
+</section>
+<section data-id="r05.add-keep">
+<p><b>The idea.</b> Adding a group to an existing user is <code>usermod -aG</code>: <code>-a</code> keeps the groups already there.</p>
+<ol><li>lin2's supplementary list is <code>audit</code>.</li><li><code>usermod -aG share lin2</code> adds <code>share</code> and keeps <code>audit</code>.</li><li><code>id -nG lin2</code> lists them in the order of <code>/etc/group</code>: <code>lin2 share audit</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>usermod -G share lin2</code>, which drops <code>audit</code>. <code>gpasswd -a lin2 share</code> is also right, and prints <code>Adding user lin2 to group share</code>.</p>
+</section>

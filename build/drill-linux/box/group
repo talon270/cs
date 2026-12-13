@@ -1,0 +1,6 @@
+root:x:0:
+mail:x:12:
+ada:x:1000:
+lin:x:1001:
+share:x:1100:ada,lin
+nogroup:x:65534:

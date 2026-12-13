@@ -1,0 +1,80 @@
+<section data-id="r04.assign-space">
+<p><b>The idea.</b> An assignment is one word: <code>name=lin</code>, with no spaces around <code>=</code>. With spaces, bash reads a command and its arguments.</p>
+<ol><li>Line 1, <code>name = lin</code>, is three words. bash runs the first, <code>name</code>, as a command, with <code>=</code> and <code>lin</code> as its arguments.</li><li>There is no command <code>name</code>, so bash prints the error with the script's name and the line number, and goes on.</li><li>Line 2 reads <code>$name</code>, which was never set, so it is empty: the line prints <code>hi</code> and a space.</li></ol>
+<p><b>Common wrong answer.</b> <code>hi lin</code>. That needs <code>name=lin</code>. In fish, the line is <code>set name lin</code>.</p>
+</section>
+<section data-id="r04.rm-unquoted">
+<p><b>The idea.</b> An unquoted variable is split at spaces before the command sees it. Quoted, it stays one word.</p>
+<ol><li><code>touch "$f"</code> gets one name, <code>old notes.txt</code>, and makes that file.</li><li><code>rm $f</code> has no quotes, so <code>rm</code> gets two names: <code>old</code> and <code>notes.txt</code>.</li><li>Neither exists. <code>rm</code> reports each one and removes nothing.</li><li><code>ls</code> shows the real file, in quotes because its name has a space.</li></ol>
+<p><b>Common wrong answer.</b> No output, as if the file were removed. That is <code>rm "$f"</code>.</p>
+</section>
+<section data-id="r04.status-twice">
+<p><b>The idea.</b> <code>$?</code> is the status of the last command, and every command, <code>echo</code> too, replaces it.</p>
+<ol><li><code>ls nothing</code> fails and prints its error. <code>ls</code> exits 2 for a name it cannot find (<code>false</code> exits 1; each command picks its own non-zero numbers).</li><li>The first <code>echo $?</code> prints that 2.</li><li>That <code>echo</code> worked, so <code>$?</code> is now 0, and the second <code>echo</code> prints 0.</li></ol>
+<p><b>Common wrong answer.</b> <code>2</code> twice. Save the status at once, <code>s=$?</code>, if you need it after another command.</p>
+</section>
+<section data-id="r04.and-or">
+<p><b>The idea.</b> <code>a &amp;&amp; b || c</code> runs <code>b</code> when <code>a</code> works and <code>c</code> when it fails.</p>
+<ol><li>First line: <code>d</code> does not exist, <code>mkdir</code> exits 0, <code>&amp;&amp;</code> runs <code>echo made</code>, and <code>||</code> skips <code>echo failed</code>, because the <code>echo</code> worked.</li><li>Second line: <code>d</code> exists, <code>mkdir</code> prints its error and exits 1, <code>&amp;&amp;</code> skips <code>echo made</code>, and <code>||</code> runs <code>echo failed</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>made</code> twice. <code>mkdir</code> fails on a name that is already there; <code>mkdir -p</code> is the one that does not.</p>
+</section>
+<section data-id="r04.bracket-space">
+<p><b>The idea.</b> <code>[</code> is a command, so it must be a word of its own, with a space after it.</p>
+<ol><li>bash expands <code>$x</code> in <code>[$x</code>, which gives one word: <code>[1</code>.</li><li>There is no command called <code>[1</code>. bash prints the error for line 2, and the status is not 0.</li><li><code>if</code> takes a non-zero status as false and runs the <code>else</code> branch: <code>no</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>yes</code>. The test never ran. <code>if [ $x = 1 ]</code>, with spaces, prints <code>yes</code>.</p>
+</section>
+<section data-id="r04.empty-unquoted">
+<p><b>The idea.</b> An empty variable with no quotes disappears from the line. <code>[</code> then gets too few words.</p>
+<ol><li><code>x=</code> sets <code>x</code> to the empty string.</li><li><code>[ $x = 1 ]</code> becomes <code>[ = 1 ]</code>: the empty word is gone.</li><li><code>[</code> sees <code>=</code> first, where it expects a value, prints <code>unary operator expected</code> and exits 2.</li><li><code>if</code> takes that as false: <code>not one</code>.</li></ol>
+<p><b>Common wrong answer.</b> Only <code>not one</code>, with no error. That is what <code>[ "$x" = 1 ]</code> prints: the quotes keep an empty word in place.</p>
+</section>
+<section data-id="r04.gt-redirect">
+<p><b>The idea.</b> Inside <code>[ ]</code>, <code>&gt;</code> is still a redirection. It is not a comparison.</p>
+<ol><li>bash takes <code>&gt; 20</code> off the line: the output of <code>[</code> goes to a file named <code>20</code>, made empty.</li><li>What is left is <code>[ 3 ]</code>. A single word that is not empty is true.</li><li><code>if</code> runs <code>echo yes</code>.</li><li><code>ls</code> shows the new file <code>20</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>no</code>, because 3 is less than 20. For numbers, write <code>[ 3 -gt 20 ]</code>, which is false.</p>
+</section>
+<section data-id="r04.for-glob-none">
+<p><b>The idea.</b> bash leaves a glob that matches nothing as it is (round 2). In a loop, that means one pass with the pattern itself.</p>
+<ol><li>The directory is empty, so <code>*.log</code> matches nothing.</li><li>bash keeps the word <code>*.log</code>, and the loop has one word to go over.</li><li>The body runs once, with <code>f</code> set to <code>*.log</code>.</li></ol>
+<p><b>Common wrong answer.</b> No output. That is what bash prints after <code>shopt -s nullglob</code>, and what fish does with any <code>for</code> loop over a glob.</p>
+</section>
+<section data-id="r04.export-later">
+<p><b>The idea.</b> <code>export</code> marks the name, not the value. Every later value of that name goes to the programs the shell starts.</p>
+<ol><li><code>y=7</code> sets <code>y</code> in this shell.</li><li><code>export y</code> marks <code>y</code> for export.</li><li><code>y=8</code> changes the value; the mark stays.</li><li>The child bash gets <code>y</code> as it is when it starts: 8.</li></ol>
+<p><b>Common wrong answer.</b> <code>[7]</code>, as if <code>export</code> took a copy. Another is <code>[]</code>, as if the new assignment cleared the mark.</p>
+</section>
+<section data-id="r04.noexec">
+<p><b>The idea.</b> To start a file by its name, the kernel needs the execute bit on it. <code>chmod +x</code> sets that bit.</p>
+<ol><li><code>sudo</code> gives more rights, but root too needs an execute bit on a file before the kernel runs it. It is also far more power than the job needs.</li><li>The shebang says <i>which</i> program runs the file. It does not let the file run.</li><li><code>export</code> works on variables, not files.</li></ol>
+<p>The proof in the sandbox: <code>./tidy.sh</code> stops with <code>Permission denied</code>, and after <code>chmod +x tidy.sh</code> the same line prints <code>tidied</code>.</p>
+</section>
+<section data-id="r04.dot-slash">
+<p><b>The idea.</b> A name with no slash is looked up in the directories listed in <code>PATH</code>, in order. The current directory is not on that list, so the shell never looks there.</p>
+<ol><li><code>./hello.sh</code> has a slash, so the shell uses that path and does not search.</li><li>Plain <code>hello.sh</code> has none. The shell searches <code>PATH</code>, does not find it, and prints <code>command not found</code>.</li><li>The proof adds the current directory to <code>PATH</code>, and then plain <code>hello.sh</code> runs and prints <code>hi</code>. Do not do that for real: any file in any directory you visit could then run in place of a command.</li></ol>
+<p><b>Common wrong answer.</b> "It needs <code>bash</code> in front." <code>bash hello.sh</code> works, but so does <code>./hello.sh</code>, with no <code>bash</code>.</p>
+</section>
+<section data-id="r04.cmd-subst">
+<p><b>The idea.</b> <code>$(command)</code> runs the command and puts what it prints in its place.</p>
+<ol><li><code>dir=pwd</code> stores the three letters <code>pwd</code>.</li><li><code>dir='$(pwd)'</code> stores the six characters <code>$(pwd)</code>: single quotes stop every expansion.</li><li><code>dir = $(pwd)</code> has spaces round <code>=</code>, so bash tries to run a command called <code>dir</code>.</li></ol>
+<p>The proof: after <code>dir=$(pwd)</code>, <code>echo "[$dir]"</code> prints <code>[/home/ada]</code>, the sandbox's home.</p>
+</section>
+<section data-id="r04.all-args">
+<p><b>The idea.</b> <code>"$@"</code> in double quotes gives each argument as one word, spaces and all.</p>
+<ol><li><code>$@</code> with no quotes splits <code>my notes.txt</code> into <code>my</code> and <code>notes.txt</code>, and <code>rm</code> finds neither.</li><li><code>"$#"</code> is the count of arguments, a number, not the arguments.</li><li><code>"$1"</code> is the first argument only, so the loop runs once.</li></ol>
+<p>The proof: <code>bash clean.sh "my notes.txt" b.txt</code> removes both files, and only <code>clean.sh</code> is left.</p>
+</section>
+<section data-id="r04.loop-make">
+<p><b>The idea.</b> A <code>for</code> loop runs its body once for each word, with the variable set to that word.</p>
+<ol><li><code>for n in 1 2 3 4 5</code> gives five passes.</li><li>Each pass runs <code>touch "day$n.txt"</code> with the next number in <code>$n</code>.</li><li><code>for n in {1..5}</code> gives the same five words, through brace expansion.</li></ol>
+<p><b>Common wrong answer.</b> <code>touch day$n.txt</code> on its own, with no loop. <code>$n</code> is empty there, and the one file made is <code>day.txt</code>.</p>
+</section>
+<section data-id="r04.if-file">
+<p><b>The idea.</b> <code>[ -f name ]</code> is true only for a regular file. <code>if</code> runs <code>then</code> on true and <code>else</code> on false.</p>
+<ol><li>Before <code>touch</code>, there is no <code>config.txt</code>: <code>missing</code>.</li><li>After <code>touch</code>, it is a file: <code>found</code>.</li><li>The test then makes <code>config.txt</code> a directory. <code>-f</code> is false for a directory, so: <code>missing</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>[ -e config.txt ]</code>. <code>-e</code> is true for anything that exists, directories too, so the last run prints <code>found</code>.</p>
+</section>
+<section data-id="r04.greet">
+<p><b>The idea.</b> <code>$1</code> is the script's first argument. In double quotes, it stays one word.</p>
+<ol><li>The shebang, <code>#!/bin/bash</code>, names bash as the program for <code>./greet.sh</code>. It is a comment when you start the script as <code>bash greet.sh</code>.</li><li><code>"ada lovelace"</code>, quoted on the command line, reaches the script as one argument, <code>$1</code>.</li><li><code>echo "hello, $1"</code> prints it inside one string.</li></ol>
+<p><b>Common wrong answer.</b> <code>echo hello, $2</code>, or <code>$0</code>. <code>$0</code> is the script's own name, and the first argument is <code>$1</code>.</p>
+</section>

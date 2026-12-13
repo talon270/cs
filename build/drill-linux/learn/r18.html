@@ -1,0 +1,100 @@
+<div class="lesson-map"><b>What you need first:</b> round 6 (modes), round 10 (<code>pacman</code> installs packages from a repository) and round 11 (a service is enabled to start at boot). This round walks an Arch install in order, and says what each step is for. <b>The box has no disk, no live ISO, no network and no bootloader,</b> so the steps that need them are written as text and marked "not run here". What the box can run is the work on image files: a file can hold a partition table and a filesystem, and the tools that read a disk read a file the same way. Nothing in this round, in the box or in a card, touches a real disk.
+<ol><li>Boot the ISO, check UEFI</li><li>Get online, check the clock</li><li>Partition the disk</li><li>Format the partitions</li><li>Mount: root first</li><li>pacstrap</li><li>genfstab</li><li>Inside the chroot</li><li>Bootloader and reboot</li></ol></div>
+
+<h3>1. Boot the ISO, check UEFI</h3>
+<p><b>The ISO runs from memory and gives you a root shell.</b> Nothing you change there survives a reboot, so the install is a job of building a second system on the disk and leaving the ISO behind. You are root on the ISO; no <code>sudo</code> is needed.</p>
+<p><b>Check the boot mode before you partition,</b> because the bootloader and the partition table both depend on it. A machine that booted in UEFI mode has a directory <code>/sys/firmware/efi</code>, and the file <code>/sys/firmware/efi/fw_platform_size</code> inside it holds <code>64</code> or <code>32</code>. On a legacy BIOS boot the directory is not there, and <code>cat</code> says <code>No such file or directory</code>. The box has no firmware at all, so it behaves like a BIOS machine.</p>
+<pre class="code"><code>if [ -d /sys/firmware/efi ]; then echo uefi; else echo bios; fi</code></pre>
+<pre class="out"><code>bios</code></pre>
+<p><b>On a real UEFI boot the test prints <code>uefi</code>, and this guide's steps apply.</b> A BIOS boot needs a different bootloader step and no ESP. This round teaches UEFI only. What a UEFI machine prints is not run here: the box cannot be one.</p>
+<details class="check"><summary>The file <code>fw_platform_size</code> holds <code>32</code>. What does that say?</summary><p>The machine booted in UEFI mode, but the firmware is 32-bit. It is rare and needs a different GRUB target. <code>64</code> is the normal answer.</p></details>
+
+<h3>2. Get online, check the clock</h3>
+<p><b>The live ISO has to download packages, so the network comes first.</b> A wired link usually connects by itself. For Wi-Fi, <code>iwctl</code> is the tool on the ISO: <code>iwctl device list</code> names the card, then <code>iwctl station NAME scan</code>, <code>get-networks</code> and <code>connect SSID</code> join. <code>ping -c3 archlinux.org</code> proves it. The box has no network, so none of these runs here; the lines below are for your keyboard.</p>
+<!-- no-check -->
+<pre class="code"><code>iwctl device list
+iwctl station wlan0 connect HomeNet
+ping -c3 archlinux.org
+timedatectl</code></pre>
+<p><b>Check the clock too.</b> <code>pacman</code> checks a signature on every package, and a signature has a validity period. A clock that is far off makes a good package look expired or forged. The ISO normally syncs the clock itself; <code>timedatectl</code> shows whether it did. The words it prints belong to systemd, and the box has no systemd, so this round shows no sample of them.</p>
+<details class="check"><summary><code>pacstrap</code> stops with a signature error and the network works. What do you check first?</summary><p>The clock. Run <code>timedatectl</code>, and turn time sync on with <code>timedatectl set-ntp true</code> if it is off.</p></details>
+
+<h3>3. Partition the disk</h3>
+<!-- box: fx=blank -->
+<p><b>A UEFI install needs two partitions at least: a small FAT32 partition for the bootloader, called the ESP, and one for root.</b> The firmware reads the ESP; it cannot read ext4. About 1 GiB for the ESP is a common choice; this round uses 16 MiB in an image so that it stays small. Root takes the rest. Swap is optional.</p>
+<p><b>Name the right disk before you touch it.</b> <code>lsblk</code> lists the disks on the ISO. A SATA disk is <code>/dev/sda</code> with partitions <code>sda1</code>, <code>sda2</code>. An NVMe disk is <code>/dev/nvme0n1</code> with partitions <code>nvme0n1p1</code>, <code>nvme0n1p2</code>: a name that ends in a digit gets a <code>p</code> before the number. The box has no real disks, so this round makes a file in their place.</p>
+<p><b><code>cfdisk</code> is the menu tool; <code>sfdisk</code> does the same from a script,</b> which is what the box can run. The first line says the table is GPT, and each next line is one partition. <code>type=U</code> is EFI System, <code>type=L</code> is a Linux filesystem, <code>type=S</code> is swap. <code>size=16M</code> sets a size; with no <code>size</code> the partition takes all that is left. A file that has no table yet is blank, and <code>sfdisk</code> writes into it as it would into a disk.</p>
+<pre class="code"><code>printf 'label: gpt\nsize=16M, type=U\ntype=L\n' | sfdisk -q disk.img
+sfdisk -l disk.img | tail -n 2</code></pre>
+<pre class="out"><code>disk.img1   2048  34815   32768  16M EFI System
+disk.img2  34816 129023   94208  46M Linux filesystem</code></pre>
+<p><b>The first partition starts at sector 2048, not at 0.</b> The space before it holds the GPT header and leaves room for alignment. A sector is 512 bytes here, so 32768 sectors are 16 MiB. The second partition ends at sector 129023, not at the end of the 64 MiB file (131071): <code>sfdisk</code> rounds the end down to a whole MiB, and the last sectors hold the backup copy of the table.</p>
+<p class="tip"><b>In your fish.</b> <code>printf ... | sfdisk</code> is the same in fish. A here-document is not: write the table with <code>printf</code>, as above. <code>sfdisk -l</code> prints names without colour; on your machine <code>lsblk</code> shows the same disks as a tree.</p>
+<details class="check"><summary>A disk is <code>/dev/nvme0n1</code>. What is its second partition called?</summary><p><code>/dev/nvme0n1p2</code>. A name that ends in a digit takes a <code>p</code> before the partition number.</p></details>
+
+<h3>4. Format the partitions</h3>
+<!-- box: fx=images -->
+<p><b>A partition has no filesystem until you make one,</b> and <code>mkfs</code> erases whatever the partition held. The ESP is FAT32: <code>mkfs.fat -F32</code>. Root is commonly ext4: <code>mkfs.ext4</code>. Both tools work on a file as they work on a device. The box has the two files <code>esp.img</code> and <code>root.img</code>, already formatted with fixed names and IDs; <code>blkid</code> reads what a device holds.</p>
+<pre class="code"><code>blkid esp.img root.img</code></pre>
+<pre class="out"><code>esp.img: LABEL_FATBOOT="BOOT" LABEL="BOOT" UUID="1A2B-3C4D" BLOCK_SIZE="512" TYPE="vfat"
+root.img: LABEL="arch" UUID="33333333-3333-3333-3333-333333333333" BLOCK_SIZE="1024" TYPE="ext4"</code></pre>
+<p><b>The UUID is the filesystem's own name, made when you format it.</b> A real <code>mkfs</code> picks a random one; the box's are fixed, and a real UUID on your machine will differ. <code>TYPE="vfat"</code> is FAT. A FAT32 filesystem needs a partition of about 33 MiB at least, so the box's ESP image is 40 MiB; a real ESP of 1 GiB is far above that.</p>
+<p>Swap is <code>mkswap</code> on its partition, then <code>swapon</code>. Both are optional on a machine with enough memory, and a swap file can be added later.</p>
+<details class="check"><summary>You run <code>mkfs.ext4</code> on the ESP by mistake. What goes wrong at the bootloader step?</summary><p>The firmware cannot read ext4, so it never finds the bootloader. The ESP has to be FAT32.</p></details>
+
+<h3>5. Mount: root first</h3>
+<p><b>You mount the new root on <code>/mnt</code>, then the ESP on <code>/mnt/boot</code>, in that order.</b> A mount hides whatever lies in the folder under it. If the ESP went on <code>/mnt/boot</code> first and root went on <code>/mnt</code> after, root would cover it. <code>mount --mkdir</code> creates the folder, which a fresh ext4 root does not have yet. The box cannot mount a file (it has no loop device), so the lines are text.</p>
+<!-- no-check -->
+<pre class="code"><code>mount /dev/sda2 /mnt
+mount --mkdir /dev/sda1 /mnt/boot</code></pre>
+<p><b>From here on, <code>/mnt</code> is the new system, seen from outside.</b> Everything you put under <code>/mnt</code> lands on the disk. The rest of the box's cells use the folder <code>~/mnt</code> as a stand-in, with the same layout, so you can see what the later steps write.</p>
+<details class="check"><summary>You forget to mount the ESP before <code>pacstrap</code>. Where does the kernel go?</summary><p>Into root's own <code>/boot</code> folder, on ext4. The ESP stays empty, and the machine does not start from it.</p></details>
+
+<h3>6. pacstrap</h3>
+<p><b><code>pacstrap</code> installs a base system into <code>/mnt</code> from the ISO's network.</b> <code>base</code> is the minimum userland. <code>linux</code> is the kernel and <code>linux-firmware</code> the firmware files that hardware loads. <code>-K</code> starts a fresh pacman keyring in the new system. Add what the first boot will need: a text editor, because <code>base</code> has none, and a way onto the network, such as <code>networkmanager</code>. A microcode package for your CPU goes here too: <code>intel-ucode</code> or <code>amd-ucode</code>.</p>
+<!-- no-check -->
+<pre class="code"><code>pacstrap -K /mnt base linux linux-firmware nano networkmanager sudo intel-ucode</code></pre>
+<p>This downloads hundreds of megabytes and needs the network, so the box does not run it, and this lesson shows no output for it. If a package you needed is missing afterwards, <code>arch-chroot</code> in and use <code>pacman</code> as in round 10.</p>
+<details class="check"><summary>The first boot has no way to edit a file. What was left out of <code>pacstrap</code>?</summary><p>An editor. <code>base</code> has none, so <code>nano</code> or <code>vim</code> goes in the list.</p></details>
+
+<h3>7. genfstab</h3>
+<!-- box: fx=images -->
+<p><b><code>genfstab -U /mnt</code> writes each mounted filesystem as an fstab line, named by its UUID,</b> so the new system can mount them at boot even when the disk's <code>sdX</code> name changes. You append it to the new system's file: <code>genfstab -U /mnt >> /mnt/etc/fstab</code>. The tool is not in the box. Its core is a line you can build: the UUID from <code>blkid</code>, the mount point, the type, the options.</p>
+<pre class="code"><code>printf '%s / ext4 rw,relatime 0 1\n' "UUID=$(blkid -s UUID -o value root.img)"</code></pre>
+<pre class="out"><code>UUID=33333333-3333-3333-3333-333333333333 / ext4 rw,relatime 0 1</code></pre>
+<p><b>The tool appends with <code>&gt;&gt;</code>, so you run it exactly once.</b> A second run adds every line again, and the file then holds each mount twice. The count below shows that for one line.</p>
+<pre class="code"><code>line='UUID=33333333-3333-3333-3333-333333333333 / ext4 rw 0 1'
+echo "$line" &gt;&gt; fstab
+echo "$line" &gt;&gt; fstab
+uniq -c fstab</code></pre>
+<pre class="out"><code>      2 UUID=33333333-3333-3333-3333-333333333333 / ext4 rw 0 1</code></pre>
+<p class="tip"><b>In your fish.</b> <code>&gt;&gt;</code> and <code>$(...)</code> work the same in fish. The live ISO's shell is bash or zsh, so these lines run there as written.</p>
+<details class="check"><summary>You ran <code>genfstab</code> twice. How do you fix the file?</summary><p>Open <code>/mnt/etc/fstab</code> and delete the repeated lines, or overwrite it with a single run using <code>&gt;</code> in place of <code>&gt;&gt;</code>.</p></details>
+
+<h3>8. Inside the chroot</h3>
+<!-- box: fx=root -->
+<p><b><code>arch-chroot /mnt</code> makes <code>/mnt</code> look like <code>/</code>, so every command now acts on the new system.</b> <code>passwd</code> sets root's password on the disk, not on the ISO. A symbolic link to <code>/usr/share/zoneinfo/...</code> resolves into the new system's own files. That is why the setup is done inside the chroot. The box cannot run it (no <code>arch-install-scripts</code>, no mounted disk), so the folder <code>~/mnt</code> stands in, and the cells write the same files by path from outside.</p>
+<p><b>The time zone is a symbolic link.</b> Inside the chroot it is <code>ln -sf /usr/share/zoneinfo/Region/City /etc/localtime</code>; the stand-in uses a relative link, because an absolute one would point at the box's own <code>/usr</code>. <code>hwclock --systohc</code> then writes the system time to the hardware clock; it needs real hardware and is not run here.</p>
+<pre class="code"><code>ln -sf ../usr/share/zoneinfo/Asia/Kolkata mnt/etc/localtime
+readlink mnt/etc/localtime</code></pre>
+<pre class="out"><code>../usr/share/zoneinfo/Asia/Kolkata</code></pre>
+<p><b>A locale is a line you uncomment, then <code>locale-gen</code> builds it.</b> The file <code>/etc/locale.gen</code> lists every locale with a <code>#</code> in front. You remove the <code>#</code> of the one you want. The pattern must match the whole word: <code>en_US.UTF-8 UTF-8</code> and <code>en_US ISO-8859-1</code> are two lines. After <code>locale-gen</code>, the file <code>/etc/locale.conf</code> holds <code>LANG=en_US.UTF-8</code>. The box has no locale database to build, so the lesson stops at the uncommented line.</p>
+<pre class="code"><code>sed -i 's/^#\(en_US.UTF-8 UTF-8\)/\1/' mnt/etc/locale.gen
+grep -v '^#' mnt/etc/locale.gen</code></pre>
+<pre class="out"><code>en_US.UTF-8 UTF-8</code></pre>
+<p><b>The host name and the root password finish the set.</b> The name is one line in <code>/etc/hostname</code>. The password is <code>passwd</code>, which reads a keyboard and so is not run here.</p>
+<pre class="code"><code>echo drillbox &gt; mnt/etc/hostname
+cat mnt/etc/hostname</code></pre>
+<pre class="out"><code>drillbox</code></pre>
+<p class="tip"><b>In your fish.</b> <code>ln</code>, <code>sed</code> and <code>echo ... &gt; file</code> are the same in fish. Quote the <code>sed</code> script with single quotes, as above: fish treats <code>\(</code> differently inside double quotes.</p>
+<details class="check"><summary>You run <code>passwd</code> before <code>arch-chroot</code>. What did you set?</summary><p>Root's password on the live ISO, which the reboot throws away. The new system has none, and you cannot log in to it.</p></details>
+
+<h3>9. Bootloader and reboot</h3>
+<p><b>GRUB goes on the ESP, and the firmware needs a boot entry that points to it.</b> <code>pacman -S grub efibootmgr</code> installs both. <code>grub-install --target=x86_64-efi --efi-directory=/boot --bootloader-id=GRUB</code> copies GRUB's files to the ESP, which is mounted at <code>/boot</code>, and registers the entry through <code>efibootmgr</code>. <code>grub-mkconfig -o /boot/grub/grub.cfg</code> writes the menu, and finds the microcode as it goes. All of this writes to a real ESP and to the firmware's variables, so the box cannot run it.</p>
+<!-- no-check -->
+<pre class="code"><code>pacman -S grub efibootmgr
+grub-install --target=x86_64-efi --efi-directory=/boot --bootloader-id=GRUB
+grub-mkconfig -o /boot/grub/grub.cfg
+systemctl enable NetworkManager</code></pre>
+<p><b>Enable the network service now, because there is no network on the first boot otherwise.</b> Then leave the chroot with <code>exit</code>, unmount with <code>umount -R /mnt</code>, remove the USB stick and <code>reboot</code>. You land at a login prompt for root, with no everyday user and no <code>sudo</code> yet. That is the next job.</p>
+<details class="check"><summary>The machine reboots into the firmware menu, not into GRUB. What is the likely cause?</summary><p>The boot entry is missing, or the ESP was not mounted at <code>/mnt/boot</code> when <code>grub-install</code> ran, so its files went to the wrong folder.</p></details>

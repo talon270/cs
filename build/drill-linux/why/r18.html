@@ -1,0 +1,70 @@
+<section data-id="r18.uefi-test">
+<p><b>The idea.</b> A machine that booted in UEFI mode has a directory <code>/sys/firmware/efi</code>; a legacy BIOS boot has none.</p>
+<ol><li>The test asks whether that directory exists.</li><li>The box has no firmware and no <code>/sys</code>, so the test fails and the <code>else</code> branch prints <code>bios</code>.</li><li>On the live ISO of a UEFI machine the same line prints <code>uefi</code>. That is not run here.</li></ol>
+<p><b>Common wrong answer.</b> <code>uefi</code>, on the idea that this is a Linux machine. The answer depends on how the machine booted, not on the system.</p>
+</section>
+<section data-id="r18.read-table">
+<p><b>The idea.</b> <code>sfdisk -l</code> reads the partition table out of a disk, or out of a file that holds one.</p>
+<ol><li>Each partition has a first sector, a length in sectors and a type.</li><li>The first starts at 2048: the space before it holds the GPT header. 32768 sectors of 512 bytes are 16 MiB.</li><li>The second starts right after the first (34816) and has 94208 sectors, 46 MiB. <code>tail -n 3</code> keeps the header row and the two partitions.</li></ol>
+<p><b>Common wrong answer.</b> A start of 0 or 1 for the first partition. A GPT disk leaves room before it, and 2048 is the usual start.</p>
+</section>
+<section data-id="r18.uuid-fstab">
+<p><b>The idea.</b> An fstab line names a filesystem by UUID, and <code>blkid</code> reads the UUID from the device.</p>
+<ol><li><code>blkid -s UUID -o value root.img</code> prints the UUID and nothing else.</li><li><code>printf</code> puts <code>UUID=</code> in front, then the mount point, the type, the options, and the dump and pass fields <code>0 1</code>.</li><li>This is what <code>genfstab -U</code> writes for a root filesystem. The tool itself is not run here.</li></ol>
+<p><b>Common wrong answer.</b> A line starting with the device name, such as <code>root.img</code>. <code>-U</code> exists so that the file survives a change in the disk's name.</p>
+</section>
+<section data-id="r18.fstab-twice">
+<p><b>The idea.</b> <code>&gt;&gt;</code> appends to a file and never replaces what is there.</p>
+<ol><li>The first <code>echo</code> adds the line to a new file.</li><li>The second adds the same line again, right after it.</li><li><code>uniq -c</code> counts equal neighbours: two. A real <code>genfstab</code> run twice does this to every mount.</li></ol>
+<p><b>Common wrong answer.</b> 1. That is what <code>&gt;</code> would give. With <code>&gt;&gt;</code> each run adds, so the count grows.</p>
+</section>
+<section data-id="r18.tz-link">
+<p><b>The idea.</b> The time zone is one symbolic link, <code>/etc/localtime</code>, that points at a file in the zone database.</p>
+<ol><li><code>ln -sf TARGET LINK</code> makes the link and replaces an older one.</li><li>The stand-in tree has the file <code>usr/share/zoneinfo/Asia/Kolkata</code>, one folder up from <code>etc</code>, so the link's target is <code>../usr/share/zoneinfo/Asia/Kolkata</code>.</li><li><code>readlink</code> prints the target text; it does not follow it.</li></ol>
+<p><b>Common wrong answer.</b> The contents of the zone file. <code>readlink</code> prints where the link points, not what is there.</p>
+</section>
+<section data-id="r18.locale-line">
+<p><b>The idea.</b> A locale is chosen by removing the <code>#</code> in front of its line in <code>/etc/locale.gen</code>.</p>
+<ol><li>The script matches a line that starts with <code>#en_US.UTF-8 UTF-8</code> and keeps everything after the <code>#</code>.</li><li>The other two lines do not match, so they keep their <code>#</code>.</li><li><code>grep -v '^#'</code> drops every line that starts with <code>#</code>, and one line is left.</li></ol>
+<p><b>Common wrong answer.</b> Two lines, on the idea that <code>en_US</code> matches both. The script names <code>.UTF-8 UTF-8</code> in full, so <code>en_US ISO-8859-1</code> stays commented.</p>
+</section>
+<section data-id="r18.type-letter">
+<p><b>The idea.</b> <code>sfdisk</code> shortens partition types to letters, and <code>U</code> is the EFI System type.</p>
+<ol><li><code>L</code> is a Linux filesystem and <code>S</code> is swap; <code>U</code> is the one the firmware reads.</li><li>The proof writes a GPT with <code>type=U</code> into an image file and reads it back: the first partition prints as <code>EFI System</code>.</li><li><code>ef</code> is the same type in the older MBR code list, not a GPT script's name.</li></ol>
+<p><b>Common wrong answer.</b> <code>type=L</code>, because the ESP also holds files. The firmware looks for the EFI System type, so <code>L</code> hides it.</p>
+</section>
+<section data-id="r18.mount-order">
+<p><b>The idea.</b> A mount hides whatever lies in the folder under it, so a folder has to be mounted before a mount inside it.</p>
+<ol><li>Root goes on <code>/mnt</code> first.</li><li>Then <code>mount --mkdir</code> makes <code>/mnt/boot</code> on that root and puts the ESP there.</li><li>The other order mounts root over the ESP and hides it.</li></ol>
+<p><b>Common wrong answer.</b> That either order works. The first mount is covered by the second.</p>
+</section>
+<section data-id="r18.chroot-why">
+<p><b>The idea.</b> <code>arch-chroot /mnt</code> makes <code>/mnt</code> look like <code>/</code>, so every command acts on the new system.</p>
+<ol><li><code>passwd</code> edits <code>/etc/shadow</code>.</li><li>Inside the chroot that file is the new system's, on the disk.</li><li>Outside it, the file belongs to the live ISO and is lost at reboot.</li></ol>
+<p><b>Common wrong answer.</b> The live ISO's root. That is what you get if you run <code>passwd</code> before you enter the chroot.</p>
+</section>
+<section data-id="r18.pacstrap-k">
+<p><b>The idea.</b> <code>pacstrap</code> copies packages into <code>/mnt</code>; <code>-K</code> gives the new system its own pacman keyring.</p>
+<ol><li><code>-K</code> starts a fresh keyring in <code>/mnt</code>, so its package signatures can be checked.</li><li><code>base</code> installs the minimum userland and no editor. <code>nano</code> is an editor, added so that you can edit config files on the first boot.</li></ol>
+<p><b>Common wrong answer.</b> That <code>-K</code> formats the target or works offline. Both are wrong: it only sets up the keyring, and the download still needs the network.</p>
+</section>
+<section data-id="r18.esp-before-grub">
+<p><b>The idea.</b> GRUB's files have to land on the FAT32 ESP, and that partition has to be mounted at the <code>--efi-directory</code> when <code>grub-install</code> runs.</p>
+<ol><li>If the ESP is not mounted, <code>/mnt/boot</code> is a plain folder on the ext4 root.</li><li><code>grub-install</code> writes there without an error.</li><li>The firmware reads only the ESP, so it finds nothing.</li></ol>
+<p><b>Common wrong answer.</b> The ext4 root. The root filesystem is correct; the ESP is the part the firmware reads.</p>
+</section>
+<section data-id="r18.make-gpt">
+<p><b>The idea.</b> A GPT is a text script that <code>sfdisk</code> reads on its input and writes into a disk or a file.</p>
+<ol><li><code>label: gpt</code> sets the table type.</li><li><code>size=16M, type=U</code> makes the EFI System partition.</li><li><code>type=L</code> with no size takes all that is left. <code>-q</code> silences the progress text.</li><li>The check reads the table back: two partitions, 16M and 46M.</li></ol>
+<p><b>Common wrong answer.</b> <code>type=L</code> before <code>type=U</code>. The order of lines is the order of partitions, and the ESP is first here.</p>
+</section>
+<section data-id="r18.hostname">
+<p><b>The idea.</b> The host name is one line in the file <code>etc/hostname</code> of the new system.</p>
+<ol><li><code>echo drillbox &gt; mnt/etc/hostname</code> writes the name and a newline, and replaces the file.</li><li><code>cat</code> shows the file: one line.</li><li>Inside the chroot the path is <code>/etc/hostname</code>; here the stand-in folder gives the prefix.</li></ol>
+<p><b>Common wrong answer.</b> <code>hostname drillbox</code>. That changes the running machine, here the live ISO, and the new system never sees it.</p>
+</section>
+<section data-id="r18.install-bootloader">
+<p><b>The idea.</b> <code>grub-install</code> copies GRUB to the ESP and tells the firmware where it is.</p>
+<ol><li><code>--target=x86_64-efi</code> picks the UEFI build of GRUB.</li><li><code>--efi-directory=/boot</code> is where the ESP is mounted; <code>--bootloader-id=GRUB</code> is the name of the boot entry.</li><li>The config file comes after: <code>grub-mkconfig -o /boot/grub/grub.cfg</code>. This card is not run here: the box has no disk and no UEFI.</li></ol>
+<p><b>Common wrong answer.</b> <code>--target=i386-pc</code>, the BIOS build. It does not use an ESP.</p>
+</section>

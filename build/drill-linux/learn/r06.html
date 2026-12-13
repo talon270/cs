@@ -1,0 +1,198 @@
+<div class="lesson-map"><b>What you need first:</b> round 1 (<code>ls -l</code> and its date), round 3 (<code>cat</code>, <code>grep -v</code>, <code>&gt;&gt;</code>) and round 5 (users, groups, and ada in <code>share</code>). Every file carries ten characters at the front of its <code>ls -l</code> line, and they answer one question: who may do what with it. Round 15's share works or fails on those ten characters. This round teaches you to read them, and to write them as three digits. Changing them properly is round 7; here <code>chmod 750 f</code> only sets a mode so the next cell can read it.
+<ol><li>The ten characters and the columns of ls -l</li><li>r, w and x on a file</li><li>Whose bits apply: owner, then group, then everyone else</li><li>r, w and x on a directory</li><li>Deleting: a file you cannot write, in a directory you can</li><li>The octal shorthand</li><li>The modes you will meet</li><li>root ignores the bits</li></ol></div>
+
+<h3>1. The ten characters and the columns of ls -l</h3>
+<p>Make a file, a directory and a symbolic link (round 2), then list them:</p>
+<pre class="code"><code>printf 'buy milk\n' &gt; todo.txt
+mkdir notes
+ln -s todo.txt today</code></pre>
+<pre class="code"><code>ls -l todo.txt</code></pre>
+<pre class="out"><code>-rw-r--r-- 1 ada ada 9 Jan  1  2026 todo.txt</code></pre>
+<p>Seven columns, left to right:</p>
+<table><tr><th>Column</th><th>In this line</th><th>Means</th></tr>
+<tr><td>type and mode</td><td><code>-rw-r--r--</code></td><td>the ten characters: this round</td></tr>
+<tr><td>links</td><td><code>1</code></td><td>how many names the file has; for a plain file, almost always 1</td></tr>
+<tr><td>owner</td><td><code>ada</code></td><td>the user the file belongs to</td></tr>
+<tr><td>group</td><td><code>ada</code></td><td>the group the file belongs to: your primary group, for a file you made (round 5)</td></tr>
+<tr><td>size</td><td><code>9</code></td><td>bytes: <code>buy milk</code> is 8 characters, and the newline is the ninth</td></tr>
+<tr><td>date</td><td><code>Jan  1  2026</code></td><td>when the contents last changed (round 1 says why the box prints a year)</td></tr>
+<tr><td>name</td><td><code>todo.txt</code></td><td></td></tr></table>
+<p><b>The first character is the type.</b> <code>-</code> is a regular file, <code>d</code> a directory, <code>l</code> a symbolic link. (Your machine's <code>/dev</code> also shows <code>c</code> and <code>b</code>, for devices; you will not need them here.)</p>
+<pre class="code"><code>ls -l today</code></pre>
+<pre class="out"><code>lrwxrwxrwx 1 ada ada 8 Jan  1  2026 today -&gt; todo.txt</code></pre>
+<p>A link always shows <code>rwxrwxrwx</code>, and those bits mean nothing: what counts is the mode of the file it points to. Its size is the length of the target's name, <code>todo.txt</code>, 8 characters.</p>
+<pre class="code"><code>ls -ld notes</code></pre>
+<pre class="out"><code>drwxr-xr-x 2 ada ada 40 Jan  1  2026 notes</code></pre>
+<p><b>A directory's size and link count depend on the disk, so the drill never asks for them.</b> The box keeps <code>/home/ada</code> in memory (tmpfs): an empty directory is 40 bytes, plus 20 for each name in it, and its link count is 2 plus one for each subdirectory. ext4, the disk most guides show, prints 4096. Your <code>/home</code> is btrfs, where the size grows with the length of the names inside, and the link count of a directory is always 1.</p>
+<p><b>The other nine characters are three sets of three.</b> Read <code>rw-r--r--</code> as <code>rw-</code> <code>r--</code> <code>r--</code>: the first set is for the owner, the second for the group, the third for everyone else. In each set, the places are always <code>r</code>, <code>w</code>, <code>x</code> in that order, and <code>-</code> means "not this one".</p>
+<pre class="code"><code>touch f
+chmod 754 f
+ls -l f</code></pre>
+<pre class="out"><code>-rwxr-xr-- 1 ada ada 0 Jan  1  2026 f</code></pre>
+<p>Owner <code>rwx</code>: read, write and execute. Group <code>r-x</code>: read and execute. Everyone else <code>r--</code>: read only.</p>
+<p class="tip"><b>In your fish.</b> fish's <code>ls</code> adds a mark after some names: <code>/</code> for a directory, <code>*</code> for a file with <code>x</code>, <code>@</code> for a link in a plain listing. The mark is not part of the name. On your terminal the names are also in colour.</p>
+<pre class="code"><code>fish --no-config -c 'ls -l f'</code></pre>
+<pre class="out"><code>-rwxr-xr-- 1 ada ada 0 Jan  1  2026 f*</code></pre>
+<pre class="code"><code>fish --no-config -c 'ls -ld notes'</code></pre>
+<pre class="out"><code>drwxr-xr-x 2 ada ada 40 Jan  1  2026 notes/</code></pre>
+<details class="check"><summary>A line reads <code>drwxr-x--- 2 lin share 60 Jan  1  2026 docs</code>. What is <code>docs</code>, and what may the group <code>share</code> do?</summary><p>A directory (the <code>d</code>). The group's set is the middle one, <code>r-x</code>: read and execute, but not write.</p></details>
+
+<h3>2. r, w and x on a file</h3>
+<p>On a file, the three letters mean what they say:</p>
+<table><tr><th>Bit</th><th>On a file, it lets you</th></tr>
+<tr><td><code>r</code></td><td>read the contents: <code>cat</code>, <code>less</code>, copy it</td></tr>
+<tr><td><code>w</code></td><td>change the contents: write to it, add to it, empty it</td></tr>
+<tr><td><code>x</code></td><td>run it as a program</td></tr></table>
+<p>They are separate. A file can have <code>w</code> without <code>r</code>, and then you can add to it but not read it:</p>
+<pre class="code"><code>echo secret &gt; f
+chmod 200 f
+ls -l f</code></pre>
+<pre class="out"><code>--w------- 1 ada ada 7 Jan  1  2026 f</code></pre>
+<pre class="code"><code>cat f</code></pre>
+<pre class="out"><code>cat: f: Permission denied</code></pre>
+<pre class="code"><code>echo more &gt;&gt; f</code></pre>
+<p>That worked, with no message. Give <code>r</code> back and look:</p>
+<pre class="code"><code>chmod 600 f
+cat f</code></pre>
+<pre class="out"><code>secret
+more</code></pre>
+<p><b>A script needs <code>r</code> as well as <code>x</code>.</b> Without <code>x</code>, <code>./s.sh</code> stops with <code>Permission denied</code> (round 4):</p>
+<pre class="code"><code>printf '#!/bin/bash\necho ran\n' &gt; s.sh</code></pre>
+<!-- no-check -->
+<pre class="code"><code>./s.sh</code></pre>
+<pre class="code"><code>chmod 700 s.sh
+./s.sh</code></pre>
+<pre class="out"><code>ran</code></pre>
+<p>Now take <code>r</code> away and keep <code>x</code>. The kernel starts <code>/bin/bash</code>, as the first line asks, and bash then has to read the file to run its lines, which it may not:</p>
+<pre class="code"><code>chmod 300 s.sh
+./s.sh</code></pre>
+<pre class="out"><code>/bin/bash: ./s.sh: Permission denied</code></pre>
+<p>A compiled program, such as the C drill's <code>a.out</code>, runs with <code>x</code> alone, because the kernel loads it itself and no interpreter has to open it.</p>
+<details class="check"><summary>A file is <code>-r--r--r--</code> and you own it. Can you add a line to it with <code>echo hi &gt;&gt; file</code>?</summary><p>No. Adding to a file changes its contents, which needs <code>w</code>, and no set has it.</p></details>
+
+<h3>3. Whose bits apply: owner, then group, then everyone else</h3>
+<!-- box: fx=plan -->
+<p>When you open a file, the kernel picks <b>one</b> of the three sets, by this rule, and stops at the first that fits:</p>
+<ol><li>You are the file's owner: the owner's set, and only that.</li><li>Otherwise, you are in the file's group: the group's set.</li><li>Otherwise: the set for everyone else.</li></ol>
+<p>The sets do not add up. Here is a file ada owns, in the group <code>share</code>, with every bit in the group's set and none in the owner's:</p>
+<pre class="code"><code>ls -l plan.txt</code></pre>
+<pre class="out"><code>----rwx--- 1 ada share 7 Jan  1  2026 plan.txt</code></pre>
+<pre class="code"><code>id</code></pre>
+<pre class="out"><code>uid=1000(ada) gid=1000(ada) groups=1000(ada),1100(share)</code></pre>
+<pre class="code"><code>cat plan.txt</code></pre>
+<pre class="out"><code>cat: plan.txt: Permission denied</code></pre>
+<p>ada is in <code>share</code>, and the group may read. It does not matter: ada is the owner, so step 1 fits, and the owner's set is <code>---</code>. lin, who is in <code>share</code> and not the owner, could read it.</p>
+<p>The file stores numbers, not names (round 5). <code>ls -ln</code> shows them:</p>
+<pre class="code"><code>ls -ln plan.txt</code></pre>
+<pre class="out"><code>----rwx--- 1 1000 1100 7 Jan  1  2026 plan.txt</code></pre>
+<details class="check"><summary><code>-rw----r-- 1 lin share … memo.txt</code>. ada is in <code>share</code>; <code>nobody</code> is in no group. Who can read it?</summary><p>lin, through the owner's set <code>rw-</code>, and <code>nobody</code>, through everyone else's <code>r--</code>. ada cannot: ada is not the owner but is in <code>share</code>, so the group's set <code>---</code> applies, and the third set is never looked at.</p></details>
+
+<h3>4. r, w and x on a directory</h3>
+<p>A directory is a list of names. The same three letters act on that list:</p>
+<table><tr><th>Bit</th><th>On a directory, it lets you</th></tr>
+<tr><td><code>r</code></td><td>read the list: see the names inside</td></tr>
+<tr><td><code>w</code></td><td>change the list: make, rename and delete the names inside (needs <code>x</code> as well)</td></tr>
+<tr><td><code>x</code></td><td>go through it: <code>cd</code> into it, and reach a file inside by its name</td></tr></table>
+<pre class="code"><code>mkdir d
+echo hi &gt; d/a
+touch d/b</code></pre>
+<p><b><code>r</code> without <code>x</code> shows the names and nothing else.</b></p>
+<pre class="code"><code>chmod 644 d
+ls d</code></pre>
+<pre class="out"><code>a  b</code></pre>
+<pre class="code"><code>cat d/a</code></pre>
+<pre class="out"><code>cat: d/a: Permission denied</code></pre>
+<p><code>ls -l</code> needs to look at each file, which is going through the directory, so it gets names and question marks. (<code>grep -v '^total'</code> hides the <code>total</code> line, as round 1 explains.)</p>
+<pre class="code"><code>ls -l d | grep -v '^total'</code></pre>
+<pre class="out"><code>ls: cannot access 'd/b': Permission denied
+ls: cannot access 'd/a': Permission denied
+-????????? ? ? ? ?            ? a
+-????????? ? ? ? ?            ? b</code></pre>
+<p><b><code>x</code> without <code>r</code> is the opposite:</b> you cannot list the names, but a name you already know works.</p>
+<pre class="code"><code>chmod 100 d
+ls d</code></pre>
+<pre class="out"><code>ls: cannot open directory 'd': Permission denied</code></pre>
+<pre class="code"><code>cat d/a</code></pre>
+<pre class="out"><code>hi</code></pre>
+<p><b>Deleting a file is a change to the directory, not to the file.</b> With no <code>w</code> on <code>d</code>, you cannot delete your own file in it:</p>
+<pre class="code"><code>chmod 555 d
+rm -f d/b</code></pre>
+<pre class="out"><code>rm: cannot remove 'd/b': Permission denied</code></pre>
+<details class="check"><summary>A directory is <code>drw-------</code> and you own it. Can you <code>cat</code> a file inside it whose name you know?</summary><p>No. Reaching a file by name needs <code>x</code> on the directory. You can list the names (<code>r</code>), and that is all; a directory with <code>r</code> and no <code>x</code> is almost no use.</p></details>
+
+<h3>5. Deleting: a file you cannot write, in a directory you can</h3>
+<!-- box: fx=rootfile -->
+<p>The fixture put a file of root's in ada's home. ada has no <code>w</code> on it, but ada's home is ada's directory:</p>
+<pre class="code"><code>ls -l root.txt</code></pre>
+<pre class="out"><code>-rw-r--r-- 1 root root 0 Jan  1  2026 root.txt</code></pre>
+<pre class="code"><code>rm -f root.txt &amp;&amp; echo gone</code></pre>
+<pre class="out"><code>gone</code></pre>
+<p>Without <code>-f</code>, <code>rm</code> first asks <code>rm: remove write-protected regular empty file 'root.txt'?</code> and waits for <code>y</code>. That question is <code>rm</code> being careful, not the permission: the answer comes from the directory's <code>w</code>.</p>
+<details class="check"><summary>lin's file sits in <code>/home/ada</code>, which is ada's and <code>drwx------</code>. The file is <code>-rw------- lin lin</code>. Can ada read it? Can ada delete it?</summary><p>ada cannot read it: ada is not lin and not in the group <code>lin</code>, and everyone else's set is <code>---</code>. ada can delete it: that needs <code>w</code> and <code>x</code> on <code>/home/ada</code>, and ada has both.</p></details>
+
+<h3>6. The octal shorthand</h3>
+<p>Each set of three becomes one digit: add <b>4</b> for <code>r</code>, <b>2</b> for <code>w</code>, <b>1</b> for <code>x</code>.</p>
+<table><tr><th>Set</th><th>Adds up</th><th>Digit</th></tr>
+<tr><td><code>---</code></td><td>0</td><td>0</td></tr>
+<tr><td><code>--x</code></td><td>1</td><td>1</td></tr>
+<tr><td><code>-w-</code></td><td>2</td><td>2</td></tr>
+<tr><td><code>-wx</code></td><td>2 + 1</td><td>3</td></tr>
+<tr><td><code>r--</code></td><td>4</td><td>4</td></tr>
+<tr><td><code>r-x</code></td><td>4 + 1</td><td>5</td></tr>
+<tr><td><code>rw-</code></td><td>4 + 2</td><td>6</td></tr>
+<tr><td><code>rwx</code></td><td>4 + 2 + 1</td><td>7</td></tr></table>
+<p>Every sum is different, so a digit always gives back its set. Three sets make three digits, in the same order: owner, group, everyone else. <code>rwxr-x---</code> is 7, 5, 0: <code>750</code>.</p>
+<p><code>stat -c</code> prints what you ask for: <code>%a</code> the mode as digits, <code>%A</code> as letters, <code>%U</code> and <code>%G</code> the owner and group, <code>%n</code> the name.</p>
+<pre class="code"><code>touch f
+chmod 750 f
+stat -c '%a %A %n' f</code></pre>
+<pre class="out"><code>750 -rwxr-x--- f</code></pre>
+<p><b>Digits fill from the right.</b> A short number is padded with zeros on the left, so <code>chmod 7</code> means <code>007</code>, not <code>700</code>:</p>
+<pre class="code"><code>chmod 7 f
+stat -c '%a %A' f</code></pre>
+<pre class="out"><code>7 -------rwx</code></pre>
+<p>A leading zero changes nothing, so <code>0640</code> and <code>640</code> are the same mode:</p>
+<pre class="code"><code>chmod 0640 f
+stat -c %a f</code></pre>
+<pre class="out"><code>640</code></pre>
+<p>The four-digit form, with a digit in front of the three, holds the special bits (setuid, setgid, sticky). They show as <code>s</code> and <code>t</code> in the <code>x</code> places, and they are round 7, with the one case where a leading zero <i>does</i> matter.</p>
+<details class="check"><summary>Write <code>rw-r-----</code> as digits, and <code>711</code> as letters.</summary><p><code>640</code> (6 is <code>rw-</code>, 4 is <code>r--</code>, 0 is <code>---</code>). <code>711</code> is <code>rwx--x--x</code>.</p></details>
+
+<h3>7. The modes you will meet</h3>
+<!-- box: fx=share -->
+<p>A handful of modes cover almost everything:</p>
+<table><tr><th>Mode</th><th>Letters</th><th>Used for</th></tr>
+<tr><td><code>644</code></td><td><code>rw-r--r--</code></td><td>a plain file: you change it, everyone reads it. New files start here; round 7 says why</td></tr>
+<tr><td><code>600</code></td><td><code>rw-------</code></td><td>a private file: keys, passwords</td></tr>
+<tr><td><code>755</code></td><td><code>rwxr-xr-x</code></td><td>a script or program, and an ordinary directory</td></tr>
+<tr><td><code>700</code></td><td><code>rwx------</code></td><td>a private directory, such as a home on Arch</td></tr>
+<tr><td><code>750</code> and <code>640</code></td><td><code>rwxr-x---</code>, <code>rw-r-----</code></td><td>a group's directory and its files: the group reads, others get nothing</td></tr></table>
+<p>The box's homes are private:</p>
+<pre class="code"><code>stat -c '%a %A %U %n' /home/ada /home/lin</code></pre>
+<pre class="out"><code>700 drwx------ ada /home/ada
+700 drwx------ lin /home/lin</code></pre>
+<pre class="code"><code>ls /home/lin</code></pre>
+<pre class="out"><code>ls: cannot open directory '/home/lin': Permission denied</code></pre>
+<p>The fixture made a small group folder, the shape round 15 builds for Samba: lin owns it, the group is <code>share</code>, the folder is 750 and the file 640.</p>
+<pre class="code"><code>stat -c '%A %U %G %n' /srv/share /srv/share/m.txt</code></pre>
+<pre class="out"><code>drwxr-x--- lin share /srv/share
+-rw-r----- lin share /srv/share/m.txt</code></pre>
+<p>ada is in <code>share</code>, so the group's sets apply: <code>r-x</code> on the folder, <code>r--</code> on the file.</p>
+<pre class="code"><code>ls /srv/share
+cat /srv/share/m.txt</code></pre>
+<pre class="out"><code>m.txt
+minutes</code></pre>
+<pre class="code"><code>touch /srv/share/new.txt</code></pre>
+<pre class="out"><code>touch: cannot touch '/srv/share/new.txt': Permission denied</code></pre>
+<p>Read, yes; add, no. A share where the whole group may add files needs <code>w</code> for the group, <code>770</code>, and a way to keep new files in the group. That is the setgid bit, round 7.</p>
+<details class="check"><summary>A Samba folder should let its group make and delete files, and keep everyone else out. Which three digits?</summary><p><code>770</code>: <code>rwx</code> for the owner and the group, <code>---</code> for everyone else. The group needs <code>w</code> to change the list of names and <code>x</code> to go through.</p></details>
+
+<h3>8. root ignores the bits</h3>
+<!-- box: root -->
+<p>The rules above are for everyone but root. root reads and writes any file, whatever its mode:</p>
+<pre class="code"><code>echo x &gt; f
+chmod 000 f
+cat f</code></pre>
+<pre class="out"><code>x</code></pre>
+<p>So "it works with <code>sudo</code>" proves nothing about a mode. Test a permission as the user who will use it: on your machine, <code>sudo -u lin cat file</code> (round 8).</p>
+<details class="check"><summary>As root, <code>cat</code> on a <code>----------</code> file prints its contents. Is the mode wrong?</summary><p>No. root skips the read and write checks, so a test as root tells you nothing about what anyone else can do.</p></details>

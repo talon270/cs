@@ -1,0 +1,80 @@
+<section data-id="r03.nth-line">
+<p><b>The idea.</b> A pipe hands the left command's output to the right command, which treats it as its whole input.</p>
+<ol><li><code>head -n 4 f.txt</code> prints <code>one</code> to <code>four</code>.</li><li>Those four lines are all <code>tail</code> sees.</li><li><code>tail -n 2</code> keeps the last two of them: <code>three</code> and <code>four</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>four</code> and <code>five</code>, the last two lines of the file. <code>tail</code> never sees the file; it sees only the four lines <code>head</code> passed on.</p>
+</section>
+<section data-id="r03.wc-bytes">
+<p><b>The idea.</b> <code>wc -c</code> counts bytes, and the newline at the end of a line is a byte.</p>
+<ol><li><code>echo hi</code> writes <code>h</code>, <code>i</code> and a newline into <code>hi.txt</code>.</li><li><code>wc -c</code> counts three bytes.</li><li>It prints the count, then the file name: <code>3 hi.txt</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>2 hi.txt</code>, counting only the letters you can see. <code>echo</code> always ends its output with a newline, and <code>wc</code> counts it.</p>
+</section>
+<section data-id="r03.wc-stdin">
+<p><b>The idea.</b> With <code>&lt;</code> the file becomes <code>wc</code>'s input, so <code>wc</code> never learns its name and prints only the number.</p>
+<ol><li><code>printf</code> writes five lines into <code>f.txt</code>.</li><li><code>&lt; f.txt</code>: the shell opens the file and connects it to <code>wc</code>'s standard input.</li><li><code>wc -l</code> counts five newlines and, with no file name to show, prints <code>5</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>5 f.txt</code>. That is what <code>wc -l f.txt</code> prints, where <code>wc</code> opens the file itself and knows its name.</p>
+</section>
+<section data-id="r03.overwrite">
+<p><b>The idea.</b> <code>&gt;</code> empties the file before writing; <code>&gt;&gt;</code> adds to the end.</p>
+<ol><li><code>echo one &gt; list.txt</code>: the file holds <code>one</code>.</li><li><code>echo two &gt; list.txt</code>: the file is emptied, then holds <code>two</code>.</li><li><code>echo three &gt;&gt; list.txt</code>: <code>three</code> is added after <code>two</code>.</li><li><code>cat</code> prints <code>two</code> and <code>three</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>one</code>, <code>two</code>, <code>three</code>. Only the last write used <code>&gt;&gt;</code>; the second <code>&gt;</code> threw <code>one</code> away.</p>
+</section>
+<section data-id="r03.same-file">
+<p><b>The idea.</b> The shell empties the file after <code>&gt;</code> before the command runs, so a command that reads the same file reads nothing.</p>
+<ol><li><code>f.txt</code> holds five lines.</li><li>For <code>cat f.txt &gt; f.txt</code>, the shell first opens <code>f.txt</code> for writing, which empties it.</li><li><code>cat</code> then reads <code>f.txt</code>, finds it empty, and writes nothing. No error.</li><li><code>wc -l f.txt</code> prints <code>0 f.txt</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>5 f.txt</code>, as if copying a file onto itself changed nothing. The data is gone. To change a file with a command, write to a new file, then <code>mv</code> it over the old one.</p>
+</section>
+<section data-id="r03.anchor">
+<p><b>The idea.</b> <code>^</code> anchors the pattern to the very start of the line, before any spaces.</p>
+<ol><li><code>grep -v '^#'</code> prints every line that does <b>not</b> start with <code>#</code>.</li><li><code># top</code> starts with <code>#</code>: dropped.</li><li><code>path = /srv/notes</code> does not: printed.</li><li><code>   # indented</code> starts with three spaces, not <code>#</code>: printed.</li></ol>
+<p><b>Common wrong answer.</b> Only <code>path = /srv/notes</code>, reading <code>^#</code> as "a comment line". It means "a line whose first character is <code>#</code>". <code>^ *#</code> also allows spaces before it.</p>
+</section>
+<section data-id="r03.stderr-screen">
+<p><b>The idea.</b> <code>&gt;</code> redirects standard output only. Error messages go to standard error, which still reaches the screen.</p>
+<ol><li><code>ls a.txt nope</code> has a result, <code>a.txt</code>, on stdout, and a complaint about <code>nope</code> on stderr.</li><li><code>&gt; out.txt</code> sends the result into the file. The complaint appears on the screen.</li><li><code>cat out.txt</code> prints the result: <code>a.txt</code>.</li></ol>
+<p><b>Common wrong answer.</b> Only <code>a.txt</code>, thinking <code>&gt;</code> silenced <code>ls</code> completely. To send the error away as well, add <code>2&gt;</code> for stream 2.</p>
+</section>
+<section data-id="r03.status-twice">
+<p><b>The idea.</b> <code>$?</code> is the exit status of the last command, and <code>echo</code> counts as a command.</p>
+<ol><li><code>ls nope</code> fails with status 2; <code>2&gt;/dev/null</code> hides its message.</li><li>The first <code>echo $?</code> prints <code>2</code>, and itself succeeds, with status 0.</li><li>The second <code>echo $?</code> reports on the first <code>echo</code>: <code>0</code>.</li></ol>
+<p><b>Common wrong answer.</b> <code>2</code> twice. <code>$?</code> is replaced after every command, so read it once, straight after the command you care about, or save it: <code>s=$?</code>.</p>
+</section>
+<section data-id="r03.pipe">
+<p><b>The idea.</b> A pipe joins one command's standard output to the next command's standard input. Both run at once.</p>
+<ol><li><code>grep ERROR app.log</code> prints the two matching lines on its stdout.</li><li><code>|</code> sends them to <code>wc</code> instead of the screen.</li><li><code>wc -l</code> has no file name, so it reads stdin, counts two lines and prints <code>2</code>.</li></ol>
+<p><b>Common wrong answer.</b> "Runs <code>wc</code> only if <code>grep</code> found something." That is <code>&amp;&amp;</code>, which looks at the exit status. A pipe always runs both commands and passes data, not a status. It carries stdout only, so it does not carry the errors either.</p>
+</section>
+<section data-id="r03.dev-null">
+<p><b>The idea.</b> Errors are stream 2. <code>2&gt;/dev/null</code> sends that stream to <code>/dev/null</code>, which throws away anything written to it.</p>
+<ol><li><code>ls a.txt nope</code> writes <code>a.txt</code> to stdout and the complaint to stderr.</li><li><code>2&gt;/dev/null</code> moves only stderr.</li><li>The name still reaches the screen; the complaint does not.</li></ol>
+<p><b>Common wrong answer.</b> <code>&gt;/dev/null</code>. That throws away stdout, so the name vanishes and the error stays: the opposite of what you wanted. <code>&amp;&gt;/dev/null</code> throws away both. <code>| grep -v nope</code> does not help, because the error never goes through the pipe.</p>
+</section>
+<section data-id="r03.grep-one">
+<p><b>The idea.</b> <code>grep</code> has three exit statuses: 0 found, 1 not found, 2 trouble.</p>
+<ol><li><code>grep</code> opened <code>list.txt</code> and read every line.</li><li>No line held <code>samba</code>.</li><li>It exits 1: "no match". A missing file would have given 2.</li></ol>
+<p><b>Common wrong answer.</b> "The file does not exist." Any non-zero status reads as failure, but <code>grep</code> keeps 1 for "read it, found nothing", so a script can tell that apart from a real error.</p>
+</section>
+<section data-id="r03.tail-f">
+<p><b>The idea.</b> <code>tail -f</code> (follow) prints the end of a file, then waits and prints each line as it is added, until you press Ctrl+C.</p>
+<ol><li>A log grows at its end, so the newest lines are the ones you want.</li><li><code>tail</code> starts from the end; <code>-f</code> keeps it running.</li><li>Each line Samba writes while the client connects appears as it happens.</li></ol>
+<p><b>Common wrong answer.</b> <code>tail -n 10</code>. It prints the last ten lines once and exits, so you see nothing that happens after you ran it. <code>head</code> has no <code>-f</code>: the start of a log does not change. The drill does not run <code>tail -f</code>, because it never ends by itself.</p>
+</section>
+<section data-id="r03.count-errors">
+<p><b>The idea.</b> <code>-i</code> ignores case and <code>-c</code> prints only the count of matching lines.</p>
+<ol><li>Lines 5 and 8 hold <code>ERROR</code>; line 11 holds <code>error</code>.</li><li><code>-i</code> matches all three.</li><li><code>-c</code> prints <code>3</code> instead of the lines. <code>grep -i error app.log | wc -l</code> prints the same.</li></ol>
+<p><b>Common wrong answer.</b> <code>grep -c error app.log</code>, which prints <code>1</code>: without <code>-i</code> the two upper-case lines do not match.</p>
+</section>
+<section data-id="r03.strip-comments">
+<p><b>The idea.</b> <code>-v</code> with two <code>-e</code> patterns drops every line that matches either of them.</p>
+<ol><li><code>^ *#</code>: the start of the line, any number of spaces, then <code>#</code>. It matches both comments, the indented one too.</li><li><code>^$</code>: the start of the line straight followed by its end, an empty line.</li><li><code>-v</code> prints the six lines that match neither.</li></ol>
+<p><b>Common wrong answer.</b> <code>grep -v '^#' share.conf</code>. It keeps the indented comment, which starts with spaces, and the empty line.</p>
+</section>
+<section data-id="r03.save-errors">
+<p><b>The idea.</b> <code>2&gt;</code> redirects stream 2, standard error, and leaves standard output on the screen.</p>
+<ol><li><code>ls a.txt nope</code> writes <code>a.txt</code> to stdout and the complaint to stderr.</li><li><code>2&gt; err.txt</code> sends only the complaint into <code>err.txt</code>.</li><li>The screen shows <code>a.txt</code>; <code>cat err.txt</code> shows the complaint.</li></ol>
+<p><b>Common wrong answer.</b> <code>ls a.txt nope &gt; err.txt</code>. That moves the name into the file and leaves the error on the screen. Also wrong: <code>2 &gt; err.txt</code> with a space, which passes <code>2</code> to <code>ls</code> as a file name.</p>
+</section>
+<section data-id="r03.append-line">
+<p><b>The idea.</b> <code>&gt;&gt;</code> appends, so the nine lines already in the file stay.</p>
+<ol><li><code>echo</code> prints the line, in single quotes so the shell leaves <code>@</code> and the spaces alone.</li><li><code>&gt;&gt; share.conf</code> adds it after the last line.</li><li>The file now has 10 lines, and the last is the new one.</li></ol>
+<p><b>Common wrong answer.</b> <code>echo 'valid users = @share' &gt; share.conf</code>. The file is emptied first and holds only the new line. On a real <code>smb.conf</code> that deletes the whole configuration.</p>
+</section>
