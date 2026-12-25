@@ -1153,6 +1153,8 @@ THEME_ONLY = False   # --theme: § 11 only, to iterate fast; a ship runs every c
 IDEAS_ONLY = False   # --ideas: § 13 only, to iterate fast; a ship runs every check
 MOCKS_ONLY = False   # --mocks: § 14 only, to iterate fast; a ship runs every check
 SEE_ONLY = False     # --see: § 15 only, to iterate fast; a ship runs every check
+CORE_ONLY = False    # --core: § 1 to 9 and the contrast pass; with the other flags and --plates=, all of --page in parts
+TEACH_ONLY = False   # --teach: § 17 only, to iterate fast; a ship runs every check
 CC_ONLY = False      # --cc: the xcc content check and § 16 only, to iterate fast; a ship runs every check
 # Each control's hit area (ui.md: 44 x 44 px, drawn small, none overlapping), measured from
 # layout: its border box, grown by an absolute ::after, whose insets count from the padding box.
@@ -1421,7 +1423,7 @@ def page(course: str) -> None:
         fail("page has no reduced-motion rule")
 
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        browser = pw.chromium.launch(channel="chrome")
         net: list[str] = []
         errs: list[str] = []
 
@@ -1682,6 +1684,11 @@ def page(course: str) -> None:
                     return [ok, ideaDlg.open, ideaWhere.textContent, s && s.innerHTML, document.activeElement.id]; }""", iid)
                 r = rounds[n_of[meta["round"]] - 1]
                 want_where = f"Idea {n_of[meta['round']]}.{meta['n']} · Round {n_of[meta['round']]}, {r['title']}"
+                if cfg.get("teach"):     # the Learn tab rearranges an idea, so the sheet is held to the lesson's source
+                    body, first[iid] = pg.evaluate("""id => { const t = document.createElement('template');
+                        t.innerHTML = JSON.parse(document.getElementById('data').textContent).rounds.map(r => r.notes).join('');
+                        const say = n => { const c = n.cloneNode(true); c.querySelectorAll('figure').forEach(f => f.replaceWith(' [' + f.dataset.plate + '] ')); return c.textContent.replace(/\\s+/g, ' '); };
+                        return [say(document.querySelector('#ideaBody section.idea')), say(t.content.querySelector(`section.idea[data-idea="${id}"]`))]; }""", iid)
                 if not (ok and open_) or body != first.get(iid) or where != want_where or focus != "ideaClose":
                     fail(f"ideas: sheet {iid}: opened {ok}/{open_}, header {where!r}, focus {focus!r}, "
                          f"{'same as' if body == first.get(iid) else 'NOT the same as'} its Learn tab")
@@ -2186,6 +2193,147 @@ def page(course: str) -> None:
                   f"open their idea, answer nothing from the sheet, and return to the same feedback; "
                   f"the stubborn and missed lists link the same {len(want)} ideas; 390 px holds")
 
+        # 17 · the teacher (PLAN-c-teacher.md): every round read as a learner reads it. A stop holds
+        #      the rest of its idea; an answer opens the next part and is kept over a reload; an
+        #      idea's cards schedule exactly as the Quiz tab schedules them; no word of a lesson is
+        #      lost; each round, fully open, holds its contrast, its fit and its 44 px targets.
+        def teach_checks() -> None:
+            if not cfg.get("teach"):
+                if "quizhost" in PAGE.read_text(encoding="utf-8"):
+                    fail("teach: a course without the teacher ships its code")
+                return
+            index = data["ideas"]
+            learn = lambda pg, rid: (pg.click(f'button.navbtn[data-view="{rid}"]'), pg.click(f'button.tab[data-view="{rid}"][data-tab="learn"]'))
+            LOST = """rid => { const src = document.createElement('template'), D = JSON.parse(document.getElementById('data').textContent);
+              src.innerHTML = D.rounds.find(r => r.id === rid).notes; const bad = [];
+              const words = n => { const c = n.cloneNode(true); c.querySelectorAll('figure').forEach(f => f.remove());
+                const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT), out = []; while (w.nextNode()) out.push(...w.currentNode.data.split(/\\s+/).filter(Boolean)); return out; };
+              for (const s of src.content.querySelectorAll('section.idea')) {
+                const now = document.querySelector(`#pane section[data-idea="${s.dataset.idea}"]`), have = {};
+                words(now).forEach(x => { have[x] = (have[x] || 0) + 1; });
+                const gone = words(s).filter(x => !/^\\d+\\.$/.test(x) && !(have[x]-- > 0));
+                if (gone.length || s.querySelectorAll('figure').length !== now.querySelectorAll('figure').length) bad.push([s.dataset.idea, gone.slice(0, 6)]);
+              }
+              return bad; }"""
+            # (a) every round, every stop, every card, through the real controls, on one profile
+            ctx, pg = new_page(width=1366, height=768, motion="reduce")
+            t = day(pg)
+            stops = right = 0
+            for r in rounds:
+                learn(pg, r["id"])
+                for sec in pg.locator("#pane section.idea").all():
+                    iid = sec.get_attribute("data-idea")
+                    n = sec.locator(".turn").count()
+                    mine = [c for c in r["items"] if items[c]["see"] == iid]
+                    for k in range(n):
+                        box = sec.locator(".turn").nth(k)
+                        shown = sec.locator(".turn:not([hidden])").count()
+                        if shown != k + 1 or not sec.locator(".held").is_visible() or box.locator(".ans").is_visible():
+                            fail(f"teach: {iid} stop {k + 1}: {shown} stops showing, or its answer shows before you give one")
+                        if sec.locator(".quizhost").count() and sec.locator(".quizhost").is_visible():
+                            fail(f"teach: {iid}: the quiz shows before stop {k + 1} is answered")
+                        outs = "\n".join(o.text_content().rstrip("\n") for o in box.locator("pre.out").all())
+                        how = stops % 3 if outs else 1 + stops % 2
+                        y0 = pg.evaluate("scrollY")
+                        if how == 2:
+                            box.locator("[data-t=skip]").click()
+                        else:
+                            box.locator("textarea").fill(outs if how == 0 else "not this")
+                            box.locator("[data-t=check]").click()
+                        want = "seen" if how == 2 or not outs else "ok" if how == 0 else "no"
+                        if want not in box.get_attribute("class").split() or not box.locator(".ans").is_visible():
+                            fail(f"teach: {iid} stop {k + 1}: answered {['right', 'wrong', 'skip'][how]}, box reads {box.get_attribute('class')!r}")
+                        stops += 1; right += how == 0
+                        if store(pg)["read"].get(iid) != k + 1:
+                            fail(f"teach: {iid}: {k + 1} stops open, {store(pg)['read'].get(iid)} saved")
+                    if sec.locator(".held").is_visible():
+                        fail(f"teach: {iid}: still held after its last stop")
+                    if n and mine and "on" not in sec.locator(".quizhost").get_attribute("class").split():
+                        fail(f"teach: {iid}: its last stop did not open its quiz")
+                    if sec.locator(".quizhost").count() and "on" not in sec.locator(".quizhost").get_attribute("class").split():
+                        sec.locator(".quizhost .btn").first.click()
+                    run_through(pg, set(mine[:1]))
+                    if [c for c in mine if c not in store(pg)["cards"]]:
+                        fail(f"teach: {iid}: its quiz left {[c for c in mine if c not in store(pg)['cards']]} unscheduled")
+                s = store(pg)
+                if [c for c in r["items"] if c not in s["cards"]] or not s["rounds"].get(r["id"], {}).get("learned"):
+                    fail(f"teach: {r['id']}: read to the end, but a card is unscheduled or the round is not marked learned")
+                for i, d in pg.evaluate(LOST, r["id"]):
+                    fail(f"teach: {i} lost {d}")
+                left = pg.evaluate("[...document.querySelectorAll('#pane button.goto small')].map(x => x.textContent).filter(x => x !== 'Done' && x !== 'Read only')")
+                if left:
+                    fail(f"teach: {r['id']}: the list still says {left} at the end")
+            s = store(pg)
+            if len(s["cards"]) != len(items) or len(s["log"]) != len(items) or any(c["due"] != t + 1 for c in s["cards"].values()) or any(e[3] for e in s["log"]):
+                fail(f"teach: {len(s['cards'])} cards and {len(s['log'])} log entries after every lesson, want {len(items)} of each, all due tomorrow")
+            # (b) a reload keeps the place, and going again moves nothing
+            before = keys(pg)
+            learn(pg, "r01")
+            pg.reload(); pg.wait_for_selector("#pane section.idea")
+            if pg.locator("#pane .held:visible").count() or pg.locator("#pane .turn .said:visible").count():
+                fail("teach: a reload closed an opened idea, or repeats its verdicts")
+            pg.locator("#pane .quizhost .btn").first.click()
+            run_through(pg, set(items))
+            if keys(pg) != before:
+                fail("teach: practising a scheduled idea changed saved state")
+            ctx.close()
+            print(f"teach: {len(rounds)} rounds, {stops} stops ({right} answered right), {len(items)} cards scheduled once each, no word lost")
+
+            # A lever pressed by key moves its machine and leaves the open card alone.
+            ctx, pg = new_page(width=1366, height=768, motion="reduce")
+            learn(pg, "r01")
+            sec = pg.locator('#pane section[data-idea="r01.byte"]')
+            while sec.locator(".turn:visible [data-t=skip]:visible").count():
+                sec.locator(".turn:visible [data-t=skip]:visible").first.click()
+            lever = sec.locator(".lever").first
+            was = lever.get_attribute("aria-checked")
+            lever.focus()
+            pg.keyboard.press("Enter")
+            if lever.get_attribute("aria-checked") == was or sec.locator("#nextQ").count() or store(pg)["cards"]:
+                fail("teach: Enter on a lever did not move it, or reached the open card")
+            ctx.close()
+
+            # (c) a profile from before the teacher, and one with a broken read record
+            for label, extra in (("no read", {}), ("a list", {"read": [1]}), ("junk", {"read": {"r01.byte": "x", "r01.hex": 99, "r01.char": -4}})):
+                ctx, pg = new_page(width=1366, height=768, motion="reduce")
+                cid = r1["items"][0]
+                old = {"v": 2, "cards": {cid: {"reps": 2, "ease": 2.5, "interval": 6, "due": t + 3, "lapses": 1, "last": t - 3}}, "rounds": {},
+                       "log": [[t - 3, cid, 1, 1]], "streak": {"count": 1, "last": t - 3, "grace": 2}, "mocks": {}, **extra}
+                pg.evaluate(f"localStorage.setItem('{KEY}', {json.dumps(json.dumps(old))})")
+                pg.goto(PAGE.as_uri() + "#r01"); pg.reload(); pg.wait_for_selector("#pane section.idea")
+                pg.locator("#pane .turn:visible [data-t=skip]").first.click()
+                s = store(pg)
+                if s["cards"] != old["cards"] or s["log"] != old["log"] or s["streak"] != old["streak"] or not isinstance(s.get("read"), dict):
+                    fail(f"teach: a state with {label} lost history when a stop was answered")
+                ctx.close()
+
+            # (d) every round fully open: contrast, fit, targets
+            full = {"v": 2, "cards": {}, "rounds": {}, "log": [], "streak": {"count": 0, "last": None, "grace": 2}, "mocks": {}, "read": {i: 99 for i in index}}
+            for w, h, scheme in ((1920, 1400, "light"), (1366, 1400, "dark"), (390, 2600, "light"), (360, 2600, "dark")):
+                for opened in (True, False):
+                    ctx, pg = new_page(width=w, height=h, scheme=scheme, motion="reduce")
+                    if opened:
+                        pg.evaluate(f"localStorage.setItem('{KEY}', {json.dumps(json.dumps(full))})")
+                        pg.reload(); pg.wait_for_selector("#main h2")
+                    for r in rounds:
+                        learn(pg, r["id"])
+                        where = f"teach: {w}px {scheme} {r['id']}{' open' if opened else ''}"
+                        for plate, words, k, floor in pg.evaluate(CONTRAST, pg.locator("main").element_handle()):
+                            if plate == "page" or scheme == "dark":
+                                fail(f"{where}: {words!r} is {k}:1, under {floor}:1")
+                        m = pg.evaluate(LAYOUT)
+                        if m["over"] > 0 or m["scrollers"]:
+                            fail(f"{where}: {m['over']}px sideways, scrolling boxes {m['scrollers'][:3]}")
+                        cut = pg.evaluate("""() => [...document.querySelectorAll('#pane section.idea *:not(svg *)')].filter(e => { const s = e.closest('section').getBoundingClientRect(), b = e.getBoundingClientRect();
+                            return b.width && (b.right > s.right + .5 || b.left < s.left - .5 || (e.tagName === 'TEXTAREA' && e.scrollHeight > e.clientHeight + 2)); }).slice(0, 3).map(e => e.outerHTML.slice(0, 80))""")
+                        if cut:
+                            fail(f"{where}: poking out of its idea, or cut: {cut}")
+                        if not opened or r is r1:
+                            for name, bw, bh, what in pg.evaluate(HIT_AREAS, "#pane .btn:not([disabled]), #pane button.goto, #pane textarea, #toRounds")[0]:
+                                fail(f"{where}: {name!r} {bw} x {bh}px: {what}")
+                    ctx.close()
+            print("teach: 14 rounds closed and fully open at 1920, 1366, 390 and 360px: contrast, fit and targets checked")
+
         # 16 · code checks (PLAN-c-drill-exam.md B5). In Chrome: Playwright's own Chromium
         #      kills the tab on any WebAssembly trap, and a wrong answer can trap (B1).
         def cc_checks() -> None:
@@ -2382,6 +2530,11 @@ def page(course: str) -> None:
             print(f"cc: a mismatch's verdict and its two buttons are in view, nothing scrolls sideways and every text "
                   f"meets its floor at {', '.join(dict.fromkeys(seen))} px in both themes")
 
+        if TEACH_ONLY:
+            teach_checks()
+            browser.close()
+            page_report(errs, net)
+            return
         if THEME_ONLY:
             theme_checks()
             contrast_checks()
@@ -2656,8 +2809,9 @@ def page(course: str) -> None:
                         fail(f"{w}px {scheme} {label}: boxes that scroll by themselves: {m['scrollers'][:4]}")
                     if w == 1920:
                         wraps.append(m["wrap"]); fills.append(m["fill"])
-                        if m["wrap"] < 0.65:
-                            fail(f"1920px {label}: the page takes {m['wrap']:.0%} of the width, under 65%")
+                        # The user picked a portrait sheet for the teacher (2026-12-25): 1100 px, not 65%.
+                        if m["wrap"] < (0.55 if cfg.get("teach") else 0.65):
+                            fail(f"1920px {label}: the page takes {m['wrap']:.0%} of the width, too little")
                         if m["fill"] < 0.90:
                             fail(f"1920px {label}: the view fills {m['fill']:.0%} of its main column, under 90%")
 
@@ -2720,12 +2874,14 @@ def page(course: str) -> None:
         from io import BytesIO
         from PIL import Image
         ctx, pg = new_page(width=360, height=800)
+        # The teacher frames each idea, not the lesson: its tallest idea is the box to sample.
+        tall = "[...document.querySelectorAll('section.idea')].sort((a, b) => b.offsetHeight - a.offsetHeight)[0]" if cfg.get("teach") else "document.querySelector('main')"
         card = tuple(int(v) for v in re.findall(r"\d+", pg.evaluate("getComputedStyle(document.querySelector('main')).backgroundColor"))[:3])
         painted = 0
         for r in rounds:
             pg.click(f'button.navbtn[data-view="{r["id"]}"]')
             pg.click(f'button.tab[data-view="{r["id"]}"][data-tab="learn"]')
-            x, mid = pg.evaluate("""() => { const m = document.querySelector('main'), cs = getComputedStyle(m), b = m.getBoundingClientRect();
+            x, mid = pg.evaluate("() => { const m = " + tall + """, cs = getComputedStyle(m), b = m.getBoundingClientRect();
               window.scrollTo(0, scrollY + b.top + b.height / 2 - innerHeight / 2);
               return [m.getBoundingClientRect().left + parseFloat(cs.borderLeftWidth) + 2, innerHeight / 2]; }""")
             px = Image.open(BytesIO(pg.screenshot(clip={"x": x, "y": mid, "width": 1, "height": 1}))).convert("RGB").getpixel((0, 0))
@@ -2742,6 +2898,12 @@ def page(course: str) -> None:
               f"0 scrolling boxes at 360/390/1440/1920 unless a FAIL says so; "
               f"fonts: {sum(1 for _, c in faces if c)} embedded, {len(system)} system faces")
 
+        if CORE_ONLY:
+            contrast_checks()
+            browser.close()
+            page_report(errs, net)
+            return
+
         # 10 · machine plates
         if course == "c":
             plates_page(new_page, keys, rounds)
@@ -2750,6 +2912,7 @@ def page(course: str) -> None:
         ideas_checks()
         mocks_checks()
         see_checks()
+        teach_checks()
         cc_checks()
         browser.close()
 
@@ -2762,7 +2925,7 @@ def main() -> int:
     if course not in B.COURSES:
         print(f"unknown course {course!r}; one of {sorted(B.COURSES)}")
         return 2
-    global ONLY, THEME_ONLY, IDEAS_ONLY, MOCKS_ONLY, SEE_ONLY, CC_ONLY
+    global ONLY, THEME_ONLY, IDEAS_ONLY, MOCKS_ONLY, SEE_ONLY, CC_ONLY, TEACH_ONLY, CORE_ONLY
     ONLY = next((a.split("=", 1)[1] for a in argv if a.startswith("--plates=")), None)
     THEME_ONLY = "--theme" in argv
     IDEAS_ONLY = "--ideas" in argv
@@ -2773,11 +2936,13 @@ def main() -> int:
         print("--round=rNN is for --course linux")
         return 2
     CC_ONLY = "--cc" in argv
+    TEACH_ONLY = "--teach" in argv
+    CORE_ONLY = "--core" in argv
     if CC_ONLY:
         if B.COURSES[course].get("cc"):
             cc_content()
         page(course)
-    elif THEME_ONLY or IDEAS_ONLY or MOCKS_ONLY or SEE_ONLY:
+    elif THEME_ONLY or IDEAS_ONLY or MOCKS_ONLY or SEE_ONLY or TEACH_ONLY or CORE_ONLY:
         page(course)
     elif ONLY:
         plates_content()

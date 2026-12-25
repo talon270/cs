@@ -1,4 +1,4 @@
-# CSD101 in four weeks — vacation plan
+# CSD101 by 10 January — vacation plan
 
 Written 2026-12-08, against this folder as of that date: `c-drill.html`
 (14 rounds, built 2026-10-25), `c.html` (CSD101 track and 32 trace questions),
@@ -13,6 +13,12 @@ topic words in the 3 midsem papers and the practice set; checked the dates with
 **Approved 2026-12-08.** The `vacation/` folder in Part C was built the same
 day; the study itself starts on day 1.
 
+**Rescheduled 2026-12-25.** The 28-day plan (9 Dec to 5 Jan) was not started: on 25 Dec no
+round was done, `vacation/LOG.md` had no rows and the four project folders were empty. This
+version covers the same 12 units in 17 days. It drops P1, P3 and P4, makes P2 optional, has
+no rest days, and doubles the review time (A5). Day numbers in the two older log lines below
+are the old plan's.
+
 **Log 2026-12-13: the two mock days can be sat in the drill.** M1 (day 14's alternative, 40 marks) and M2
 (day 28, 60 marks) are in `c-drill.html`, with a link from each question to the idea that
 teaches it and code answers checked by compiling them in the page (`PLAN-c-drill-exam.md`
@@ -25,10 +31,10 @@ Dec); r06–r14 on 10 Dec, a week or more before theirs (`PLAN-c-drill-batches.m
 
 | | |
 |---|---|
-| Dates | Wed 2026-12-09 to Tue 2027-01-05 — 28 days, 24 study days, 4 rest days |
-| Time | 2–3 h a study day, about 60 h in all (an estimate, see Part E) |
-| Start state | Never studied CSD101; the course is next semester |
-| End state | All 12 lecture units learned and drilled, 4 terminal tools written in C, 2 timed mock papers marked |
+| Dates | Fri 2026-12-25 to Sun 2027-01-10 — 17 days: 14 round days, 2 mock days, 1 catch-up day, no rest days |
+| Time | About 2.5 h a day, about 40 h in all (an estimate, see Part E) |
+| Start state | Never studied CSD101, no drill round done; the course is next semester |
+| End state | All 12 lecture units learned and quizzed once, both mock papers sat and marked. Not the end state: every card remembered. Some reviews will still be overdue on 10 Jan (A5) |
 
 ---
 
@@ -53,9 +59,8 @@ the skill the paper marks.
 
 Topic-word counts across the 3 midsem papers: `array` 5, `function` 9, `while`
 9, `switch` 2, `string` 2, `pointer` 0. So the midsem covers about units 1–7.
-**Fix:** the first mock (day 14) comes right after functions. Units 8–12 have
-no past end-sem paper here, so the final mock (day 28) draws on the quiz keys,
-`Question_Bank.pdf` and the `c.html` traces. Since 2026-12-13 that final mock is
+**Fix:** the first mock (day 9) comes right after functions. Units 8–12 have
+no past end-sem paper here, so the final mock (day 17) is
 **M2** in `c-drill.html`, whose questions were written for rounds 1–12 and run under
 gcc and clang; M2's format is an assumption, as no end-sem paper is on disk. This count is a lead, not a
 syllabus: next semester's offering may cut the midsem elsewhere.
@@ -73,59 +78,66 @@ gcc -Wall -Wextra -std=c11 -g -fsanitize=address,undefined prog.c -o prog -lm
 and read every warning before you run. Use the plain command once a week, so
 the lab's toolchain is not a surprise.
 
+### A5 · DESIGN RISK (high): a round a day brings more reviews than one session holds
+
+Review serves 25 cards a session (`CAP` in `build/drill/sched.js`). Rounds 1–12 hold 250
+cards, and each comes back after 1 day, then after 6. Simulated on 2026-12-25 with that
+scheduler and the dates below, no reviews on the two mock days, 200 runs a row. The 25% miss
+rate is a guess, and repeats of a missed card inside a session are not counted.
+
+| Sessions a day | Answers missed | Cards overdue at the start of 10 Jan |
+|---|---|---|
+| 1 | none | 92 |
+| 1 | 25% | about 167 |
+| 2 | none | 17 |
+| 2 | 25% | about 89 |
+
+**Fix:** two review sessions a day once more than 25 cards are due, from about day 4. The extra
+20 minutes comes out of the code block. The cards still overdue on 10 Jan are not lost; they
+wait in Review, and the first weeks of the semester clear them.
+
 ---
 
-## Part B — the four weeks
+## Part B — the 17 days
 
 ### The shape of one study day (about 2.5 h)
 
 | Block | Min | What you do |
 |---|---|---|
-| Review | 20 | `c-drill.html` → Today: answer every due card |
-| Learn | 40 | The day's round, Learn tab; then skim the matching lecture deck in `CSD 101 /LECTURES/` |
+| Review | 20–40 | `c-drill.html` → Today. One session of up to 25 cards, a second if more are due |
+| Learn | 40 | The day's round, Learn tab. Open the lecture deck only where the lesson is not clear |
 | Quiz | 20 | The round's Quiz tab. Wrong answers come back through Review on their own |
-| Code | 60–75 | The day's worksheet tasks or project work. Predict, compile, run, compare |
+| Code | 45 | The worksheet: pick 2 or 3 tasks, not all of them. Predict, compile, run, compare |
 | Log | 5 | One line in `vacation/LOG.md`: what broke, why, what fixed it |
-
-On a rest day, do only the 20-minute Review block, or nothing. Skipping review
-for a day costs little; SM-2 holds the cards until you return.
 
 ### Day by day
 
 | Day | Date | Unit (`c-drill` round, lectures) | Code block |
 |---|---|---|---|
-| 1 | Wed 09 Dec | Setup; r01 — how a computer stores numbers (Lec 1–2) | Worksheet 1 (Linux command line). Write, compile and run `hello.c` with the A4 flags |
-| 2 | Thu 10 Dec | r02 — first program, types, `printf`, `scanf` (Lec 3–4) | Worksheet 2 |
-| 3 | Fri 11 Dec | r03 — operators and expressions (Lec 5) | Worksheet 3. Evaluate 5 mixed expressions by hand, then check with `printf` |
-| 4 | Sat 12 Dec | r04 — `if`, `else`, `switch` (Lec 6) | Worksheet 4 |
-| 5 | Sun 13 Dec | Rest | — |
-| 6 | Mon 14 Dec | r05 — loops (Lec 7–8) | Worksheet 5 (patterns) |
-| 7 | Tue 15 Dec | r05 again, Quiz tab only; `c.html` traces for units 1–5 | **P1** start |
-| 8 | Wed 16 Dec | Review only | **P1** finish and test |
-| 9 | Thu 17 Dec | r06 — arrays (Lec 9–10) | Worksheet 6 |
-| 10 | Fri 18 Dec | r07 — functions and scope (Lec 11–12) | Worksheet 7 |
-| 11 | Sat 19 Dec | Review only | **P2** start |
-| 12 | Sun 20 Dec | Rest | — |
-| 13 | Mon 21 Dec | Review only | **P2** finish and test |
-| 14 | Tue 22 Dec | **Mock midsem 1** — `MID TERM EXAM SOLUTION - Set A.pdf`, questions only, 90 min, closed book. Alternative, from 21 Dec: **M1 Midsem** in `c-drill.html`, 40 marks, 90 min, rounds 1–7 (`PLAN-c-drill-exam.md` D5) | Mark it against the solution; the page marks M1 itself. Each lost mark becomes one line in `LOG.md` |
-| 15 | Wed 23 Dec | r08 — pointers, part 1 (Lec 13–14) | Worksheet 8, pointer tasks |
-| 16 | Thu 24 Dec | r08 again, Quiz tab; `c.html` pointer traces | Draw memory boxes for 3 pointer programs before you run them |
-| 17 | Fri 25 Dec | r09 — searching and sorting (Lec 15–16) | Worksheet 8, search tasks. Add sort and search to **P2** |
-| 18 | Sat 26 Dec | r10 — strings (Lec 17) | Worksheet 9 |
-| 19 | Sun 27 Dec | Rest | — |
-| 20 | Mon 28 Dec | r11 — recursion (Lec 19–20) | Trace `fact(4)` and `fib(5)` as call trees on paper, then run them |
-| 21 | Tue 29 Dec | Review only | **P3** start |
-| 22 | Wed 30 Dec | Review only | **P3** finish and test |
-| 23 | Thu 31 Dec | r12 — structures (Lec 21–22) | Worksheet tasks on structs from `Question_Bank.pdf` |
-| 24 | Fri 01 Jan | Review only | **P4** day 1 |
-| 25 | Sat 02 Jan | Review only | **P4** day 2 |
-| 26 | Sun 03 Jan | Rest | — |
-| 27 | Mon 04 Jan | Optional r14 — files (beyond CSD101) | **P4** day 3, then the stretch goal |
-| 28 | Tue 05 Jan | **Final mock** — **M2 Full syllabus** in `c-drill.html`, 60 marks, 120 min, rounds 1–12, closed book. It replaces the stitched paper (`Midsem_Spring_24_Solution.pdf` plus 15 unit 8–12 questions from the quiz keys and `Question_Bank.pdf`); `PLAN-c-drill-exam.md` D4, D5 | The page marks it and lists the marks lost by round. Write `vacation/WEAK.md`: the 5 weakest topics, to revisit in week 1 of the semester |
+| 1 | Fri 25 Dec | r01 — how a computer stores numbers (Lec 1–2) | Worksheet 1 (Linux command line). Write, compile and run `hello.c` with the A4 flags |
+| 2 | Sat 26 Dec | r02 — first program, types, `printf`, `scanf` (Lec 3–4) | Worksheet 2 |
+| 3 | Sun 27 Dec | r03 — operators and expressions (Lec 5) | Worksheet 3. Evaluate 5 mixed expressions by hand, then check with `printf` |
+| 4 | Mon 28 Dec | r04 — `if`, `else`, `switch` (Lec 6) | Worksheet 4 |
+| 5 | Tue 29 Dec | r05 — loops (Lec 7–8) | Worksheet 5 (patterns) |
+| 6 | Wed 30 Dec | r05 again, Quiz tab only | `c.html` traces for units 1–5; finish worksheet 5 |
+| 7 | Thu 31 Dec | r06 — arrays (Lec 9–10) | Worksheet 6 |
+| 8 | Fri 01 Jan | r07 — functions and scope (Lec 11–12) | Worksheet 7 |
+| 9 | Sat 02 Jan | **Mock midsem** — **M1** in `c-drill.html`, 40 marks, 90 min, rounds 1–7, closed book | The page marks it. Each lost mark becomes one line in `LOG.md` |
+| 10 | Sun 03 Jan | r08 — pointers (Lec 13–14) | Worksheet 8, pointer tasks |
+| 11 | Mon 04 Jan | r08 again, Quiz tab; `c.html` pointer traces | Draw memory boxes for 3 pointer programs before you run them |
+| 12 | Tue 05 Jan | r09 — searching and sorting (Lec 15–16) | Worksheet 8, search tasks |
+| 13 | Wed 06 Jan | r10 — strings (Lec 17) | Worksheet 9 |
+| 14 | Thu 07 Jan | r11 — recursion (Lec 19–20) | Trace `fact(4)` and `fib(5)` as call trees on paper, then run them |
+| 15 | Fri 08 Jan | r12 — structures (Lec 21–22) | Struct tasks from `Question_Bank.pdf` |
+| 16 | Sat 09 Jan | Catch-up: a missed day first, then overdue reviews, then the rounds where M1 lost marks | If nothing is behind: `MID TERM EXAM SOLUTION - Set A.pdf` on paper, questions only |
+| 17 | Sun 10 Jan | **Final mock** — **M2 Full syllabus** in `c-drill.html`, 60 marks, 120 min, rounds 1–12, closed book | The page marks it and lists the marks lost by round. Write `vacation/WEAK.md`: the 5 weakest topics, for week 1 of the semester |
 
-**Swap days freely; keep the order.** The units build on each other, so move a
-rest day before you move a unit. If a day runs long, drop its worksheet tasks
-before you drop its Review block.
+**There is one spare day, day 16.** To make a second, do r03 and r04 on one day; they are the
+two easiest to join, because `if` conditions are r03's expressions.
+
+**Keep the order.** The units build on each other, so a missed day moves every later round
+one day on and uses up day 16. If a day runs long, drop its worksheet tasks before you drop
+its Review block.
 
 **Solve worksheets yourself, without looking for solutions.** They were graded
 lab work in an earlier term. Most of their value is in getting stuck and
@@ -133,7 +145,11 @@ getting out.
 
 ---
 
-## Part C — the four projects
+## Part C — the projects
+
+**Only P2 stays, and only if you are ahead of the dates.** P1, P3 and P4 are out of this
+schedule since 2026-12-25; their specs stay here for the semester. The day numbers in the
+headings are the old plan's.
 
 Each project is a terminal tool in one `.c` file, under
 `vacation/p<N>-<name>/`. Each uses only units already learned. Each has a
@@ -213,10 +229,10 @@ Nothing else. You write every `.c` file and every test file.
 
 | Day | Check | Pass mark | If you miss it |
 |---|---|---|---|
-| 8 | P1 done test | `diff` empty, no crash on bad input | Repeat r04–r05 Quiz tabs before day 9 |
-| 14 | Mock midsem 1 | 60% of the paper's marks | Spend day 15 on the lost topics; pointers start day 16 and the schedule shifts by 1 |
-| 22 | P3 done test | `diff` empty, sanitizer clean | Cut the frequency table; keep recursion |
-| 28 | Final mock | 60% | `WEAK.md` holds the topics; week 1 of the semester repeats them |
+| 6 | r01–r05 done | 5 rounds, today's reviews at 0 | Join r06 and r07 in the Learn block and skip their worksheets |
+| 9 | M1 | 60% (24 of 40) | Spend day 16 on the lost rounds. Pointers still start on day 10 |
+| 15 | r12 done | 12 rounds | Day 16 takes the missing round |
+| 17 | M2 | 60% (36 of 60) | `WEAK.md` holds the topics; week 1 of the semester repeats them |
 
 The 60% pass mark is a choice, not a grade boundary from the course.
 
@@ -226,7 +242,7 @@ The 60% pass mark is a choice, not a grade boundary from the course.
 
 | Solid | Assumed |
 |---|---|
-| `c-drill` rounds r01–r12 match lectures 1–22 in order (`PLAN-c-drill.md`) | 2.5 h a day is enough for one round plus code. If a round takes over 1 h, split it over 2 days |
+| `c-drill` rounds r01–r12 match lectures 1–22 in order (`PLAN-c-drill.md`) | 2.5 h a day is enough for one round, two review sessions and a short code block. A lesson is about 3,500 to 4,300 words with its line readings (counted 2026-12-25), so 40 min is tight |
 | The 3 midsem papers in the folder contain no pointer questions (word count) | Next semester's midsem cuts at the same unit |
 | The worksheets are numbered 1–9 and cover command line to strings | Next semester uses the same lecture order and worksheets |
 | gcc 16.2.1 is installed, and the A4 flags caught `a[3]` on an `int a[3]` on 2026-12-08: `runtime error: index 3 out of bounds for type 'int [3]'` | — |
@@ -239,6 +255,6 @@ The 60% pass mark is a choice, not a grade boundary from the course.
   hold the lessons, questions and review schedule (A1).
 - **No solutions written for you.** Not for worksheets, not for projects.
 - **`malloc` and linked lists** (`c-drill` r13 and the next course). Open r13
-  only if you finish P4 early.
+  only after 10 January.
 - **No IDE or editor setup** beyond what worksheet 1 and 2 teach (gedit, vi).
 - **Python and R.** They belong to DOM207, not CSD101.

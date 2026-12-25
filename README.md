@@ -97,7 +97,7 @@ six ideas a machine would explain worse keep their code cells alone. The machine
 language, the plate map and every departure from it are in
 `PLAN-c-drill-machines.md`.
 
-**Light, Dark or System, set at the foot of every page.** Light is the cream look;
+**Light, Dark or System, set at the foot of every page.** Light is warm paper;
 Dark is Monolith, a black page with grey-white text and periwinkle `#9FA8DA` taken
 from `life/Themes/monolith.txt`; System follows the device and is the default. The
 choice is saved with your cards, survives a reset and travels in a backup. The Java
@@ -135,11 +135,13 @@ python3 build/verify_drill.py --theme          # the Theme switch, and every tex
 python3 build/verify_drill.py --mocks          # the two papers in a browser: sittings, marking, schema 2, four widths
 python3 build/verify_drill.py --ideas          # all 131 idea sheets open, and writing nothing
 python3 build/verify_drill.py --see            # a miss opens its idea and returns to the same feedback
+python3 build/verify_drill.py --teach          # every lesson read to its end: 177 stops, 281 cards, both themes, four widths
 python3 build/verify_drill.py --cc             # the code check: 91 model answers match, 84 mutants miss, then its page section
 node build/drill/cc.test.js cases.json         # the compiler alone; --cc writes the cases file and runs this
 python3 build/verify_drill.py --course java    # the Java drill: no papers, no links, no checks, no switch
 ```
 
+`--core`, `--teach`, `--ideas`, `--see`, `--theme`, `--mocks`, `--cc` and `--plates=rNN` split `--page` into parts; run two at a time at most.
 `--content` and `--page` alone split the full run in two: `--content` takes about 2
 minutes, `--page` 15 to 20. Run `--content` from `build/`, not from the folder above:
 the plate for `r13.where` prints a stack address, and the stack address moves with the
@@ -313,6 +315,13 @@ swaps `"` for `'` before comparing, which suits a Python repr. In C, `printf("%5
 42)` printing three spaces and `42` *is* the answer, so `c-drill` ignores only
 trailing spaces and trailing blank lines — and keeps the "mine was right, spacing
 only" override for when it is still too strict.
+
+**A lesson asks before it shows.** The old Learn tab put every output directly under its
+code, so "say what you think it prints" had its answer already on screen, and round 1
+asked nothing until its end. Now a code cell holds its output, and the rest of its idea,
+until you write a prediction or press *I don't know*: 177 such stops in 14 rounds. An
+idea's cards follow it, marked by the same code as the Quiz tab. A prediction is practice:
+it is not in the accuracy table and moves no card. `PLAN-c-teacher.md` has the plan.
 
 **A re-taken quiz writes nothing.** A card's first answer schedules it; after that
 only Review moves it. Rehearsing round 8 the night before something cannot reset
@@ -891,6 +900,7 @@ PLAN-csd101.md        what was taken from the course folder, and what was not
 PLAN-bridge.md        the bridge, the stepper, the invariants and the graph
 PLAN-approach.md      the English-in, steps-out mode: findings, build, out of scope
 PLAN-c-drill.md       the C drill: findings in the DOM207 drill, the build, what shipped differently
+PLAN-c-teacher.md     the C drill's lessons as one scrolling page that asks first, and its look
 PLAN-c-drill-exam.md  the C drill's mock papers, idea links and code checks, B0 to B7
 PLAN-linux-drill.md   the Linux drill: the sandbox, 11 findings, 18 rounds, what shipped differently
 PLAN-ds-drill.md      the DS drill: three new question kinds, 12 rounds, two papers, what shipped

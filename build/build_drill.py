@@ -58,7 +58,7 @@ import readings  # noqa: E402
 # shell.html and sched.js are shared, so a fix to one drill fixes both.
 COURSES = {
     "c": dict(dir=HERE / "drill", out=CS / "c-drill.html", lang="C", banner="C DRILL",
-              key="studyTools.cdrill.v1", slug="c-drill", ideas=True, mocks=True, cc=True,
+              key="studyTools.cdrill.v1", slug="c-drill", ideas=True, mocks=True, cc=True, teach=True,
               palette=(HERE / "drill" / "palette-c.css"), palette_dark=(HERE / "drill" / "palette-c-dark.css")),
     "java": dict(dir=HERE / "drill-java", out=CS / "java-drill.html", lang="Java", banner="JAVA DRILL",
                  key="studyTools.jdrill.v1", slug="java-drill",
@@ -913,6 +913,21 @@ def cc_scripts() -> str:
             f"<script>{side}</script>\n")
 
 
+def teach_marks(cfg: dict) -> tuple:
+    """The Learn tab as one tall page that stops at each output (PLAN-c-teacher.md): a
+    stylesheet, a script and two calls into it. A course without teach gets none of them,
+    so its page is the same as before the teacher existed."""
+    if not cfg.get("teach"):
+        return tuple((f"__TEACH{m}__\n", "") for m in ("CSS", "ROUND", "DONE", "JS"))
+    face = lambda w: (f'@font-face {{ font-family: "Cabin Condensed"; font-weight: {w}; font-style: normal; font-display: block; '
+                      f'src: url(data:font/woff2;base64,{base64.b64encode((FONT_DIR / f"cabin-condensed-{w}.woff2").read_bytes()).decode("ascii")}) format("woff2") }}\n')
+    css = (HERE / "drill" / "teach.css").read_text(encoding="utf-8")
+    return (("__TEACHCSS__\n", "".join(map(face, (500, 700))) + css),
+            ("__TEACHROUND__\n", '      teach(r, $("#pane"));\n'),
+            ("__TEACHDONE__\n", "      if (round && round.after) { round.after(st); return; }\n"),
+            ("__TEACHJS__\n", (HERE / "drill" / "teach.js").read_text(encoding="utf-8")))
+
+
 def page_html(course: str, embed_fonts: bool = True) -> tuple[str, dict]:
     """The finished page and its data. Without embed_fonts, the font rules are
     left out and not checked: gen_fonts.py reads the characters from that one."""
@@ -920,7 +935,7 @@ def page_html(course: str, embed_fonts: bool = True) -> tuple[str, dict]:
     data = assemble(course)
     shell = (HERE / "drill" / "shell.html").read_text(encoding="utf-8")
     dark = theme_css(cfg)
-    for mark, value in (("__THEMECSS__\n", dark + "\n" if dark else ""),
+    for mark, value in (*teach_marks(cfg), ("__THEMECSS__\n", dark + "\n" if dark else ""),
                         ("__THEMEHEAD__\n", THEME_HEAD + "\n" if dark else ""),
                         ("__THEMEUI__\n", THEME_UI + "\n" if dark else ""), ("__EYEBROW__", cfg.get("eyebrow", f"{cfg['lang']} from zero")), ("__LANG__", cfg["lang"]), ("__BANNER__", cfg["banner"]), ("__KEY__", cfg["key"]),
                         ("__SLUG__", cfg["slug"]), ("__PALETTE__", cfg["palette"].read_text(encoding="utf-8").rstrip("\n")),

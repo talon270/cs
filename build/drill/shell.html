@@ -588,6 +588,7 @@ pre.trace .ln.now { background: var(--accent-soft); border-left-color: var(--acc
   .plate *, pre.trace .ln { transition: none !important }
   #mockUndo .meter { transition: none !important }
 }
+__TEACHCSS__
 </style>
 </head>
 <body>
@@ -989,6 +990,7 @@ __CC__
       $("#pane").innerHTML = `<div class="notes">${r.notes}</div>
         <div class="row"><button class="btn" id="toQuiz" type="button">I've read it. Start the quiz</button></div>`;
       Machines.init($("#pane"));
+__TEACHROUND__
       $("#toQuiz").onclick = () => {
         state.rounds[r.id] = Object.assign(state.rounds[r.id] || {}, { learned: true }); save();
         go(r.id, "quiz");
@@ -1389,6 +1391,7 @@ __CC__
         rec.best = Math.max(rec.best || 0, st.firstOK);
         save();
       }
+__TEACHDONE__
       const t = today(), fc = Sched.forecast(state.cards, ALL, t, 8);
       const week = fc.slice(1).reduce((a, b) => a + b, 0);
       const nextRound = round && D.rounds[round.n] ? D.rounds[round.n] : null;
@@ -1887,6 +1890,7 @@ __CC__
     if (pendingUndo && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !editing(e)) { e.preventDefault(); undoSubmit(); }
   });
 
+__TEACHJS__
   window.Drill.version = SCHEMA_VERSION;
   applyTheme();
   $("#navg-mocks").hidden = !MOCKS.length;
