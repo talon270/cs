@@ -116,7 +116,7 @@ your answer with xcc built to WebAssembly (MIT, embedded, run in a worker) and
 compares what it prints. `PLAN-c-drill-exam.md` has the plan and what shipped.
 
 **Every output answer was printed by two compilers, never typed.** The 154 output
-cards and 181 lesson cells are compiled and run under gcc 16.2.1 and clang 23.1.5,
+cards and 185 lesson cells are compiled and run under gcc 16.2.1 and clang 23.1.5,
 and again under gcc with AddressSanitizer and UndefinedBehaviorSanitizer, and both
 compilers must print exactly the page's answer. Writing them by hand would have
 shipped wrong: three of my own expected outputs failed this check before release —
@@ -137,7 +137,7 @@ python3 build/verify_drill.py --theme          # the Theme switch, and every tex
 python3 build/verify_drill.py --mocks          # the two papers in a browser: sittings, marking, schema 2, four widths
 python3 build/verify_drill.py --ideas          # all 136 idea sheets open, and writing nothing
 python3 build/verify_drill.py --see            # a miss opens its idea and returns to the same feedback
-python3 build/verify_drill.py --teach          # every lesson read to its end: 192 stops, 300 cards, both themes, four widths
+python3 build/verify_drill.py --teach          # every lesson read to its end: 196 stops, 300 cards, both themes, four widths
 python3 build/verify_drill.py --cc             # the code check: 91 model answers match, 84 mutants miss, then its page section
 node build/drill/cc.test.js cases.json         # the compiler alone; --cc writes the cases file and runs this
 python3 build/verify_drill.py --course java    # the Java drill: no papers, no links, no checks, no switch
@@ -336,7 +336,7 @@ only" override for when it is still too strict.
 **A lesson asks before it shows.** The old Learn tab put every output directly under its
 code, so "say what you think it prints" had its answer already on screen, and round 1
 asked nothing until its end. Now a code cell holds its output, and the rest of its idea,
-until you write a prediction or press *I don't know*: 192 such stops in 14 rounds. An
+until you write a prediction or press *I don't know*: 196 such stops in 14 rounds. An
 idea's cards follow it, marked by the same code as the Quiz tab. A prediction is practice:
 it is not in the accuracy table and moves no card. `PLAN-c-teacher.md` has the plan.
 
@@ -519,7 +519,7 @@ and 429/429**.
 | `python.html` | 10 stages, 138 topics, DOM207 modules 1–13 | 12 sections + decoder + glossary + Rosetta + test chooser | 39, all executed | 17 recall questions, project scaffolding |
 | `r.html` | 10 stages, 138 topics, the same modules | 10 sections + the same four | the same 39, in R | 17 recall questions, project scaffolding |
 | `bridge.html` | — | 115 English intents × 3 languages | drill, one language per session | 28 problem-to-approach patterns, 69 written reasons a language has no equivalent, and Approach — a problem in English, steps out |
-| `c-drill.html` | 14 rounds, CSD101 order then heap and files | 14 from-zero lessons, 181 run cells, 125 machine plates (97 with controls), each from a compiled run | 300 cards under SM-2 | 43 reused proven items: 30 traces, 13 error transcripts; 2 mock papers (35 questions, 100 marks); code cards checked by compiling in the page |
+| `c-drill.html` | 14 rounds, CSD101 order then heap and files | 14 from-zero lessons, 185 run cells, 125 machine plates (97 with controls), each from a compiled run | 300 cards under SM-2 | 43 reused proven items: 30 traces, 13 error transcripts; 2 mock papers (35 questions, 100 marks); code cards checked by compiling in the page |
 | `linux-drill.html` | 18 rounds: the shell to a Samba share and an Arch install | 18 from-zero lessons, 419 run cells, each from a sandbox run (30 skipped, 2 step cells) | 266 cards under SM-2: 129 out, 59 code, 78 mcq | 46 of 78 *choose one* cards have a proof run in the box; 30 cards are unproven and tagged |
 | `index.html` | launcher with per-file coverage | — | — | a from-zero primer, a whole-tool re-entry screen, honest degradation when storage is unreadable |
 
@@ -845,8 +845,8 @@ cannot read one it prints a dash and explains why, never a fabricated 0%.
 
 **A lesson that skips a step teaches only the student who already knew it.** The C
 and DS drills assume no prior knowledge. Under each code cell, a "Line by line" list
-reads every line in words and says why it is there: 945 lines in the C drill and
-1,671 in the DS drill. A lesson that uses C taught somewhere else opens with a "C you will see in this round"
+reads every line in words and says why it is there: 1,044 lines in the C drill and
+1,725 in the DS drill. A lesson that uses C taught somewhere else opens with a "C you will see in this round"
 strip: all 15 DS rounds and 9 of the 14 C rounds. The strip gives a one-line reminder
 for each such construct, with a link to the C drill idea that teaches it. `build/check_teach.py`
 runs inside `verify_drill.py --content`. It fails the build when a code line has no

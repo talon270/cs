@@ -20,7 +20,15 @@
 <h4 class="part">The machine</h4>
 <p>malloc sends the bots out to the open field. They build as many chests as you asked room for, side by side, and hand you back one card naming the first chest's stop. The card is all you get: lose it and the chests are lost too. If there is no room, the bots build nothing and the card reads NULL.</p>
 <h4 class="part">The C</h4>
-<p><code>malloc(bytes)</code>, from <code>&lt;stdlib.h&gt;</code>, reserves that many bytes on the heap and returns the address of the first. The idiom asks for n elements of whatever the pointer points to:</p>
+<p><code>malloc(bytes)</code>, from <code>&lt;stdlib.h&gt;</code>, reserves that many bytes on the heap and returns the address of the first. Start with room for one int:</p>
+<pre class="code"><code>int *p = malloc(sizeof(int));        /* 4 bytes on the heap */
+if (p == NULL) return 1;
+*p = 12;
+printf("%d\n", *p);
+free(p);</code></pre><pre class="out"><code>12</code></pre>
+<p>The int on the heap has no name of its own. You reach it only through p, as <code>*p</code>.</p>
+<p>For n ints, multiply: <code>malloc(n * sizeof(int))</code>. The usual way to write it is <code>int *a = malloc(n * sizeof *a);</code>. The three stars in that line do three jobs. The first makes a a pointer. The second multiplies. The third is in <code>*a</code>, the int that a points to, so <code>sizeof *a</code> is the same 4 bytes. <code>sizeof</code> asks only for the size and never follows the pointer, so a needs no address yet.</p>
+<p>The next program, the one in the drawing, reads n first and then asks for that many ints:</p>
 <pre class="code"><code>// input: 5
 int n;
 scanf("%d", &amp;n);
@@ -84,8 +92,21 @@ free(counts);</code></pre><pre class="out"><code>0212131001</code></pre>
 <h4 class="part">The machine</h4>
 <p>realloc asks for a bigger site for a block. If the bots can extend the chests where they stand, they do; if not, they build the bigger block elsewhere, carry every item across and take the old chests down. If no site is big enough, they build nothing, hand back NULL, and leave the old chests exactly as they were.</p>
 <h4 class="part">The C</h4>
-<p><code>realloc(p, new_bytes)</code> changes a block's size. It keeps the old contents (up to the smaller of the two sizes), and it may have to <b>move</b> the block to find room, so it returns the new address, which may differ from p.</p>
+<p><code>realloc(p, new_bytes)</code> changes a block's size. It keeps the old contents (up to the smaller of the two sizes), and it may have to <b>move</b> the block to find room, so it returns the new address, which may differ from p. The second argument is the new total in bytes: <code>realloc(p, 4)</code> gives room for one int, not four.</p>
+<p>Here a block of 2 ints grows to 4:</p>
+<pre class="code"><code>int *p = malloc(2 * sizeof *p);
+if (p == NULL) return 1;
+p[0] = 7;
+p[1] = 8;
+int *q = realloc(p, 4 * sizeof *p);  /* room for 4 ints now */
+if (q == NULL) { free(p); return 1; }
+p = q;
+p[2] = 9;
+printf("%d %d %d\n", p[0], p[1], p[2]);
+free(p);</code></pre><pre class="out"><code>7 8 9</code></pre>
+<p>The 7 and the 8 are still there after the block grows. The new slots hold junk until you write them, so <code>p[3]</code> must not be read yet.</p>
 <div class="warn"><b>The deck says that when realloc cannot allocate, "it returns NULL and frees the original block".</b> It does not free it. The C standard says that on failure the old block is left exactly as it was. That makes the obvious line, <code>p = realloc(p, n);</code>, a leak: on failure it overwrites your only pointer to a block that still exists. Keep the result in a second pointer until you know it worked.</div>
+<p>The next program, the one in the drawing, makes a realloc fail on purpose, and then asks for a size that works:</p>
 <pre class="code"><code>// warns: -Walloc-size-larger-than
 int *p = malloc(4 * sizeof *p);
 if (p == NULL) return 1;

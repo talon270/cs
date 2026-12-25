@@ -107,10 +107,14 @@ LINES: dict[str, str] = {
     # Cell 8: pointer arithmetic
     r"int a[5] = {10, 20, 30, 40, 50};":
         r"Make an array of 5 `int`. The items sit one after another in memory, each 4 bytes on.",
+
+    # Cell 9: the size of a step
     r"double d[3] = {1.5, 2.5, 3.5};":
         r"Make an array of 3 `double`. Its items are 8 bytes each. The different item size is the point of this cell.",
     r"int *p = a;":
         r"Make an `int` pointer that holds the address of the first item. In this position, the array name `a` means the address of `a[0]`. No `&` is needed.",
+    r'printf("%d %d %d\n", *p, *(p + 1), *(p + 2));':
+        r"Print the first three items. `p + 1` is the address one item on, and `p + 2` is two items on. The brackets make the move happen first. `*` then reads the item there.",
     r"double *q = d;":
         r"Make a `double` pointer that holds the address of `d[0]`. A pointer's type tells the compiler how big a step is.",
     r'printf("%d %.1f\n", *(p + 2), *(q + 2));':
@@ -118,7 +122,7 @@ LINES: dict[str, str] = {
     r'printf("%d %d\n", (int)((char *)(p + 1) - (char *)p), (int)((char *)(q + 1) - (char *)q));':
         r"Measure one step in bytes. `(char *)` is a cast: it makes the compiler read the address as a byte address. The difference then counts bytes. The outer `(int)` casts the result so `%d` fits it.",
 
-    # Cell 9: pointer subtraction
+    # Cell 10: pointer subtraction
     r"int a[8];":
         r"Make an array of 8 `int`. Its items are never set, because only their positions matter here.",
     r"int *p = &a[1], *q = &a[6];":
@@ -126,7 +130,7 @@ LINES: dict[str, str] = {
     r'printf("%d\n", (int)(q - p));':
         r"Subtract the pointers. The answer counts items, not bytes: the distance from item 1 to item 6. The `(int)` cast makes it fit `%d`.",
 
-    # Cell 10: a[i] is *(a + i)
+    # Cell 11: a[i] is *(a + i)
     r"int x[5] = {1, 2, 3, 4, 5};":
         r"Make an array of 5 `int` that holds 1 to 5. Item 2 holds 3, so each of the four reads below prints 3.",
     r"int *p = x;":
@@ -134,13 +138,13 @@ LINES: dict[str, str] = {
     r'printf("%d %d %d %d\n", x[2], *(x + 2), p[2], *(p + 2));':
         r"Read item 2 four ways. `[2]` on a pointer or an array means 'go 2 items on, then read'. It is the same as `*(x + 2)`. All four spellings name one place.",
 
-    # Cell 11: sizeof on an array and a pointer
+    # Cell 12: sizeof on an array and a pointer
     r"int a[10];":
         r"Make an array of 10 `int`. The array is real storage, so `sizeof` can see all of it.",
     r'printf("%zu %zu %zu\n", sizeof a, sizeof p, sizeof *p);':
         r"Print three sizes. `sizeof a` is the whole array. `sizeof p` is the size of the pointer, which is just an address. `sizeof *p` is the size of the `int` it points at.",
 
-    # Cell 12: walking with a pointer
+    # Cell 13: walking with a pointer
     r"int a[] = {3, 1, 4, 1, 5}, n = 5, sum = 0;":
         r"Make an array of 5 `int`, a count `n`, and a running total `sum` that starts at 0. The empty `[]` lets the compiler count the items.",
     r"for (int *p = a; p < a + n; p++)":
@@ -150,7 +154,7 @@ LINES: dict[str, str] = {
     r'printf("%d\n", sum);':
         r"Print the total after the loop ends.",
 
-    # Cell 13: *p++, (*p)++, ++*p
+    # Cell 14: *p++, (*p)++, ++*p
     r"int a[] = {5, 10, 15};":
         r"Make an array of 3 `int`. The next line, read above, points `p` at `a[0]`. The three lines after it each move `p` or change an item.",
     r"int v1 = (*p)++;     /* a[0] becomes 6, v1 = 5 */":
@@ -162,7 +166,7 @@ LINES: dict[str, str] = {
     r'printf("%d %d %d | %d %d %d\n", v1, v2, v3, a[0], a[1], a[2]);':
         r"Print the three results, then the whole array. The array shows which items the three forms changed.",
 
-    # Cell 14: a dangling pointer
+    # Cell 15: a dangling pointer
     r"int *bad(void)":
         r"Start a function that returns a pointer to an `int`. The `*` before `bad` is part of the return type. This function is a mistake, as the next lines show.",
     r"int x = 5;":
@@ -170,7 +174,7 @@ LINES: dict[str, str] = {
     r"return &x;          /* x dies here; the address outlives it */":
         r"This line is the mistake. It returns the address of a local variable. When the function ends, `x` is gone, so the caller gets a dangling pointer. Reading through it is undefined behaviour.",
 
-    # Cell 15: pointer to pointer
+    # Cell 16: pointer to pointer
     r"int x = 7;":
         r"Make an `int` that holds 7. The two pointers below both lead to it.",
     r"int *p = &x;":
@@ -181,4 +185,26 @@ LINES: dict[str, str] = {
         r"Follow two arrows. The first `*` goes from `pp` to `p`. The second goes from `p` to `x`. So this writes 9 into `x`.",
     r'printf("%d %d %d\n", x, *p, **pp);':
         r"Print `x`, then the same value through one arrow, then through two. All three name the same place.",
+
+    # Cell 17: a function that moves its caller's pointer
+    r"void next_a(int *p)":
+        r"Start a function that takes a pointer. `p` is a copy of the caller's pointer, as every parameter is a copy.",
+    r"p++;                    /* moves the copy */":
+        r"Move `p` on by one item. Only this function's copy moves.",
+    r'printf("F: %d\n", *p);':
+        r"Print the item the copy points at now. The F marks a line printed inside a function.",
+    r"void next_b(int **pp)":
+        r"Start a function that takes the address of a pointer. `int **` says that `pp` leads to an `int *`.",
+    r"*pp = *pp + 1;          /* moves main's own pointer */":
+        r"`*pp` is the caller's pointer itself. Take the address it holds, move one item on, and store the result back in it.",
+    r"int a[2] = {10, 20};":
+        r"Make an array of 2 `int`. The two values differ, so the output shows which item a pointer is at.",
+    r"int *q = a;":
+        r"Point `q` at the first item, the 10. This is the pointer that both functions try to move.",
+    r"next_a(q);":
+        r"Pass `q` itself. The function gets a copy of the address, so it cannot change `q`.",
+    r'printf("M: %d\n", *q);':
+        r"Print the item `q` points at, from `main`. The same line runs again after the second call, so the two results can be compared.",
+    r"next_b(&q);":
+        r"Pass the address of `q`. `&q` has the type `int **`, because `q` is an `int *`.",
 }

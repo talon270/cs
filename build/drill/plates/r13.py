@@ -19,7 +19,8 @@ plate: the gaps are the run's, 1000 is the convention.
   · r13.return   a machine that hands back a card: the block outlives it (gdb)
   · r13.grow     the capacity doubles; the second time the block moves (gdb)
 
-Every proof is the lesson's own cell, read from learn/r13.html, except:
+Every proof is the lesson's own cell, read from learn/r13.html. Cells 0 and 4, the
+one-int malloc and the realloc that grows, have no plate. The exceptions:
 r13.where's program, which the lesson's table has none of; r13.calloc's malloc
 variant; r13.leak's cell, the lesson's "losing the pointer" row made to run.
 """
@@ -36,8 +37,8 @@ from machines import (START_NOTE, STOP_BASE, T, Plate, Proof, card, chest, el, f
 LESSON = Path(__file__).resolve().parent.parent / "learn" / "r13.html"
 CELLS = [html.unescape(c) for c in re.findall(r'<pre class="code"><code>(.*?)</code></pre>',
                                                LESSON.read_text(encoding="utf-8"), re.S)]
-if len(CELLS) != 6:
-    raise ValueError(f"learn/r13.html holds {len(CELLS)} code cells, not the 6 these plates read")
+if len(CELLS) != 8:
+    raise ValueError(f"learn/r13.html holds {len(CELLS)} code cells, not the 8 these plates read")
 
 NEXT = "The highlighted line runs next."
 STOPS = "Stops count from the lowest block at 1000: the gaps are the run's, the start is a convention."
@@ -251,9 +252,9 @@ WHERE_PLATE = Plate(
 
 # --- 2 · malloc: the bots build chests and hand back a card -------------------------------------------
 
-MALLOC_LINES = CELLS[0].split("\n")
-MALLOC_IN = re.search(r"// input: (.*)", CELLS[0]).group(1) + "\n"
-MALLOC = Proof(CELLS[0], stdin=(MALLOC_IN,), trace=True)
+MALLOC_LINES = CELLS[1].split("\n")
+MALLOC_IN = re.search(r"// input: (.*)", CELLS[1]).group(1) + "\n"
+MALLOC = Proof(CELLS[1], stdin=(MALLOC_IN,), trace=True)
 M_DECL, M_SCAN, M_ALLOC, M_IF = (line_of(MALLOC_LINES, t) for t in ("int n;", "scanf(", "int *a = malloc", "if (a == NULL)"))
 M_FOR1, M_FOR2 = line_of(MALLOC_LINES, "for ("), line_of(MALLOC_LINES, "for (", 1)
 M_FILL, M_PRINT, M_NL, M_FREE = (line_of(MALLOC_LINES, t) for t in ('a[i] = i * i;', 'printf("%d ",',
@@ -334,8 +335,8 @@ MALLOC_PLATE = Plate(
 
 # --- 3 · free: deconstruction; the card still names the stop --------------------------------------------
 
-FREE_LINES = CELLS[1].split("\n")
-FREE = Proof(CELLS[1], trace=True)
+FREE_LINES = CELLS[2].split("\n")
+FREE = Proof(CELLS[2], trace=True)
 F_ALLOC, F_IF, F_SET, F_PRINT, F_NULL, F_LAST = (line_of(FREE_LINES, t) for t in (
     "double *d = malloc", "if (d == NULL)", "d[0] = 1.5;", 'printf("%.1f', "d = NULL;", 'printf("%s'))
 F_FREE1, F_FREE2 = line_of(FREE_LINES, "free(d);"), line_of(FREE_LINES, "free(d);", 1)
@@ -395,12 +396,12 @@ FREE_PLATE = Plate(
 
 # --- 4 · calloc: chests built holding 0 -------------------------------------------------------------
 
-CALLOC_LINES = CELLS[2].split("\n")
+CALLOC_LINES = CELLS[3].split("\n")
 C_CALL = "calloc(10, sizeof *counts);   /* ten zeros */"
-if C_CALL not in CELLS[2]:
+if C_CALL not in CELLS[3]:
     raise ValueError("r13.calloc: the lesson's calloc line changed")
 MALLOC_CUT = "\n".join(CALLOC_LINES[:2]).replace(C_CALL, "malloc(10 * sizeof *counts);") + "\nfree(counts);"
-CALLOC = Proof((CELLS[2], MALLOC_CUT), trace=True)
+CALLOC = Proof((CELLS[3], MALLOC_CUT), trace=True)
 C_PLACES = 10
 
 
@@ -459,8 +460,8 @@ CALLOC_PLATE = Plate(
 
 # --- 5 · realloc: a failed one leaves the block; a good one grows it ---------------------------------------
 
-REALLOC_LINES = CELLS[3].split("\n")
-REALLOC = Proof(CELLS[3], trace=True)
+REALLOC_LINES = CELLS[5].split("\n")
+REALLOC = Proof(CELLS[5], trace=True)
 R_ALLOC, R_IF, R_SET, R_FAIL, R_P1, R_OK, R_IF2, R_SWAP, R_SET2, R_P2, R_FREE = (line_of(REALLOC_LINES, t) for t in (
     "int *p = malloc", "if (p == NULL)", "p[0] = 7;", "int *q = realloc", 'printf("failed', "q = realloc",
     "if (q != NULL)", "p = q;", "p[7] = 70;", 'printf("%d %d', "free(p);"))
@@ -625,8 +626,8 @@ LEAK_PLATE = Plate(
 
 # --- 7 · functions that return memory: a machine hands back a card ---------------------------------------
 
-RET_LINES = CELLS[4].split("\n")
-RET = Proof(CELLS[4], trace=True)
+RET_LINES = CELLS[6].split("\n")
+RET = Proof(CELLS[6], trace=True)
 RL = {t: line_of(RET_LINES, t) for t in (
     "char *copy = malloc", "if (copy != NULL)", "strcpy(copy, s);", "return copy;", "int *a = malloc",
     "if (a != NULL)", "a[i] = i;", "return a;", "char *name = my_strdup", "int *r = range", "if (name == NULL",
@@ -738,9 +739,9 @@ RET_PLATE = Plate(
 
 # --- 8 · a growing array: the capacity doubles ------------------------------------------------------------
 
-GROW_LINES = CELLS[5].split("\n")
-GROW_IN = re.search(r"// input: (.*)", CELLS[5]).group(1) + "\n"
-GROW = Proof(CELLS[5], stdin=(GROW_IN,), trace=True)
+GROW_LINES = CELLS[7].split("\n")
+GROW_IN = re.search(r"// input: (.*)", CELLS[7]).group(1) + "\n"
+GROW = Proof(CELLS[7], stdin=(GROW_IN,), trace=True)
 GL = {t: line_of(GROW_LINES, t) for t in (
     "int cap = 2", "int *a = malloc", "if (a == NULL)", "while (scanf", "if (n == cap)", "int *bigger = realloc",
     "if (bigger == NULL)", "a = bigger;", "cap *= 2;", 'printf("[grew', "a[n++] = x;", 'printf("\\n%d items',

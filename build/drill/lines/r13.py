@@ -14,7 +14,19 @@ refuses a missing reading and a reading for a line the lesson no longer shows.
 from __future__ import annotations
 
 LINES: dict[str, str] = {
-    # Cell 1: malloc
+    # Cell 1: malloc, one int
+    r"int *p = malloc(sizeof(int));        /* 4 bytes on the heap */":
+        r"Ask for a block of memory while the program runs. `malloc` takes a size in bytes and returns the address of the first byte, which `p` keeps. `*` in the declaration means `p` holds the address of an `int`. `sizeof(int)` is the size of one `int`, 4 bytes here.",
+    r"if (p == NULL) return 1;":
+        r"Check that the request worked. When no memory is left, `malloc` returns `NULL`, the address that points at nothing. Writing through `NULL` is undefined behaviour and usually crashes the program. `return 1` leaves `main` at once and reports a failure.",
+    r"*p = 12;":
+        r"Store 12 in the `int` that `p` points at. The block starts with junk in it, so it must be written before it is read.",
+    r'printf("%d\n", *p);':
+        r"Read the `int` back through `p` and print it.",
+    r"free(p);":
+        r"Give the block back to the system. Every successful `malloc` needs one `free`, or the memory leaks. After this line, `p` still holds the old address, and you must not use it.",
+
+    # Cell 2: malloc, n ints
     r"// input: 5":
         r"A comment, not code. It shows what the user types when the program runs. The size of the array is known only at that moment.",
     r"int n;":
@@ -22,9 +34,9 @@ LINES: dict[str, str] = {
     r'scanf("%d", &n);':
         r"Read a whole number from the keyboard into `n`. `&n` is the address of `n`. `scanf` needs an address to know where to store the number.",
     r"int *a = malloc(n * sizeof *a);      /* room for n ints, n known only now */":
-        r"Ask for a block of memory while the program runs. `malloc` takes a size in bytes and returns the address of the first byte, which `a` keeps. `*` in the declaration means `a` holds the address of an `int`. `sizeof *a` is the size of one `int`, so `n * sizeof *a` is room for `n` of them.",
+        r"Ask for room for `n` ints. `sizeof *a` is the size of the `int` that `a` will point at, so `n * sizeof *a` is the size of `n` of them. `a` keeps the address of the first one.",
     r"if (a == NULL) {":
-        r"Check that the request worked. When no memory is left, `malloc` returns `NULL`, the address that points at nothing. Writing through `NULL` is undefined behaviour and usually crashes the program.",
+        r"Check the request before you use the block. The braces hold the two steps for a failure.",
     r'printf("out of memory\n");':
         r"Tell the user why the program stops.",
     r"return 1;":
@@ -38,9 +50,9 @@ LINES: dict[str, str] = {
     r'printf("\n");':
         r"End the line once, after the loop.",
     r"free(a);":
-        r"Give the block back to the system. Every successful `malloc` needs one `free`, or the memory leaks. After this line, `a` still holds the old address, and you must not use it.",
+        r"Give the whole block back with one call, however many ints it holds.",
 
-    # Cell 2: free and a dangling pointer
+    # Cell 3: free and a dangling pointer
     r"double *d = malloc(3 * sizeof *d);":
         r"Ask for room for 3 `double` values. `d` holds the address of the block. `sizeof *d` stays right if the type of `d` changes later.",
     r"if (d == NULL) return 1;":
@@ -58,7 +70,7 @@ LINES: dict[str, str] = {
     r'printf("%s\n", d == NULL ? "freed" : "?");':
         r"Print `freed` when `d` is `NULL`. `a ? b : c` gives `b` if `a` is true, and `c` if not.",
 
-    # Cell 3: calloc
+    # Cell 4: calloc
     r"int *counts = calloc(10, sizeof *counts);   /* ten zeros */":
         r"Ask for 10 `int` slots that start at zero. `calloc` takes a count and a size. Unlike `malloc`, it clears the block, so the counters need no loop to reset them.",
     r"if (counts == NULL) return 1;":
@@ -76,17 +88,31 @@ LINES: dict[str, str] = {
     r"free(counts);":
         r"Give the block back. A `calloc` block needs one `free`, just like a `malloc` block.",
 
-    # Cell 4: realloc
+    # Cell 5: realloc, a block that grows
+    r"int *p = malloc(2 * sizeof *p);":
+        r"Ask for room for 2 `int` values. `p` holds the address of the block.",
+    r"p[0] = 7;":
+        r"Store a value that the later lines can check.",
+    r"p[1] = 8;":
+        r"Fill the second slot. The block is now full.",
+    r"int *q = realloc(p, 4 * sizeof *p);  /* room for 4 ints now */":
+        r"Ask to resize the block to 4 ints. `realloc` takes the old address and the new total size in bytes. It returns the new address, which goes in a second pointer `q`, not in `p`.",
+    r"if (q == NULL) { free(p); return 1; }":
+        r"If the resize failed, the old block still exists. Give it back, then stop.",
+    r"p = q;":
+        r"The resize worked, so `p` takes the new address. The block may have moved, and then the old address is no longer valid.",
+    r"p[2] = 9;":
+        r"Use the third slot. It exists only since the block grew.",
+    r'printf("%d %d %d\n", p[0], p[1], p[2]);':
+        r"Print the two old values and the new one. The old two show that `realloc` kept the contents.",
+
+    # Cell 6: realloc, a request that fails
     r"// warns: -Walloc-size-larger-than":
         r"A comment, not code. It names the compiler warning that the huge size in the next lines triggers on purpose.",
     r"int *p = malloc(4 * sizeof *p);":
         r"Ask for room for 4 `int` values. `p` holds the address of the block.",
-    r"if (p == NULL) return 1;":
-        r"Stop if the request failed.",
-    r"p[0] = 7;":
-        r"Store a value that the later lines can check.",
     r"int *q = realloc(p, (size_t)-1);         /* far too big: this realloc fails */":
-        r"Ask to resize the block to an impossible size. `realloc` takes the old address and a new size in bytes. The cast `(size_t)-1` turns -1 into the largest size number. The result goes in a second pointer `q`, not in `p`, so a failure cannot lose the old address.",
+        r"Ask to resize the block to an impossible size. The cast `(size_t)-1` turns -1 into the largest size number. The result goes in a second pointer `q`, not in `p`, so a failure cannot lose the old address.",
     r'printf("failed=%d, old block still holds %d\n", q == NULL, p[0]);':
         r"Show that the request failed and that the old block was not freed. `q == NULL` gives 1 for true. `p[0]` still holds the stored value.",
     r"q = realloc(p, 8 * sizeof *p);           /* a size that works */":
@@ -100,10 +126,7 @@ LINES: dict[str, str] = {
     r'printf("%d %d\n", p[0], p[7]);':
         r"Print the first slot and the last. The first shows that the old content survived the resize.",
 
-    r"free(p);":
-        r"Give the final block back. `p` now names the resized block, so the single `free` covers everything that was allocated.",
-
-    # Cell 5: functions that return memory
+    # Cell 7: functions that return memory
     r"#include <stdio.h>":
         r"Copy in the standard header that declares `printf`. Without it, the compiler does not know `printf`.",
     r"#include <stdlib.h>":
@@ -149,7 +172,7 @@ LINES: dict[str, str] = {
     r"return 0;":
         r"End `main` and report success. 0 means no error.",
 
-    # Cell 6: a growing array
+    # Cell 8: a growing array
     r"// input: 4 8 15 16 23 42 7":
         r"A comment, not code. It shows what the user types: seven numbers. The program does not know the count beforehand.",
     r"int cap = 2, n = 0, x;":

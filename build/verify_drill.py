@@ -2836,6 +2836,10 @@ def page(course: str) -> None:
                     # one card of each kind, on its question and on its feedback
                     cdp = ctx.new_cdp_session(pg) if w == 1920 else None
                     if cdp:
+                        # CSS.enable makes Chrome fetch the page's own file again, which it refuses
+                        # for a file: URL and logs as an error. This check causes that line, not the page.
+                        ours = f"console: Unsafe attempt to load URL {pg.url} from frame with URL {pg.url}."
+                        since = len(errs)
                         cdp.send("DOM.enable"); cdp.send("CSS.enable")
 
                     def survey(label: str) -> None:
@@ -2871,6 +2875,10 @@ def page(course: str) -> None:
                         answer(pg, True, peek)
                     if len(kinds) < 3:
                         fail(f"{w}px: round 1's quiz showed card kinds {sorted(kinds)}, not all three")
+                    if cdp:      # drop that one line; a second one, or any other error, still fails
+                        at = next((i for i in range(since, len(errs)) if errs[i].startswith(ours)), None)
+                        if at is not None:
+                            del errs[at]
                 ctx.close()
         # The card must paint as its computed colour: at 390 px Chromium once painted a 23,080 px
         # squircle card with a hard shadow solid black while getComputedStyle still said white.

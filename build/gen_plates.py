@@ -17,7 +17,8 @@ c-drill.html is typed by hand, and writes build/drill/plates/runs.json.
   · files       a proof may start each run with files in its folder (present,
                 or missing); a run keeps its own stderr ("err") and the files
                 it leaves ("files"), when there are any
-  · --selftest  six cells whose every step is known in advance
+  · --selftest  seven cells whose every step is known in advance, and one run in two
+                environments, whose stack address must not move
 
 A step is the machine *before* its line runs; the last step, line None, is the
 end state with the full output. A "?" is a variable declared but never set:
@@ -87,6 +88,12 @@ HEAP_LOG = ("#include <stddef.h>\n#include <string.h>\n"
 ALLOCATES = re.compile(r"\b(?:malloc|calloc|realloc|free)\s*\(")
 WRAP = "-Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free"
 
+# The traced program inherits gdb's environment, and the kernel puts that text above
+# the stack: a longer PATH or one more variable moves every stack address, and
+# r13.where shows one. So gdb gets only these, never the caller's. No SHELL either:
+# gdb then starts the program through /bin/sh, whoever runs this.
+GDB_ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C.UTF-8"}
+
 # A plate is stepped by hand. A recording longer than this needs a smaller
 # input, not a longer plate.
 MAX_STEPS = 600
@@ -114,8 +121,9 @@ def record(code: str, stdin: str = "", args: list[str] | None = None,
     heap = bool(ALLOCATES.search(code))
     # The program runs in a folder of its own: a file it writes can never
     # overwrite the recorder's (its log is out.txt). Both folder names are
-    # tempfile's, the same length, so the stack addresses gdb reads do not move.
-    with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as home:
+    # tempfile's, in /tmp whatever TMPDIR says: always the same length, so the
+    # stack addresses gdb reads do not move.
+    with tempfile.TemporaryDirectory(dir="/tmp") as tmp, tempfile.TemporaryDirectory(dir="/tmp") as home:
         t = Path(tmp)
         (t / "unbuf.h").write_text(UNBUF + (HEAP_LOG if heap else ""), encoding="utf-8")
         (t / "cell.c").write_text(src, encoding="utf-8")
@@ -128,7 +136,7 @@ def record(code: str, stdin: str = "", args: list[str] | None = None,
                            capture_output=True, text=True, timeout=60)
         if b.returncode:
             raise RecordError("compile: " + b.stderr.strip()[-400:])
-        env = dict(os.environ, TRACE_FULL="1", TRACE_SRC=str(t / "cell.c"), TRACE_OUT=str(t / "steps.json"),
+        env = dict(GDB_ENV, TRACE_FULL="1", TRACE_SRC=str(t / "cell.c"), TRACE_OUT=str(t / "steps.json"),
                    TRACE_LOG=str(t / "out.txt"), TRACE_ARGS=json.dumps(args or []),
                    TRACE_LIMIT=str(MAX_STEPS + 50))
         r = subprocess.run(["gdb", "-batch", "-nx", "-x", str(t / "tracer.py"), str(t / "cell")],
@@ -219,6 +227,16 @@ def selftest() -> int:
         got = [var(s, name) for s in st]
         check(f"junk: {name} step by step", got == w, got)
     check("junk: output 12 5", st[-1]["out"] == "12 5\n", st[-1]["out"])
+
+    code, was = "int n = 3;\nprintf(\"%d\\n\", n);", dict(os.environ)
+    at = [record(code)[-1]["stack"][0]["locals"]["n"]["at"]]
+    os.environ.update(DRILL_PAD="x" * 500, SHELL="/bin/false", LC_ALL="C")
+    try:
+        at.append(record(code)[-1]["stack"][0]["locals"]["n"]["at"])
+    finally:
+        os.environ.clear()
+        os.environ.update(was)
+    check("environment: 500 more bytes, another shell and locale do not move the stack", at[0] == at[1], at)
 
     st = record("int *p = malloc(3 * sizeof *p);\np[0] = 7;\nint *q = realloc(p, 5 * sizeof *p);\n"
                 "if (q != NULL)\n    p = q;\np[4] = 9;\nfree(p);\nprintf(\"done\\n\");")

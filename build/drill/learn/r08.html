@@ -6,7 +6,12 @@
 <h4 class="part">The machine</h4>
 <p>Memory is a long rail of byte slots, and every slot has a stop number. A variable takes a run of slots: a <code>char</code> one, an <code>int</code> four, a <code>double</code> eight. Its stop is the number of its first slot, and <code>&amp;</code> reads that number off the sign.</p>
 <h4 class="part">The C</h4>
-<p>A variable occupies some bytes of memory, and the address of its first byte is its address. <code>&amp;x</code> — the <b>address-of</b> operator — gives it. Print an address with <code>%p</code>, which expects a <code>void *</code>:</p>
+<p>A variable occupies some bytes of memory, and the address of its first byte is its address. <code>&amp;x</code> — the <b>address-of</b> operator — gives it. The drawing counts addresses from 1000 to keep them short:</p>
+<table><tr><th>Name</th><th>Address</th><th>Value there</th></tr>
+<tr><td><code>char a</code></td><td>1000</td><td>'A'</td></tr>
+<tr><td><code>int b</code></td><td>1001</td><td>100</td></tr>
+<tr><td><code>double e</code></td><td>1005</td><td>100.0</td></tr></table>
+<p>So <code>&amp;b</code> is 1001. The next variable starts 4 bytes later, because an <code>int</code> takes 4 bytes. <code>sizeof</code> gives those sizes:</p>
 <pre class="code"><code>char a = 'A';
 int b = 100;
 double e = 100.0;
@@ -15,7 +20,7 @@ printf("b: %zu bytes, content %d\n", sizeof b, b);
 printf("e: %zu bytes, content %.1f\n", sizeof e, e);</code></pre><pre class="out"><code>a: 1 byte,  content A
 b: 4 bytes, content 100
 e: 8 bytes, content 100.0</code></pre>
-<p>Real addresses change on every run, so this drill never asks you to predict one. Run <code>printf("%p\n", (void *)&amp;b);</code> yourself and you will see something like <code>0x7ffd5c3e1a2c</code>.</p>
+<p><code>%p</code> prints an address. It expects a <code>void *</code>, which is an address with no type attached, so you write a cast: <code>printf("%p\n", (void *)&amp;b);</code>. Run it yourself and you will see something like <code>0x7ffd5c3e1a2c</code>. Real addresses change on every run, so this drill never asks you to predict one.</p>
 <div class="warn"><b>The deck prints sizes with %d and addresses with %x and %u.</b> On this machine <code>sizeof</code> gives an 8-byte <code>size_t</code> and an address is 8 bytes; <code>%d</code>, <code>%x</code> and <code>%u</code> each expect a 4-byte int. Passing the wrong size to printf is undefined behaviour, and the deck's output (<code>a11e251f</code>) shows only the low half of each address. Use <code>%zu</code> for sizes and <code>%p</code> with a <code>(void *)</code> cast for addresses.</div>
 <h4 class="part">The rule</h4>
 <p>Every variable has an address, the number of its first byte; <code>&amp;x</code> gives it, and <code>%p</code> prints it.</p>
@@ -28,6 +33,10 @@ e: 8 bytes, content 100.0</code></pre>
 <pre class="code"><code>int xyz = 50;
 int *p;          /* p can hold the address of an int */
 p = &amp;xyz;        /* now p points to xyz */</code></pre>
+<p>With the drawing's numbers, memory now looks like this:</p>
+<table><tr><th>Name</th><th>Address</th><th>Value there</th></tr>
+<tr><td><code>int xyz</code></td><td>1000</td><td>50</td></tr>
+<tr><td><code>int *p</code></td><td>1004</td><td>1000, the address of xyz</td></tr></table>
 <p>The type matters: an <code>int *</code> holds the address of an <code>int</code>, a <code>double *</code> the address of a <code>double</code>. The type tells C how many bytes to read at that address, and how far <code>p + 1</code> moves.</p>
 <div class="warn"><b>The * belongs to the name, not the type.</b> <code>int* p, q;</code> declares p as a pointer and q as a plain <code>int</code>. Writing it <code>int *p, *q;</code> makes the rule visible. The deck says <code>int *ptr</code> and <code>int* ptr</code> are the same, which is true for one variable at a time.</div>
 <p>Mixing types is refused. <code>float x; int *p = &amp;x;</code> is an error in gcc 14+ (<i>incompatible pointer type</i>), and so is <code>int *count = 1268;</code> — an int is not an address (<i>makes pointer from integer without a cast</i>). Older compilers only warned; the deck says these "may result in erroneous arithmetic" and "are prohibited", and gcc 16 now enforces both.</p>
@@ -121,6 +130,12 @@ int main(void)
 <p>Cards in an array count chests, not bytes. <code>p + 1</code> names the stop of the next chest, so the step in bytes is one chest's size: 1 for a <code>char</code>, 4 for an <code>int</code>, 8 for a <code>double</code>. That size is the scale factor.</p>
 <h4 class="part">The C</h4>
 <p>Adding an integer to a pointer moves it by that many <b>elements</b>, not bytes. For an <code>int *</code>, <code>p + 1</code> is 4 bytes further on; for a <code>double *</code>, 8. The size of one element is the <b>scale factor</b>.</p>
+<p>Start with one array and one pointer:</p>
+<pre class="code"><code>int a[5] = {10, 20, 30, 40, 50};
+int *p = a;
+printf("%d %d %d\n", *p, *(p + 1), *(p + 2));</code></pre><pre class="out"><code>10 20 30</code></pre>
+<p><code>p + 1</code> is the address of the next int, and <code>*</code> reads the int there. The brackets matter: <code>*p + 1</code> reads <code>a[0]</code> and adds 1 to it, which gives 11.</p>
+<p>A pointer to <code>double</code> takes bigger steps. This cell measures both steps in bytes:</p>
 <pre class="code"><code>int a[5] = {10, 20, 30, 40, 50};
 double d[3] = {1.5, 2.5, 3.5};
 int *p = a;
@@ -145,8 +160,10 @@ printf("%d\n", (int)(q - p));</code></pre><pre class="out"><code>5</code></pre>
 <h4 class="part">The machine</h4>
 <p>An array's name is chest 0's stop number, a fixed sign rather than a card in a chest. <code>x + i</code> works out the stop i chests on, and <code>x[i]</code> is shorthand for following it. A card copied from the name reaches the same chests and can move; the name cannot.</p>
 <h4 class="part">The C</h4>
-<p>In almost every expression, an array's name turns into a pointer to its first element. So <code>a</code> and <code>&amp;a[0]</code> are the same address, and <code>p = a;</code> makes p point at <code>a[0]</code>. From that, one identity covers all array indexing:</p>
+<p>In almost every expression, an array's name turns into a pointer to its first element. So <code>a</code> and <code>&amp;a[0]</code> are the same address, and <code>p = a;</code> makes p point at <code>a[0]</code>.</p>
+<p>Work out <code>x + 2</code> for an int array <code>x</code> that starts at address 1000, as in the drawing. An int takes 4 bytes, so <code>x + 2</code> is 1000 + 2 × 4 = 1008. The int at 1008 is <code>x[2]</code>. So <code>*(x + 2)</code> and <code>x[2]</code> are the same int. C defines all array indexing this way:</p>
 <p style="text-align:center"><code>a[i]</code> is exactly <code>*(a + i)</code></p>
+<p>In words: start at <code>a</code>, move <code>i</code> elements, and use the element there.</p>
 <p>That is why a pointer can be indexed like an array (<code>p[3]</code>), and why an array parameter <code>int a[]</code> is really <code>int *a</code>.</p>
 <pre class="code"><code>int x[5] = {1, 2, 3, 4, 5};
 int *p = x;
@@ -176,6 +193,7 @@ printf("%d\n", sum);</code></pre><pre class="out"><code>14</code></pre>
 <tr><td><code>(*p)++</code></td><td>—</td><td>the element goes up by 1</td><td>the element's old value</td></tr>
 <tr><td><code>++*p</code></td><td><code>++(*p)</code></td><td>the element goes up by 1</td><td>the element's new value</td></tr>
 <tr><td><code>*++p</code></td><td><code>*(++p)</code></td><td>p moves on</td><td>the element p now points at</td></tr></table>
+<p>The grouping says what <code>++</code> acts on, not when. In <code>*p++</code> it acts on p. But postfix <code>++</code> hands back the old value (<a href="#r03/learn/r03.incdec">round 3</a>), so <code>*</code> reads the place p pointed at before the move. <code>v = *p++;</code> does the same as <code>v = *p;</code> and then <code>p = p + 1;</code>.</p>
 <pre class="code"><code>int a[] = {5, 10, 15};
 int *p = a;
 int v1 = (*p)++;     /* a[0] becomes 6, v1 = 5 */
@@ -206,12 +224,43 @@ printf("%d %d %d | %d %d %d\n", v1, v2, v3, a[0], a[1], a[2]);</code></pre><pre 
 <h4 class="part">The machine</h4>
 <p>A card is an item, so a chest can hold a card that names another card's chest. <code>**pp</code> follows two cards in a row: pp's card to p, then p's card to x.</p>
 <h4 class="part">The C</h4>
-<p>A pointer is a variable, so it has an address too, which another pointer can hold. <code>int **pp</code> is a pointer to a pointer to an int; <code>**pp</code> follows both steps.</p>
+<p>A pointer is a variable, so it has an address too, which another pointer can hold. <code>int **pp</code> is a pointer to a pointer to an int; <code>**pp</code> follows both steps. With the drawing's numbers:</p>
+<table><tr><th>Name</th><th>Address</th><th>Value there</th></tr>
+<tr><td><code>int x</code></td><td>1000</td><td>7</td></tr>
+<tr><td><code>int *p</code></td><td>1004</td><td>1000, the address of x</td></tr>
+<tr><td><code>int **pp</code></td><td>1012</td><td>1004, the address of p</td></tr></table>
+<p>Read <code>**pp</code> one star at a time. <code>*pp</code> goes to 1004 and finds p. The second <code>*</code> goes to 1000 and finds x.</p>
 <pre class="code"><code>int x = 7;
 int *p = &amp;x;
 int **pp = &amp;p;
 **pp = 9;
 printf("%d %d %d\n", x, *p, **pp);</code></pre><pre class="out"><code>9 9 9</code></pre>
-<p>You need this when a function must change a <i>pointer</i> in its caller — the same reason <code>swap</code> needed <code>int *</code> to change an int.</p>
+<p>You need this when a function must change a <i>pointer</i> in its caller — the same reason <code>swap</code> needed <code>int *</code> to change an int. Here two functions each try to move main's pointer <code>q</code> to the next element. Lines marked F are printed in a function, and lines marked M in main:</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+void next_a(int *p)
+{
+    p++;                    /* moves the copy */
+    printf("F: %d\n", *p);
+}
+
+void next_b(int **pp)
+{
+    *pp = *pp + 1;          /* moves main's own pointer */
+}
+
+int main(void)
+{
+    int a[2] = {10, 20};
+    int *q = a;
+    next_a(q);
+    printf("M: %d\n", *q);
+    next_b(&amp;q);
+    printf("M: %d\n", *q);
+    return 0;
+}</code></pre><pre class="out"><code>F: 20
+M: 10
+M: 20</code></pre>
+<p><code>next_a</code> gets a copy of q. The copy moves to the 20, and q stays at the 10. <code>next_b</code> gets the address of q, so <code>*pp</code> is q itself, and q moves.</p>
 <h4 class="part">The rule</h4>
-<p><code>int **pp</code> holds the address of an <code>int *</code>; <code>**pp</code> follows both steps.</p>
+<p><code>int **pp</code> holds the address of an <code>int *</code>; <code>**pp</code> follows both steps. To let a function change your pointer <code>p</code>, pass <code>&amp;p</code>.</p>
