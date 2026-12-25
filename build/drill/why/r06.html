@@ -75,3 +75,9 @@
 <p><b>The idea.</b> The transpose swaps rows and columns: the transpose's row j is the original's column j. So the <b>outer</b> loop runs over the original columns.</p>
 <p>Row 0 of the output is m[0][0], m[1][0] = 1 4. Swapping the loops back prints the original matrix.</p>
 </section>
+<section data-id="r01.to-binary">
+<p><b>The idea.</b> Repeated division produces the digits last-first, so store them and print the store backwards.</p>
+<ol><li><code>n % 2</code> is the next digit; <code>'0' + n % 2</code> turns 0 or 1 into the character <code>'0'</code> or <code>'1'</code>.</li><li><code>n /= 2</code> drops that digit.</li><li><code>do … while</code> runs the body at least once, which is why 0 prints as <code>0</code> instead of nothing.</li><li>Then <code>bits[--k]</code> walks back from the last digit stored to the first.</li></ol>
+<p>32 slots are enough: a non-negative <code>int</code> has at most 31 binary digits.</p>
+<p><b>Common slip.</b> A plain <code>while (n &gt; 0)</code> loop prints nothing at all for 0.</p>
+</section>

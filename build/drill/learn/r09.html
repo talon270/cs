@@ -147,7 +147,7 @@ int main(void)
 <tr><td>(1 <b>5 4</b> 2 8)</td><td>5 &gt; 4, swap</td><td>1 4 5 2 8</td></tr>
 <tr><td>(1 4 <b>5 2</b> 8)</td><td>5 &gt; 2, swap</td><td>1 4 2 5 8</td></tr>
 <tr><td>(1 4 2 <b>5 8</b>)</td><td>in order</td><td>1 4 2 5 8</td></tr></table>
-<p>Pass 2 fixes the 4 and the 2. Pass 3 makes no swaps at all — and a pass with no swaps proves the array is sorted. A flag lets the loop stop there instead of running every remaining pass:</p>
+<p>Pass 2 works on 1 4 2 5 8. It compares (1 4), in order; (4 2), swap, giving 1 2 4 5 8; and (4 5), in order. Pass 3 compares (1 2) and (2 4), both in order, with no swap, so it breaks. A pass with no swaps proves the array is sorted. A flag lets the loop stop there instead of running every remaining pass:</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 int bubble_sort(int a[], int n)          /* returns the passes it took */

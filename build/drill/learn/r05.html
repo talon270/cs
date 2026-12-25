@@ -30,7 +30,7 @@ printf("\n");</code></pre><pre class="out"><code>9 6 3 0</code></pre>
 <h4 class="part">The machine</h4>
 <p>Each pulse of the clock writes one row of a table: the check fills in the test, the body fills in what it changed. The last row is the pulse whose check fails: it writes its test, the body does not run, and fact keeps the value it had.</p>
 <h4 class="part">The C</h4>
-<p>Exam questions ask what a loop prints. Answer them with a <b>trace table</b>: one row per pass, one column per variable, filled in the order the statements run. The deck's factorial loop, for n from 1 to 5:</p>
+<p>Exam questions ask what a loop prints. Answer them with a <b>trace table</b>: one row per pass, one column per variable, filled in the order the statements run. The deck's factorial loop, for n from 1 to 5. The factorial of n, written n!, is 1 × 2 × 3 × … × n, so 5! = 120. Here ! is maths notation, not C's not-operator.</p>
 <pre class="code"><code>int n, fact = 1;
 for (n = 1; n &lt;= 5; n++)
     fact = fact * n;

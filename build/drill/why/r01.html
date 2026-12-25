@@ -64,18 +64,6 @@
 <ol><li><code>u + 10</code> is computed as an <code>int</code>: 260.</li><li>Storing 260 in an <code>unsigned char</code> keeps 260 − 256 = <b>4</b>.</li></ol>
 <p>This wrap is defined by the standard for unsigned types. The same overflow on a signed type is undefined behaviour.</p>
 </section>
-<section data-id="r01.print-bits">
-<p><b>The idea.</b> To read bit <i>i</i>, shift it down to position 0 and keep only that position: <code>(x &gt;&gt; i) &amp; 1</code> is 0 or 1.</p>
-<ol><li>Go from bit 7 (the highest in a byte) down to bit 0, so the highest prints first.</li><li><code>x &gt;&gt; i</code> moves bit <i>i</i> to the far right.</li><li><code>&amp; 1</code> clears every other bit.</li><li>Print <code>'1'</code> or <code>'0'</code>.</li></ol>
-<p>For 13 this prints <code>00001101</code>. A loop counting up from 0 would print the bits backwards.</p>
-<p>Round 3 covers <code>&gt;&gt;</code> and <code>&amp;</code> in full; the <code>? :</code> picks one of two values.</p>
-</section>
-<section data-id="r01.to-binary">
-<p><b>The idea.</b> Repeated division produces the digits last-first, so store them and print the store backwards.</p>
-<ol><li><code>n % 2</code> is the next digit; <code>'0' + n % 2</code> turns 0 or 1 into the character <code>'0'</code> or <code>'1'</code>.</li><li><code>n /= 2</code> drops that digit.</li><li><code>do … while</code> runs the body at least once, which is why 0 prints as <code>0</code> instead of nothing.</li><li>Then <code>bits[--k]</code> walks back from the last digit stored to the first.</li></ol>
-<p>32 slots are enough: a non-negative <code>int</code> has at most 31 binary digits.</p>
-<p><b>Common slip.</b> A plain <code>while (n &gt; 0)</code> loop prints nothing at all for 0.</p>
-</section>
 <section data-id="r01.upper">
 <p><b>The idea.</b> Lowercase and uppercase letters are each in alphabet order, 32 apart. Find how far into the alphabet the letter is, then go that far from <code>'A'</code>.</p>
 <ol><li><code>c - 'a'</code> is the letter's position: 0 for a, 6 for g, 25 for z.</li><li>Adding <code>'A'</code> lands on the capital at that position.</li></ol>

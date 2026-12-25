@@ -37,7 +37,7 @@ fclose(f);</code></pre>
 <tr><td><code>"w"</code></td><td>writing</td><td><b>emptied first</b></td><td>created</td></tr>
 <tr><td><code>"a"</code></td><td>appending</td><td>writes go at the end</td><td>created</td></tr>
 <tr><td><code>"r+"</code></td><td>reading and writing</td><td>kept</td><td>NULL</td></tr></table>
-<p><b>Always check for NULL.</b> fopen fails for ordinary reasons — a typo in the name, a missing folder, no permission — and every function given a NULL <code>FILE *</code> crashes. <code>fclose</code> writes out anything still buffered and releases the file; a program that writes a file and never closes it can lose the last part of what it wrote.</p>
+<p><b>Always check for NULL.</b> fopen fails for ordinary reasons — a typo in the name, a missing folder, no permission — and handing a NULL <code>FILE *</code> to any file function is undefined behaviour and usually crashes. <code>fclose</code> writes out anything still buffered (text you wrote that waits in memory, in a buffer, until <code>fclose</code> or a full buffer sends it to the file) and releases the file; a program that writes a file and never closes it can lose the last part of what it wrote.</p>
 <div class="warn"><b><code>"w"</code> erases the file the moment it opens.</b> Opening an existing file with "w" by mistake — when you meant "a" or "r" — deletes its contents before your program has written anything.</div>
 <h4 class="part">The rule</h4>
 <p>Check every fopen against NULL before the first read or write, and fclose every file you open. Choose the mode with care: <code>"w"</code> empties the file.</p>

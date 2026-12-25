@@ -344,6 +344,15 @@ def content_linux(rid: str | None = None) -> None:
     print(summary)
 
 
+def teach_rule(course: str) -> None:
+    """Every ready lesson explains what it uses (PLAN-teach-everything.md, B2)."""
+    import check_teach as T
+    probs = T.check_course(course)
+    for p in probs:
+        fail(p)
+    print(T.summary(course, probs))
+
+
 def content_ds() -> None:
     """Every DS answer run under gcc and clang, and the copy check (PLAN-ds-drill.md B3)."""
     import drill_ds as D
@@ -351,6 +360,7 @@ def content_ds() -> None:
     for m in sorted(msgs):
         fail(m)
     print(summary)
+    teach_rule("ds")
 
 
 # ---- mock papers (PLAN-c-drill-exam.md B3) ------------------------------------
@@ -501,7 +511,7 @@ def see_refusals(raw: dict, index: dict) -> None:
     four faults, each on a copy of the real cards."""
     import copy
     links = B.see_links(raw, index)
-    early = sum(1 for i, s in links.items() if index[s]["round"] < i[:3])
+    early = sum(1 for i, s in links.items() if index[s]["round"] < B.MOVED.get(i, i[:3]))
     card = next(i for i in raw if i.startswith("r03."))
     cases = {"a card with no see": lambda r: r[card].pop("see"),
              "a see that names no idea": lambda r: r[card].update(see="r03.nothing"),
@@ -736,6 +746,7 @@ def content() -> None:
           f"{proofs} of {kinds['mcq'] - errs} authored mcq carry a proof, {errs} error transcripts, "
           f"{len(checked)} lesson cells run, {len(cells) - len(checked)} marked no-check, "
           f"{lone} lesson code blocks shown without an output (not run)")
+    teach_rule("c")
     if B.COURSES["c"].get("cc"):
         cc_content()
 

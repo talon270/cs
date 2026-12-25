@@ -163,7 +163,23 @@ int main(void)
 }</code></pre><pre class="out"><code>fib(5) = 5 in 15 calls
 fib(15) = 610 in 1973 calls
 fib(25) = 75025 in 242785 calls</code></pre>
-<p>The deck's call tree for fib(5) shows why: fib(3) is computed twice, fib(2) three times, and the repeats multiply as n grows — roughly ×1.6 per step. A loop that keeps the last two values does it in n steps:</p>
+<p>The call tree for fib(5) shows why. Each line is one call, indented under the call that made it: fib(5) calls fib(4) and fib(3), down to fib(1) and fib(0), 15 calls in all.</p>
+<pre><code>fib(5)
+  fib(4)
+    fib(3)
+      fib(2)
+        fib(1)
+        fib(0)
+      fib(1)
+    fib(2)
+      fib(1)
+      fib(0)
+  fib(3)
+    fib(2)
+      fib(1)
+      fib(0)
+    fib(1)</code></pre>
+<p>In that tree fib(3) is computed twice, fib(2) three times, and the repeats multiply as n grows — roughly ×1.6 per step. A loop that keeps the last two values does it in n steps:</p>
 <pre class="code"><code>int a = 0, b = 1;            /* fib(0), fib(1) */
 for (int i = 0; i &lt; 25; i++) {
     int next = a + b;
@@ -228,7 +244,7 @@ int main(void)
 <h3>8. When recursion never stops</h3>
 <!--plate:r11.never-->
 <h4 class="part">The machine</h4>
-<p>A factory cannot build higher than its height limit. A recursion that never reaches its base case keeps stacking machines until the stack is full, and the program is killed. ASan names this failure <i>stack-overflow</i>.</p>
+<p>A factory cannot build higher than its height limit. A recursion that never reaches its base case keeps stacking machines until the stack is full, and the program is killed. ASan (<a href="#r06/learn/r06.bounds">ASan, defined in round 6</a>) names this failure <i>stack-overflow</i>.</p>
 <h4 class="part">The C</h4>
 <p>Every call takes some stack memory and the stack is small (8 MB here). A recursion that never reaches its base case uses it all and the program dies: a <b>stack overflow</b>, reported as a segmentation fault. Three ways to get one, all from the deck:</p>
 <ul><li><b>No base case</b>: <code>return x * badFactorial(x - 1);</code> recurses forever.</li>

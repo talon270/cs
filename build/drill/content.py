@@ -65,34 +65,6 @@ ROUNDS = [
         dict(id="r01.char-math", see="r01.char", t="out", code="char c = 'C';\n" + r'printf("%d %c\n", c, c + 1);', a="67 D"),
         dict(id="r01.digit-value", see="r01.char", t="out", code="char a = '4', b = '2';\n" + r'printf("%d %d\n", a + b, (a - ' + "'0') + (b - '0'));", a="102 6"),
         dict(id="r01.uchar-wrap", see="r01.twos", t="out", code="unsigned char u = 250;\nu = u + 10;\n" + r'printf("%d\n", u);', a="4"),
-        dict(id="r01.print-bits", see="r01.byte", t="code",
-             q="<code>unsigned char x</code> holds a value. Print its 8 bits, highest bit first, with no spaces.",
-             a="for (int i = 7; i >= 0; i--)\n    putchar((x >> i) & 1 ? '1' : '0');",
-             test=r"""#include <stdio.h>
-int main(void) {
-    unsigned char tests[] = {13, 0, 255};
-    for (int t = 0; t < 3; t++) {
-        unsigned char x = tests[t];
-        {a}
-        putchar('\n');
-    }
-    return 0;
-}
-""", expect="00001101\n00000000\n11111111"),
-        dict(id="r01.to-binary", see="r01.byte", t="code",
-             q="Print the non-negative <code>int n</code> in binary by repeated division by 2: store each remainder as a character, then print them in reverse. 0 prints as <code>0</code>.",
-             a="char bits[32];\nint k = 0;\ndo {\n    bits[k++] = '0' + n % 2;\n    n /= 2;\n} while (n > 0);\nwhile (k > 0)\n    putchar(bits[--k]);",
-             test=r"""#include <stdio.h>
-int main(void) {
-    int tests[] = {0, 1, 37, 255};
-    for (int t = 0; t < 4; t++) {
-        int n = tests[t];
-        {a}
-        putchar('\n');
-    }
-    return 0;
-}
-""", expect="0\n1\n100101\n11111111"),
         dict(id="r01.upper", see="r01.char", t="code",
              q="<code>char c</code> holds a lowercase letter. Change it to the same letter in uppercase using ASCII arithmetic, without <code>toupper</code>.",
              a="c = c - 'a' + 'A';",
@@ -408,6 +380,20 @@ int main(void) {
              q="Print a triangle of <code>int n</code> rows: row k holds k stars and no spaces. n = 3 prints <code>*</code>, <code>**</code>, <code>***</code> on three lines.",
              a="for (int i = 1; i <= n; i++) {\n    for (int j = 1; j <= i; j++)\n        putchar('*');\n    putchar('\\n');\n}",
              test="#include <stdio.h>\nint main(void) {\n    int n = 4;\n    {a}\n    return 0;\n}\n", expect="*\n**\n***\n****"),
+        dict(id="r01.print-bits", see="r05.patterns", t="code",
+             q="<code>unsigned char x</code> holds a value. Print its 8 bits, highest bit first, with no spaces.",
+             a="for (int i = 7; i >= 0; i--)\n    putchar((x >> i) & 1 ? '1' : '0');",
+             test=r"""#include <stdio.h>
+int main(void) {
+    unsigned char tests[] = {13, 0, 255};
+    for (int t = 0; t < 3; t++) {
+        unsigned char x = tests[t];
+        {a}
+        putchar('\n');
+    }
+    return 0;
+}
+""", expect="00001101\n00000000\n11111111"),
     ]),
     dict(id="r06", title="Arrays", src="CSD101 Lec 9–10", mins="35 + 15", items=[
         dict(id="r06.last-index", see="r06.declare", t="mcq", q="<code>int x[10];</code> Which is the last element?",
@@ -482,6 +468,20 @@ int main(void) {
              a="for (int j = 0; j < 3; j++) {\n    for (int i = 0; i < 2; i++)\n        printf(\"%d \", m[i][j]);\n    printf(\"\\n\");\n}",
              test="#include <stdio.h>\nint main(void) {\n    int m[2][3] = {{1, 2, 3}, {4, 5, 6}};\n    {a}\n    return 0;\n}\n",
              expect="1 4\n2 5\n3 6"),
+        dict(id="r01.to-binary", see="r06.chars", t="code",
+             q="Print the non-negative <code>int n</code> in binary by repeated division by 2: store each remainder as a character, then print them in reverse. 0 prints as <code>0</code>.",
+             a="char bits[32];\nint k = 0;\ndo {\n    bits[k++] = '0' + n % 2;\n    n /= 2;\n} while (n > 0);\nwhile (k > 0)\n    putchar(bits[--k]);",
+             test=r"""#include <stdio.h>
+int main(void) {
+    int tests[] = {0, 1, 37, 255};
+    for (int t = 0; t < 4; t++) {
+        int n = tests[t];
+        {a}
+        putchar('\n');
+    }
+    return 0;
+}
+""", expect="0\n1\n100101\n11111111"),
     ]),
     dict(id="r07", title="Functions and scope", src="CSD101 Lec 11–12", mins="35 + 15", items=[
         dict(id="r07.prototype-why", see="r07.proto", t="mcq", q="When does a C file need a prototype such as <code>int sum(int, int);</code>?",

@@ -82,7 +82,7 @@ printf("%zu bytes, %d elements\n", sizeof a, n);</code></pre><pre class="out"><c
 <h3>5. C does not check the bounds</h3>
 <!--plate:r06.bounds-->
 <h4 class="part">The machine</h4>
-<p>The inserter reaches wherever its index sends it, and the floor past the row is no wall. <code>marks[5] = 75</code> sends the arm one place past [4], where no chest of <code>marks</code> stands, and gcc with <code>-Wall</code> builds it without a warning. Built with ASan, the run stops at that write and names it: stack-buffer-overflow. Built without ASan, the 75 lands on whatever is there.</p>
+<p>The inserter reaches wherever its index sends it, and the floor past the row is no wall. <code>marks[5] = 75</code> sends the arm one place past [4], where no chest of <code>marks</code> stands, and gcc with <code>-Wall</code> builds it without a warning. Built with ASan, the run stops at that write and names it: stack-buffer-overflow. <b>AddressSanitizer (ASan)</b> is a checker that gcc builds into the program with <code>-fsanitize=address</code>. It stops at a bad memory access and names the file and line. Built without ASan, the 75 lands on whatever is there.</p>
 <h4 class="part">The C</h4>
 <p><code>int marks[5]; marks[8] = 75;</code> compiles. C never checks that an index is inside the array. Writing past the end stores 75 into whatever memory happens to be there — another variable, or the bookkeeping the function needs to return. It is <b>undefined behaviour</b>: the program may crash, may silently change an unrelated variable, or may seem to work today and fail tomorrow.</p>
 <p>Two tools catch it. gcc's <code>-Warray-bounds</code> spots some constant indices at compile time. <code>-fsanitize=address</code> catches it while the program runs, and names the line — the error cards in this round show its message. Build with it whenever you are working on array code.</p>
@@ -158,7 +158,7 @@ for (int i = 0; i &lt; 4; i++)
 for (int i = 0; i &lt; 5; i++)
     printf("%d", a[i]);
 printf("\n");</code></pre><pre class="out"><code>23455</code></pre>
-<p>To shift right — making room at index 0 — you must go <b>right to left</b>. Going left to right copies a[0] into a[1], then that copy into a[2], and so on: one value smeared across the array.</p>
+<p>To shift right — making room at index 0 — you must go <b>right to left</b>. Going left to right copies a[0] into a[1], then that copy into a[2], a[3] and a[4]: one value smeared across the array.</p>
 <pre class="code"><code>int a[5] = {1, 2, 3, 4, 5};
 for (int i = 1; i &lt; 5; i++)     /* wrong direction */
     a[i] = a[i - 1];

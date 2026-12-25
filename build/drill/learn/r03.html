@@ -72,7 +72,7 @@ printf("%.1f %.1f %.1f\n", (float)a / b, (float)(a / b), a / (float)b);</code></
 <h4 class="part">The machine</h4>
 <p>A compound assignment is an inserter that loops back on its own chest. <code>a += 10</code> takes the value out of <code>a</code>, passes it through a combinator that adds 10, and puts the result back in <code>a</code>.</p>
 <h4 class="part">The C</h4>
-<p>An assignment is itself an expression, and its value is the value stored. That is why <code>a = b = c = 5</code> works: <code>=</code> associates right to left, so <code>c = 5</code> happens first and has the value 5, which <code>b = </code> then stores, and so on.</p>
+<p>An assignment is itself an expression, and its value is the value stored. That is why <code>a = b = c = 5</code> works: <code>=</code> associates right to left, so <code>c = 5</code> happens first and has the value 5, which <code>b = </code> then stores, and <code>a = </code> then stores that 5 too.</p>
 <p>The left side must be something with a memory location — a variable — called an <b>l-value</b>. <code>5 = x</code> and <code>a + b = 3</code> are compile errors.</p>
 <p>The compound forms do the operation and store it back: <code>a += b</code> means <code>a = a + b</code>, and the same for <code>-= *= /= %=</code>.</p>
 <pre class="code"><code>int a = 100;
@@ -157,7 +157,7 @@ x=31 a=13 b=19</code></pre>
 <p><b>Two precedence traps.</b> The shifts sit below <code>+</code>, so <code>1 &lt;&lt; 2 + 1</code> is <code>1 &lt;&lt; 3</code> = 8. And <code>&amp;</code> sits below <code>==</code>, so <code>x &amp; 1 == 0</code> means <code>x &amp; (1 == 0)</code>, which is always 0. Bracket every bitwise test: <code>(x &amp; 1) == 0</code>.</p>
 <pre class="code"><code>// warns: -Wparentheses, -Wshift-op-parentheses
 printf("%d %d\n", 1 &lt;&lt; 2 + 1, (1 &lt;&lt; 2) + 1);</code></pre><pre class="out"><code>8 5</code></pre>
-<p>The midsem's <code>7%7 + 7/7 - 7*7 &gt;&gt; 1</code> is the same trap: all the arithmetic first, giving −48, then the shift. Shifting a negative number right is implementation-defined; gcc and clang both give −24 here.</p>
+<p>The midsem's <code>7%7 + 7/7 - 7*7 &gt;&gt; 1</code> is the same trap: all the arithmetic first, giving −48, then the shift. Shifting a negative number right is implementation-defined: the standard lets each compiler choose the result, and the compiler must document its choice; gcc and clang both give −24 here.</p>
 <h4 class="part">The rule</h4>
 <p>Bitwise operators work on each bit, and they sit low in precedence: bracket every bitwise test, as in <code>(x &amp; 1) == 0</code>.</p>
 

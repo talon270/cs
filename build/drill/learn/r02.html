@@ -116,7 +116,7 @@ printf("%.2f %.2f\n", f, d);</code></pre><pre class="out"><code>1234567.88 12345
 <tr><td><code>2.5</code>, <code>.84</code>, <code>2.3e7</code></td><td><code>double</code></td><td><code>e7</code> means × 10<sup>7</sup></td></tr>
 <tr><td><code>2.5f</code></td><td><code>float</code></td><td><code>f</code> suffix</td></tr>
 <tr><td><code>'C'</code></td><td><code>int</code>, value 67</td><td>one character, single quotes</td></tr>
-<tr><td><code>"C"</code></td><td>array of 2 chars</td><td><code>'C'</code> then a hidden <code>'\0'</code></td></tr></table>
+<tr><td><code>"C"</code></td><td>2 chars in a row: <code>'C'</code>, then a hidden <code>'\0'</code></td><td><code>'C'</code> then a hidden <code>'\0'</code></td></tr></table>
 <p class="tip"><b>The deck writes an octal constant as <code>O23</code></b>, with the letter O. That is an identifier, not a number. Octal is written with the digit zero: <code>023</code>.</p>
 <p><code>'C'</code> and <code>"C"</code> are different things. A string literal always ends with an invisible <b>null character</b>, <code>'\0'</code>, so <code>"C"</code> takes 2 bytes. And in C — unlike C++ — a character literal has type <code>int</code>:</p>
 <pre class="code"><code>printf("%zu %zu %zu\n", sizeof('C'), sizeof("C"), sizeof("Hi there"));</code></pre><pre class="out"><code>4 2 9</code></pre>
@@ -155,6 +155,10 @@ printf("n=%d x=%f c=%c pct=%d%%\n", n, x, c, 50);</code></pre><pre class="out"><
 printf("[%.2f][%8.3f][%e]\n", 3.14159, 3.14159, 3.14159);</code></pre><pre class="out"><code>[   42][42   ][00042]
 [3.14][   3.142][3.141590e+00]</code></pre>
 <p>Width is a minimum. A number that needs more room than the width gets it: <code>%2d</code> of 12345 prints all five digits.</p>
+<p>To print an average to 2 decimals, divide by <code>2.0</code>, not <code>2</code>: dividing two <code>int</code>s drops the fraction before <code>%.2f</code> sees it.</p>
+<h5>Strings and characters</h5>
+<p><code>%s</code> prints a <b>string</b>, a piece of text in double quotes. <code>%c</code> prints one character, written in single quotes. Width and <code>-</code> work on <code>%s</code> the same way as on <code>%d</code>.</p>
+<pre class="code"><code>printf("[%s][%8s][%-8s][%c]\n", "hi", "hi", "hi", 'q');</code></pre><pre class="out"><code>[hi][      hi][hi      ][q]</code></pre>
 <div class="warn"><b>A wrong format is not a wrong type error.</b> <code>printf("%d", 3.5)</code> compiles with a warning and prints a meaningless number, because printf reads the bits of a double as if they were an int. Read every <code>-Wformat</code> warning as an error.</div>
 <h4 class="part">The rule</h4>
 <p>The letter after <code>%</code> picks how a value is shown and must match its type. A number before it is a minimum width; <code>.n</code> is the number of decimals.</p>

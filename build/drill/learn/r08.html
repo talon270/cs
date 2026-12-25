@@ -65,7 +65,7 @@ printf("a=%d b=%d\n", a, b);</code></pre><pre class="out"><code>a=40 b=40</code>
 <p>A card that was never written holds leftover bits, which name some stop, maybe one where nothing stands, maybe a chest you never meant to touch. <code>NULL</code> is a card for stop 0, a stop where nothing ever stands. Reading a card is always safe; sending the train is the fault.</p>
 <h4 class="part">The C</h4>
 <p><code>int *ptr;</code> inside a function holds garbage, like any uninitialised local. Writing <code>*ptr = 5;</code> stores 5 at a random address: undefined behaviour, often a crash, sometimes silent corruption.</p>
-<p>A pointer that deliberately points at nothing should hold <b><code>NULL</code></b>, a special address that is never valid. You can test it — <code>if (p == NULL)</code>, or <code>if (!p)</code> — but never dereference it. Dereferencing NULL is the classic <i>Segmentation fault</i>; the error cards in this round show what that looks like with and without AddressSanitizer.</p>
+<p>A pointer that deliberately points at nothing should hold <b><code>NULL</code></b>, a special address that is never valid. You can test it — <code>if (p == NULL)</code>, or <code>if (!p)</code> — but never dereference it. Dereferencing NULL is the classic <i>Segmentation fault</i>; the error cards in this round show what that looks like with and without AddressSanitizer (<a href="#r06/learn/r06.bounds">ASan, defined in round 6</a>).</p>
 <pre class="code"><code>int *p = NULL;
 if (p == NULL)
     printf("nothing to point at yet\n");</code></pre><pre class="out"><code>nothing to point at yet</code></pre>

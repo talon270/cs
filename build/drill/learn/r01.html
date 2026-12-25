@@ -1,7 +1,26 @@
 <div class="lesson-map"><b>What you need first:</b> nothing. This round is about what a computer actually holds, because every rule in C later on — why an <code>int</code> overflows, why <code>'7'</code> is not 7, why a byte stops at 255 — comes from it.
-<ol><li>What the machine understands</li><li>Bits and bytes</li><li>Binary: reading and writing it</li><li>Fractions in binary</li><li>Hexadecimal, and the octal trap</li><li>Characters are numbers</li><li>How big each type is</li><li>Negative numbers: two's complement</li><li>How to read the code cells</li></ol></div>
+<ol><li>How to read the code cells</li><li>What the machine understands</li><li>Bits and bytes</li><li>Binary: reading and writing it</li><li>Fractions in binary</li><li>Hexadecimal, and the octal trap</li><li>Characters are numbers</li><li>How big each type is</li><li>Negative numbers: two's complement</li></ol></div>
 
-<h3>1. What the machine understands</h3>
+<h3 data-id="r01.read-cells">1. How to read the code cells</h3>
+<p>Every <b>IN</b> cell in these lessons is the inside of a program. To keep them short, the lines that every program needs are left out. When a cell has no <code>main</code> of its own, it really runs inside this:</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;limits.h&gt;
+#include &lt;stdbool.h&gt;
+int main(void) {
+    /* the cell goes here */
+    return 0;
+}</code></pre>
+<p>Round 2 explains each of those lines. Every <b>OUT</b> cell is what the program printed when it was compiled and run under gcc and clang on this machine, not what someone expected it to print. Before you look at an OUT cell, say what you think it will print. That is the exam skill, and it is the one this drill trains.</p>
+<p>Take one line, the one idea 4 uses: <code>printf("%d %d\n", n % 2, n / 2);</code></p>
+<ul><li><code>printf</code> prints text on the screen.</li>
+<li>Each <code>%d</code> is a slot. The next value after the comma fills it, shown as a whole number.</li>
+<li><code>\n</code> ends the line, so the next print starts on a new line.</li>
+<li><code>;</code> ends the statement.</li></ul>
+<p>Rounds 2 and 3 teach the rest of the symbols.</p>
+
+<h3>2. What the machine understands</h3>
 <!--plate:r01.memory-->
 <h4 class="part">The machine</h4>
 <p>Picture memory as one long row of chests, each at its own numbered stop and each holding one byte: eight lamps, lit for 1. The plate shows the three variables from the table below as gcc really laid them out in one run: the table's addresses are made up, the plate's gaps are real. Nothing in the row says <code>int</code> or <code>char</code>. There are only bytes; the names and the types live in your code.</p>
@@ -16,7 +35,7 @@
 <h4 class="part">The rule</h4>
 <p>Memory is a row of numbered bytes. A variable is a name for a run of them, and its type says how many bytes it takes and how to read them.</p>
 
-<h3>2. Bits and bytes</h3>
+<h3>3. Bits and bytes</h3>
 <!--plate:r01.bits-->
 <h4 class="part">The machine</h4>
 <p>One lever is one bit, off or on: 2 patterns. Add a second lever and every old pattern comes in two versions, one with the new lever off and one with it on: 4. Pick a number of bits on the plate and count the lit dots, one per pattern. Eight bits light all 256.</p>
@@ -32,7 +51,7 @@
 <p>Every extra bit doubles the count. That one fact explains every range in C.</p>
 <details class="check"><summary>A value needs to go up to 1000. Is one byte enough? What is the smallest number of bits that is?</summary><p>No: a byte stops at 255. 9 bits give 512, still too few. 10 bits give 1024, so 10 bits is the smallest. C has no 10-bit type, so you would use a 16-bit or 32-bit one.</p></details>
 
-<h3>3. Binary: reading and writing it</h3>
+<h3>4. Binary: reading and writing it</h3>
 <!--plate:r01.byte-->
 <h4 class="part">The machine</h4>
 <p>Eight levers, each wired to its own lamp. The lamps are worth 128, 64, 32, 16, 8, 4, 2 and 1 from left to right, and the number is the total of the lit ones. The levers start at the lesson's <code>00101101</code>. Flip one, and the total moves by exactly that lamp's worth.</p>
@@ -60,7 +79,7 @@ printf("%d %d\n", n % 2, n / 2);</code></pre><pre class="out"><code>1 18</code><
 <p>To read binary, add the place values under the 1s. To write a number in binary, divide by 2 until you reach 0, and read the remainders from the bottom up.</p>
 <details class="check"><summary>Write 13 in binary.</summary><p>13 ÷ 2 = 6 r 1; 6 ÷ 2 = 3 r 0; 3 ÷ 2 = 1 r 1; 1 ÷ 2 = 0 r 1. Bottom up: <b>1101</b>. Check: 8 + 4 + 1 = 13.</p></details>
 
-<h3>4. Fractions in binary</h3>
+<h3>5. Fractions in binary</h3>
 <!--plate:r01.fraction-->
 <h4 class="part">The machine</h4>
 <p>The doubling machine runs the method below one turn at a time. Each turn doubles what is in the chest; the whole part, 0 or 1, lights the lamp as the next binary digit, and the rest goes back into the chest. Step both lanes: 0.625 empties its chest after three turns, while 0.1 is back at 0.2 after turn 5 and repeats the same four turns from there, forever.</p>
@@ -77,7 +96,7 @@ printf("%d %d\n", n % 2, n / 2);</code></pre><pre class="out"><code>1 18</code><
 <h4 class="part">The rule</h4>
 <p>To convert a fraction, multiply by 2 and read the whole parts top down. When the turns start to repeat, the fraction has no exact binary form, and a <code>double</code> stores the nearest value it can.</p>
 
-<h3>5. Hexadecimal, and the octal trap</h3>
+<h3>6. Hexadecimal, and the octal trap</h3>
 <!--plate:r01.hex-->
 <h4 class="part">The machine</h4>
 <p>Split a byte's eight levers into two groups of four. Each group is worth 0 to 15 on its own, with places 8, 4, 2 and 1, and its sign shows that value as one hex digit. The left group counts sixteens, the right group ones. The levers start at the lesson's <code>1011 1100</code>: B and C, so 0xBC, which is 188.</p>
@@ -102,7 +121,7 @@ printf("%d %d\n", a, b);</code></pre><pre class="out"><code>17 15</code></pre>
 <p>One hex digit is four bits, so a byte is always two hex digits. <code>0x</code> in front means hex; a leading <code>0</code> alone means octal.</p>
 <details class="check"><summary>What is 0x1F in decimal?</summary><p>1 × 16 + 15 = <b>31</b>. In binary that is 0001 1111.</p></details>
 
-<h3>6. Characters are numbers</h3>
+<h3>7. Characters are numbers</h3>
 <!--plate:r01.char-->
 <h4 class="part">The machine</h4>
 <p>A <code>char</code> chest holds one number, and two signs are wired to it. The <code>%d</code> sign prints the number; the <code>%c</code> sign prints the character that has that number as its code. Pick a character: both signs change, and the chest still holds only a number.</p>
@@ -118,11 +137,12 @@ printf("%d %c %c\n", c, c, c + 2);</code></pre><pre class="out"><code>65 A C</co
 <p>Because the digits and the letters are consecutive, two tricks follow. <code>c - '0'</code> turns a digit character into its value, and the gap between <code>'a'</code> and <code>'A'</code> is always 32:</p>
 <pre class="code"><code>char d = '7', s = 'g';
 printf("%d %d %c\n", d, d - '0', s - 'a' + 'A');</code></pre><pre class="out"><code>55 7 G</code></pre>
+<p>C's <code>&lt;ctype.h&gt;</code> has <code>toupper</code>, which does this job for you. A later card asks you to do it by hand.</p>
 <div class="warn"><b>'7' is not 7.</b> The character <code>'7'</code> is the number 55. A program that reads a digit as a character and then does arithmetic on it is off by 48.</div>
 <h4 class="part">The rule</h4>
 <p>A <code>char</code> is a small number. <code>'7'</code> is 55, and <code>%d</code> and <code>%c</code> print the same number two ways.</p>
 
-<h3>7. How big each type is</h3>
+<h3>8. How big each type is</h3>
 <!--plate:r01.sizes-->
 <h4 class="part">The machine</h4>
 <p>Each type is a chest of fixed width, counted in byte slots. The plate draws the widths <code>sizeof</code> printed on this machine, so an <code>int</code> takes four slots and a <code>double</code> eight, whatever value is inside.</p>
@@ -139,7 +159,7 @@ float 4, double 8, long long 8</code></pre>
 <h4 class="part">The rule</h4>
 <p><code>sizeof</code> gives a type's size in bytes. Only <code>char</code> is fixed, at 1; the other sizes belong to the machine and the compiler.</p>
 
-<h3>8. Negative numbers: two's complement</h3>
+<h3>9. Negative numbers: two's complement</h3>
 <!--plate:r01.twos-->
 <h4 class="part">The machine</h4>
 <p>The same eight lamps can be read two ways. To an <code>unsigned char</code> the first lamp is worth 128; to a <code>signed char</code> it is worth −128, and every other lamp is worth the same to both. The levers start at all ones: 255 unsigned, −1 signed. Press +1 and the counter wraps to 0; press −1 there and it comes back to all ones.</p>
@@ -158,16 +178,3 @@ printf("%d\n", u);</code></pre><pre class="out"><code>0</code></pre>
 <h4 class="part">The rule</h4>
 <p>In two's complement the top bit is worth minus its place value: −128 in a byte. So −1 is all ones, and to negate a number you flip every bit and add 1.</p>
 <details class="check"><summary>Which 8 bits store −2?</summary><p>2 is <code>00000010</code>. Flip: <code>11111101</code>. Add 1: <code>11111110</code>. Check: −1 is all ones, and −2 is one less, so the last bit drops to 0.</p></details>
-
-<h3 data-id="r01.read-cells">9. How to read the code cells</h3>
-<p>Every <b>IN</b> cell in these lessons is the inside of a program. To keep them short, the lines that every program needs are left out. When a cell has no <code>main</code> of its own, it really runs inside this:</p>
-<pre class="code"><code>#include &lt;stdio.h&gt;
-#include &lt;stdlib.h&gt;
-#include &lt;string.h&gt;
-#include &lt;limits.h&gt;
-#include &lt;stdbool.h&gt;
-int main(void) {
-    /* the cell goes here */
-    return 0;
-}</code></pre>
-<p>Round 2 explains each of those lines. Every <b>OUT</b> cell is what the program printed when it was compiled and run under gcc and clang on this machine, not what someone expected it to print. Before you look at an OUT cell, say what you think it will print. That is the exam skill, and it is the one this drill trains.</p>

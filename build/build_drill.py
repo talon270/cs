@@ -6,6 +6,10 @@ in content.py, the lessons in learn/, the explanations in why/. All three pages
 share the scheduler in drill/sched.js and the page in drill/shell.html; COURSES
 holds everything that differs.
 
+  · readings_html  the line-by-line reading under each code cell of a round that
+              has a lines file, and a refusal of a line with none
+  · reminder_strip  the "C you will see in this round" strip at the top of each C and
+              DS lesson, from drill/glossary.py (PLAN-teach-everything.md, A5, B3)
   · resolve   `src` items from the CSD101 traces, `err` items from the error
               transcripts, both already proven by running them
   · merge     each round's lesson, and one explanation section per item
@@ -48,6 +52,7 @@ sys.path.insert(0, str(HERE))
 import content_csd101 as T  # noqa: E402
 import content_csd101_out as TO  # noqa: E402
 import content_errors as E  # noqa: E402
+import readings  # noqa: E402
 
 # One engine, one table. Everything that differs between the drills is here;
 # shell.html and sched.js are shared, so a fix to one drill fixes both.
@@ -91,6 +96,10 @@ CC_BLIND_DS = {
 }
 
 ID = re.compile(r"^r\d\d\.[a-z0-9-]+$")
+# A card moved to a later round keeps its id, because the saved schedule hangs on it.
+# Both moved on 2026-12-15: their answers use loops and arrays, which round 1 had not
+# taught yet (PLAN-teach-everything.md, B7).
+MOVED = {"r01.print-bits": "r05", "r01.to-binary": "r06"}
 OPT_CODE_TAG = re.compile(r"<code>(.*?)</code>", re.S)
 SECTION = re.compile(r'<section data-id="([^"]+)">(.*?)</section>', re.S)
 KINDS = {"mcq", "multi", "out", "fixline", "code"}
@@ -344,6 +353,36 @@ def lesson_map(head: str, rid: str, order: list[str], index: dict) -> str:
 
 TABLE = re.compile(r"<table\b.*?</table>", re.S)
 ROW = re.compile(r"<tr>(.*?)</tr>", re.S)
+
+
+def readings_html(course: str, rid: str, notes: str) -> str:
+    """Put a "Line by line" reading under each code cell, from lines/<rid>.py.
+    A round with no lines file is returned as it is (PLAN-teach-everything.md, A1)."""
+    lines = readings.load(COURSES[course]["dir"], rid)
+    if lines is None:
+        return notes
+    per_cell, used = iter(readings.cell_lines(notes)), set()
+
+    def show(m: re.Match) -> str:
+        rows = []
+        for line in next(per_cell):
+            if line not in lines:
+                raise BuildError(f"{rid}: no reading for {line!r}")
+            used.add(line)
+            if "\\'" in lines[line]:
+                # r'...\'s...' keeps the backslash, and the page then shows it (W13, 2026-12-14).
+                raise BuildError(f"{rid}: the reading for {line!r} shows a backslash before a quote; write ’")
+            say = re.sub(r"`([^`]+)`", r"<code>\1</code>", html.escape(lines[line], quote=False))
+            rows.append(f"<dt><code>{html.escape(line, quote=False)}</code></dt><dd>{say}</dd>")
+        if not rows:
+            return m.group(0)
+        return m.group(0) + '<details class="read" open><summary>Line by line</summary><dl>' + "".join(rows) + "</dl></details>"
+
+    out = readings.CELL.sub(show, notes)
+    for key in lines:
+        if key not in used:
+            raise BuildError(f"{rid}: reading for a line the lesson does not show: {key!r}")
+    return out
 
 
 def table_labels(notes: str) -> str:
@@ -678,6 +717,58 @@ def authored(item: dict, tools: dict[str, str], course: str) -> dict:
     return out
 
 
+# How a normalised format token reads in the strip; every other token shows as it is.
+STRIP_LABEL = {"width": "width, as in %5d", "precision": "precision, as in %.2f",
+               "left-align": "left-align, as in %-5d", "zero-pad": "zero-pad, as in %05d",
+               "(cast)": "(type) cast"}
+_C_IDEAS: dict = {}
+
+
+def reminder_strip(course: str, rid: str, notes: str, c_ideas: dict) -> str:
+    """The strip "C you will see in this round": one row per C construct the round's code uses, its
+    lesson does not teach, and the glossary covers: what it does, and a link to the C-drill idea that
+    teaches it. `notes` is the lesson as it ships; c_ideas is the C drill's idea index. "" for no rows."""
+    import check_teach     # lazy: check_teach imports this module, so a top-level import is circular
+    rows = []
+    for tok, say, iid in check_teach.strip_for(course, rid, notes):
+        if iid not in c_ideas:
+            raise BuildError(f"glossary: {tok!r} names idea {iid!r}, which the C drill does not have")
+        label = f"idea {int(iid[1:3])}.{c_ideas[iid]['n']}"
+        href = f"#{iid[:3]}/learn/{iid}"
+        if course == "ds":
+            href, label = "c-drill.html" + href, "C drill, " + label
+        text = re.sub(r"`([^`]+)`", r"<code>\1</code>", html.escape(say, quote=False))
+        rows.append(f'<dt><code>{html.escape(STRIP_LABEL.get(tok, tok), quote=False)}</code></dt>'
+                    f'<dd>{text} <a href="{href}">{label}</a></dd>')
+    return (f'<details class="cstrip" open><summary>C you will see in this round ({len(rows)})</summary>'
+            f'<dl>{"".join(rows)}</dl></details>') if rows else ""
+
+
+def put_strips(course: str, rounds: list[dict], index: dict | None) -> None:
+    """Add each round's strip right after its lesson map (at the top if it has none). A glossary
+    id the C drill lacks stops the build, for the DS drill too: it reads the C drill's own index,
+    and assemble("c") never builds the DS drill, so the two cannot recurse."""
+    if course not in ("c", "ds"):
+        return
+    if index is None:
+        raise BuildError(f"{course}: the reminder strips need the C drill's idea index")
+    if course == "ds":
+        if not _C_IDEAS:
+            _C_IDEAS.update(assemble("c")["ideas"])
+        index = _C_IDEAS
+    import check_teach     # lazy, as in reminder_strip
+    for tok, (_, iid) in check_teach.GLOSSARY.items():
+        if iid not in index:
+            raise BuildError(f"glossary: {tok!r} names idea {iid!r}, which the C drill does not have")
+    for r in rounds:
+        # The lesson as written, before its readings: a reading explains each line, so on the
+        # finished notes every construct counts as explained and the strip would always be empty.
+        strip = reminder_strip(course, r["id"], r["bare"], index)
+        m = LESSON_MAP.search(r["notes"])
+        at = m.end() if m else 0
+        r["notes"] = r["notes"][:at] + strip + r["notes"][at:]
+
+
 def assemble(course: str) -> dict:
     """Everything the page receives, validated. verify_drill.py calls this too,
     so what it proves is what ships."""
@@ -696,7 +787,7 @@ def assemble(course: str) -> dict:
         order = []
         for item in r["items"]:
             iid = item["id"]
-            if not ID.match(iid) or not iid.startswith(rid + "."):
+            if not ID.match(iid) or not (iid.startswith(rid + ".") or MOVED.get(iid) == rid):
                 raise BuildError(f"{iid}: ids are {rid}.slug, lower case, digits and hyphens")
             if iid in ids:
                 raise BuildError(f"{iid}: duplicate id")
@@ -719,9 +810,14 @@ def assemble(course: str) -> dict:
             order.append(iid)
         if why:
             raise BuildError(f"why/{rid}.html explains items that do not exist: {sorted(why)}")
-        notes = table_labels(ideas(resolve_plates(course, rid, learn.read_text(encoding="utf-8").strip(), placed), rid, index))
+        plated = resolve_plates(course, rid, learn.read_text(encoding="utf-8").strip(), placed)
+        notes = table_labels(ideas(readings_html(course, rid, plated), rid, index))
         rounds.append({"id": rid, "title": r["title"], "src": r["src"], "mins": r["mins"],
-                       "notes": notes, "items": order})
+                       "notes": notes, "items": order, "bare": plated})
+    if course in ("c", "ds"):
+        put_strips(course, rounds, index)
+    for r in rounds:
+        del r["bare"]
     for iid, see in see_links(raw, index).items():
         items[iid]["see"] = see
     unplaced = sorted(set(plate_kit(course)[1]) - placed)
@@ -755,7 +851,7 @@ def see_links(raw: dict[str, dict], index: dict | None) -> dict[str, str]:
             raise BuildError(f"{iid}: no see; every card names the idea that teaches it")
         if see not in index:
             raise BuildError(f"{iid}: see {see!r} names no idea")
-        if index[see]["round"] > iid[:3]:
+        if index[see]["round"] > MOVED.get(iid, iid[:3]):
             raise BuildError(f"{iid}: see {see} is in a later round than the card")
         out[iid] = see
     return out

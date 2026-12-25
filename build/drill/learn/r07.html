@@ -98,7 +98,7 @@ int main(void)
 <h4 class="part">The machine</h4>
 <p>gcc's bots read the blueprint from the top down. When they reach a call, they must already hold the machine's recipe card. Either the whole machine stands higher up the file, or its card is posted near the top, and the machine can stand anywhere below.</p>
 <h4 class="part">The C</h4>
-<p>The compiler reads the file top to bottom. A call to a function it has not seen yet is an error in gcc 14 and later: <i>implicit declaration of function 'sum'</i>. Two fixes: define the function above <code>main</code>, or put a <b>prototype</b> — the header with a semicolon — near the top.</p>
+<p>The compiler reads the file top to bottom. A call to a function it has not seen yet is an error in gcc 14 and later: <i>implicit declaration of function 'sum'</i>. Two fixes: define the function above <code>main</code>, or put a <b>prototype</b> — the header with a semicolon — near the top. A prototype with no definition anywhere compiles, then fails at the <a href="#r04/learn/r04.math">link step</a>, when gcc joins the compiled pieces: <i>undefined reference to 'sum'</i>.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 int sum(int a, int b);     /* prototype: names optional, types required */
@@ -284,7 +284,7 @@ int main(void)
 <h4 class="part">The machine</h4>
 <p>The standard library is a set of machines someone else built, with recipe cards in the headers: <code>stdio.h</code> holds the cards for getchar, putchar, printf. gets is the one machine with no limit: it is never told the array's size, so it pours in the whole line, however long. C11 took it out of the library.</p>
 <h4 class="part">The C</h4>
-<p><code>getchar()</code> reads one character and returns its code; <code>putchar(c)</code> prints one. getchar returns an <code>int</code>, not a <code>char</code>, because it also has to be able to return <code>EOF</code> (−1) when input runs out.</p>
+<p><code>getchar()</code> reads one character from <code>stdin</code>, the keyboard input, and returns its code; <code>putchar(c)</code> prints one. getchar returns an <code>int</code>, not a <code>char</code>, because it also has to be able to return <code>EOF</code> (−1) when input runs out.</p>
 <pre class="code"><code>// input: Hi!
 int c;
 while ((c = getchar()) != EOF &amp;&amp; c != '\n')

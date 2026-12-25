@@ -927,6 +927,8 @@ fix: cap the sidebar at the screen's height and let it scroll by itself, which
 breaks "no box scrolls on its own", so that call is yours; or make `nav`
 `position: static`, so it scrolls with the page.
 
+**Resolved 2026-12-14:** `build/drill/shell.html` already has `nav { display: grid; gap: 20px }` with no `position: sticky`, so the sidebar scrolls with the page. The C page was rebuilt 2026-12-14 (14 rounds, 281 cards; `--content` and `--page` PASS). Not checked by hand at a short viewport. The sixth Gate 2 box stays open for `.btn` 43.4 px and `.btn.small` 27 px.
+
 **Gate 2, sixth box left open.** At 1920, 1366, 390 and 360 px in both themes,
 0 pixels of sideways overflow and 0 boxes that scroll on their own, and no text
 under its contrast floor in 168 views. Every nav row, tab, theme and footer
@@ -935,6 +937,8 @@ the papers; the verifier's 74 idea-sheet and nav areas are 44 px or more,
 none overlapping. `.btn` still draws 43.4 px tall and
 `.btn.small` about 27 px (B2, not changed), and the sidebar finding above is
 open, so I did not tick "every hit area at least 44 px".
+
+**Closed 2026-12-14 (W5).** `build/drill/shell.html` line 133 is now `.btn { box-sizing: border-box; min-height: 44px }`, so `.btn.small` also draws 44 px (it grew from about 27 px). c, ds and linux pages rebuilt. Scratch measure at 1920, 1366, 390 and 360 px in both themes, first screen of each page: every `.btn` 44 px or more, 0 px sideways overflow. `--page` for c still prints one FAIL, `mocks: no schema-1 backup of c-drill.html`: no backup in the folder carries `SCHEMA_VERSION = 1;` any more. It does not concern hit areas; open.
 
 ---
 
@@ -948,8 +952,8 @@ open, so I did not tick "every hit area at least 44 px".
 - [x] A v1 profile and a v1 backup load into v2 with `cards` and `log`
   byte-identical.
 - [x] A full sitting of M1, and of M2, leaves `cards` and `log` byte-identical.
-- [ ] Both themes, at 1920, 1366, 390 and 360 px: no box scrolls on its own, no
-  sideways overflow, every hit area at least 44 px.
+- [x] Both themes, at 1920, 1366, 390 and 360 px: no box scrolls on its own, no
+  sideways overflow, every hit area at least 44 px (closed 2026-12-14).
 - [x] No `alert()` or `confirm()`.
 - [x] The mock result and the code check each state their limit in the
   sentence that gives the number.

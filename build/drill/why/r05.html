@@ -87,3 +87,9 @@
 <p><b>The idea.</b> The outer loop is the rows; the inner loop prints row i's i stars; the new line belongs to the outer loop, after the inner one.</p>
 <p><b>Common slips.</b> Putting <code>putchar('\n')</code> inside the inner loop prints one star per line. Using <code>j &lt;= n</code> prints a square.</p>
 </section>
+<section data-id="r01.print-bits">
+<p><b>The idea.</b> To read bit <i>i</i>, shift it down to position 0 and keep only that position: <code>(x &gt;&gt; i) &amp; 1</code> is 0 or 1.</p>
+<ol><li>Go from bit 7 (the highest in a byte) down to bit 0, so the highest prints first.</li><li><code>x &gt;&gt; i</code> moves bit <i>i</i> to the far right.</li><li><code>&amp; 1</code> clears every other bit.</li><li>Print <code>'1'</code> or <code>'0'</code>.</li></ol>
+<p>For 13 this prints <code>00001101</code>. A loop counting up from 0 would print the bits backwards.</p>
+<p>Round 3 taught <code>&gt;&gt;</code>, <code>&amp;</code> and <code>? :</code>, which picks one of two values.</p>
+</section>
