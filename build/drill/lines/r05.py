@@ -184,4 +184,18 @@ LINES: dict[str, str] = {
         r'''The series version: add `t2` to `sum2`, then multiply `t2` by `x / count`. Each term is now the last term times `x / count`.''',
     r'''printf("deck %f, series %f\n", sum, sum2);''':
         r'''Print both sums. They differ: the deck's sum is 3.828968, and the series gives 2.718282.''',
+
+    # Added 2026-12-25 with the lesson’s last part
+    r'''// input: 20''':
+        r'''A comment, not code. It shows what the user types when the program runs.''',
+    r'''int n, steps = 0;''':
+        r'''Make two variables. `steps = 0` is a box above the point where the back arrow lands, so it happens once.''',
+    r'''while (n > 1) {''':
+        r'''The diamond. It is asked before every pass. When `n` is 1 or less, the loop ends.''',
+    r'''n = n / 2;''':
+        r'''The first box of the body. Both sides are `int`, so the division drops the remainder: 5 / 2 is 2.''',
+    r'''steps = steps + 1;''':
+        r'''The second box of the body: count this halving. `steps++;` does the same.''',
+    r'''printf("%d\n", steps);''':
+        r'''The F arrow of the diamond leads here. Print the count after the loop has ended.''',
 }

@@ -24,7 +24,7 @@
 </section>
 <section data-id="r07.walk-claims">
 <p><b>The idea.</b> A search follows one path, and the successor is the smallest key of the right subtree.</p>
-<p>Search 70: 70 &gt; 50 right to 80; 70 &lt; 80 left to 65; 70 &gt; 65 right to 70. Four comparisons, in that order. Search 55: right of 50, left of 80, then 55 &lt; 65 goes left, and that slot is empty. The successor of 50 is the leftmost node of its right subtree: 80, then 65. In-order is ascending, so 50 comes before 65. The pre-order is 50 30 20 40 80 65 70 90: 65 and its subtree come before 90.</p>
+<p>Search 70: 70 &gt; 50 right to 80; 70 &lt; 80 left to 65; 70 &gt; 65 right to 70. Four comparisons, in that order. Search 55: right of 50, left of 80, then 55 &lt; 65 goes left, and that slot is empty. The successor of 50 is the leftmost node of its right subtree: 80, then 65. In-order is ascending, so 70 comes before 80, although 80 is higher in the tree. The pre-order is 50 30 20 40 80 65 70 90: 65 and its subtree come before 90.</p>
 </section>
 <section data-id="r07.add-trace">
 <p><b>The idea.</b> Each key goes to the empty slot where its search ends, and an equal key changes nothing.</p>

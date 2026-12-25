@@ -3,7 +3,7 @@
 
 <h3 data-id="r01.count">1. Counting steps, not seconds</h3>
 <p>A stopwatch measures one machine on one day. A <b>step count</b> measures the algorithm. Let <b>n</b> be the size of the input: the number of elements in an array or a list. The <b>time complexity</b> is how the number of steps grows with n. The <b>space complexity</b> is how the extra memory grows with n.</p>
-<p>The deck counts the significant operations: each loop iteration and each arithmetic step, comparison or swap inside it. It does not count a plain assignment or one lone <code>if</code>. Two people who count differently get <code>3n</code> and <code>2n</code> for the same loop, and both answers are O(n). The count only has to be right in how it grows.</p>
+<p>The deck (the lecture slides) counts the significant operations: each loop iteration and each arithmetic step, comparison or swap inside it. It does not count a plain assignment or one lone <code>if</code>. Two people who count differently get <code>3n</code> and <code>2n</code> for the same loop, and both answers are O(n). The count only has to be right in how it grows.</p>
 <p>The surest way to count is to let the program do it. Add a counter, run, and read the number.</p>
 <pre class="code"><code>int n = 8, steps = 0;
 for (int i = 0; i &lt; n; i++)

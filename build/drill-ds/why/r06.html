@@ -16,7 +16,7 @@
 </section>
 <section data-id="r06.vocab">
 <p><b>The idea.</b> Degree counts children, a leaf has degree 0, and depth counts edges from the root.</p>
-<p>R has three children, so degree 3. T and U are both children of P: siblings. S has a child, V, so it is not a leaf. 8 nodes have 7 edges, not 8. W is reached by R, S, V, W: three edges, depth 3.</p>
+<p>R has three children, so degree 3. T and U are both children of P: siblings. S has a child, V, so it is not a leaf. 8 nodes have 7 edges: every node but the root has one edge up to its parent. W is reached by R, S, V, W: three edges, depth 3.</p>
 </section>
 <section data-id="r06.shape">
 <p><b>The idea.</b> A full node has two children; a full binary tree has none with exactly one.</p>
@@ -73,4 +73,25 @@
 <section data-id="r06.code-at-depth">
 <p><b>The idea.</b> The nodes <code>d</code> edges below <code>t</code> are the nodes <code>d - 1</code> edges below its children.</p>
 <p>At <code>d == 0</code> the node itself is the answer, 1. The empty tree gives 0 at any depth. TL has 1, 2, 3, 3 and 0 nodes at depths 0 to 4.</p>
+</section>
+<section data-id="r06.push-order">
+<p><b>The idea.</b> A stack gives back the last thing put on it. Here the right child goes on last, so it comes off first.</p>
+<p>The order is node, right, left. K; then R, its child D and then N; and only then F, which has waited at the bottom of the pile since the first turn; then B, G, S and P. For true pre-order, put the right child on first.</p>
+</section>
+<section data-id="r06.held-count">
+<p><b>The idea.</b> After a node is taken off, <code>held</code> counts the nodes above it that still wait to be printed.</p>
+<table><tr><th>Printed</th><th>Still on the pile</th></tr><tr><td>P</td><td>F, so 1</td></tr><tr><td>F</td><td>nothing, so 0</td></tr><tr><td>S</td><td>B, so 1</td></tr><tr><td>B</td><td>0</td></tr><tr><td>G</td><td>0</td></tr></table>
+<p>F is taken off before the loop goes to its right side, so B and G do not wait under it. This tree is the left half of the one in the other cards, so F is its root.</p>
+</section>
+<section data-id="r06.fix-done">
+<p><b>The idea.</b> The question at the top node is "is my <i>right</i> side still to do?". So compare the right child with <code>done</code>.</p>
+<p>As printed, the loop comes up from P, the left child of F. <code>high-&gt;lc != done</code> is false, so the loop takes F for finished, prints it and never goes to B. Post-order ends every subtree with its root, so when the right side of F has just finished, <code>done</code> is exactly <code>high-&gt;rc</code>.</p>
+</section>
+<section data-id="r06.code-pre-loop">
+<p><b>The idea.</b> Take a node off, store it, then put its right child on and its left child on. The left one comes off next.</p>
+<p>The test for the empty tree stands before the loop, so NULL is never put on the pile. The tests are the nine-node tree, a chain that goes right and then left (X Y Z), and the empty tree.</p>
+</section>
+<section data-id="r06.code-post-loop">
+<p><b>The idea.</b> Go left as far as you can. At an empty slot, look at the top node. If its right side is still to do, go there. Otherwise store it, remember it in <code>done</code>, and take it off.</p>
+<p>Look at the top with <code>pile[held - 1]</code> and take it off only when you store it, because a node with a right side is met twice. Without <code>done = high</code> the loop goes round the first right side for ever. The tests are the nine-node tree, the chain X Y Z, which comes out as Z Y X, and the empty tree.</p>
 </section>

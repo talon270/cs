@@ -544,9 +544,9 @@ int global_ok(struct node *t, long low, long high) {
          opts=["Searching for 70 compares it with 50, 80, 65 and 70, in that order",
                "Searching for 55 ends at the empty left slot of 65, after comparing with 50, 80 and 65",
                "The successor of 50, the next larger key, is 65",
-               "In-order visits 65 before 50",
+               "In-order visits 70 before 80",
                "Pre-order is `50 30 20 40 80 90 65 70`"],
-         a=[0, 1, 2],
+         a=[0, 1, 2, 3],
          proofs=[
              dict(code=prog(ADD + MEASURE + SHOW, filled("50, 30, 80, 20, 40, 65, 90, 70", 8)
                             + 'for (struct node *at = top; at != NULL; at = 70 < at->key ? at->lc : at->rc) {\n    printf("%d ", at->key);\n    if (at->key == 70)\n        break;\n}\nprintf("\\n");\ndrop(top);'),

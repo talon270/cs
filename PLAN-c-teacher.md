@@ -105,6 +105,10 @@ links, and every idea is a section below it. An idea shows its parts as far as i
 An answer, or *I don't know*, opens the next part under it, so A1's fix holds and nothing above moves.
 At 1,100 px the sheet is 57% of a 1920 px screen. `md/memory.md` asks for 65%; your message wins.
 
+**Round five: you picked Docket on 2026-12-25**, after seeing the built Plan Audit look and a grey, red, black and
+white version of it. The page structure did not change; only `teach.css`, the two C palettes and one font did.
+The samples are `teacher-looks/c-drill-grey.html` and `c-drill-docket.html`.
+
 ## Checked and not checked
 
 Round four: each look clicked through all 27 questions of round 1 at 1920 px light, 1366 px dark and
@@ -138,12 +142,15 @@ come back at 3 at once, so machine load is the likely cause, not a proven one.
 - **No schema 3.** Your place is `state.read`, `{idea id: how many of its stops are open}`. A state
   without it reads as nothing opened, so schema 2 stands and no migration was needed. The number 3
   would have made a kept older copy of the page refuse your progress.
-- **The switch is called `teach`**, not `steps`. The other three drills build byte-identical with it.
-- **The colours, one job each:** yellow is your turn, blue is C code, orange is the rule to keep,
-  green is right or done, red is missed, black is what the program printed. Each state is also said
-  in words. In the machine drawings, red still means a live signal and yellow a lit lamp.
+- **The switch is called `teach`**, not `steps`. Java and Linux build byte-identical with it.
+- **The colours, one job each (Docket look):** red is your turn or in progress, a red outline with a line through the
+  answer is a miss, black (white in dark) is right or done, and a thick left bar marks a card. An idea's number is
+  grey until you start it, then red, then black. Each state is also said in words. In the machine drawings, red
+  still means a live signal; a lit lamp is now white with rays, not yellow.
+- **Changed from Docket itself:** larger text, no scanlines in dark, and idea titles and code never in capitals,
+  because C is case-sensitive.
 - **Kept beside the lesson:** the Quiz tab, Review, the mock papers, backup and restore, the compiler.
-- **Dark is still Monolith**, the palette you chose on 2026-12-11; its periwinkle is the C-code blue there.
+- **Dark is Docket's near-black.** It replaces Monolith, which you chose on 2026-12-11 for the drill's earlier look.
 - **Drawings are capped at 56% of the screen's height**, so a machine and its buttons fit one screen.
 
 ## Checked on the build, 2026-12-25
@@ -153,8 +160,17 @@ failures of the page. Two marks are older than this build: `--content` fails `r1
 16 bytes on this run (the README explains it), and `--core` counts one Chrome message about reloading a `file:` page, which the
 old drill gives too. Not checked: Firefox, Safari, a real phone, a screen reader.
 
+**The Docket look, same day:** all of the above run again in Chrome, 0 failures of the page, with the same two older marks
+(`r13.where`, the `file:` message). Deployed to the `cs-drills` project on Vercel. `build/build_site.py` writes
+a dashboard over `site/index.html`, but the home page live since 2026-12-14 is a copy of this folder's `index.html`:
+after running the script, copy `index.html` into `site/` again, or the home page changes.
+
 ## Out of scope
 
-- **New lesson text.** You chose to keep the lessons.
-- **The DS, Java and Linux drills.** The switch in A6 lets them follow later.
-- **Commit and deploy.** Each needs your yes.
+- **New lesson text.** You chose to keep the lessons. Later the same day you asked for five new ideas from the
+  course outline, each at the end of its round: `r04.flowchart`, `r05.flow-loop`, `r07.topdown`, `r09.testing` and
+  `r14.binary`, with 19 cards (300 in all). The older lessons did not change. `build/drill/flow.py` draws the
+  flowcharts. M2 still asks rounds 1 to 12 only.
+- **The Java and Linux drills.** The switch in A6 lets them follow later. The DS drill followed on 2026-12-25
+  (`PLAN-ds-drill.md`, W21), and `c.html` took the look, not the lesson format, the same day.
+- **Commit and deploy** without your yes. Each needs one.

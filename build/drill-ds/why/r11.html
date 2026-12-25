@@ -12,7 +12,7 @@
 </section>
 <section data-id="r11.merge-claims">
 <p><b>The idea.</b> Merge is correct on sorted halves, cheap, and stable only if a tie takes the left value.</p>
-<p>Halves <code>12 35 51 70</code> and <code>20 33 64 90</code> merge to <code>12 20 33 35 51 64 70 90</code> with 7 comparisons, one fewer than the 8 values, because the last value is copied from a drained range. When every left value is smaller, the left range empties first, after exactly 4 comparisons. An unsorted left half <code>34 12 26</code> against <code>18 29 41</code> gives <code>18 29 34 12 26 41</code>: not sorted. With the right value first on a tie, the records 3a 8b | 3c 8d 9e come out as <code>cadbe</code>: c before a, d before b, so the order of equal keys is reversed.</p>
+<p>Halves <code>12 35 51 70</code> and <code>20 33 64 90</code> merge to <code>12 20 33 35 51 64 70 90</code> with 7 comparisons, never 8, because the last value is copied from a drained range. When every left value is smaller, the left range empties first, after exactly 4 comparisons, not 0: the merge cannot know the order without looking. An unsorted left half <code>34 12 26</code> against <code>18 29 41</code> gives <code>18 29 34 12 26 41</code>: not sorted. With the right value first on a tie, the records 3a 8b | 3c 8d 9e come out as <code>cadbe</code>: c before a, d before b, so the order of equal keys is reversed. Only the first statement is true.</p>
 </section>
 <section data-id="r11.partition-trace">
 <p><b>The idea.</b> Move the median to the front, run the two pointers, and swap the pivot into <code>rgt</code>.</p>

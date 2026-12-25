@@ -1,5 +1,5 @@
 <div class="lesson-map"><b>Past CSD101, though its plan lists file processing for week 12</b>; no deck for it is on disk, so this round follows K&amp;R chapter 7. <b>What you need first:</b> round 10 (strings, fgets) and round 13 (NULL checks). Every program so far has lost its data when it ended. Files keep it. And every program so far took its input from typing; command-line arguments let you hand it a file name, a number, a setting, when you start it.
-<ol><li>Streams: stdin, stdout, stderr</li><li>Opening and closing a file</li><li>Writing a file</li><li>Reading a character at a time</li><li>Reading lines and numbers</li><li>The feof trap</li><li>Command-line arguments</li><li>Exit status and error messages</li></ol></div>
+<ol><li>Streams: stdin, stdout, stderr</li><li>Opening and closing a file</li><li>Writing a file</li><li>Reading a character at a time</li><li>Reading lines and numbers</li><li>The feof trap</li><li>Command-line arguments</li><li>Exit status and error messages</li><li>Binary files: fwrite and fread</li></ol></div>
 
 <h3>1. Streams: stdin, stdout, stderr</h3>
 <!--plate:r14.streams-->
@@ -222,3 +222,48 @@ int main(void)
 <p>The OUT cell shows only stdout; the stderr line appears on the screen but not in a redirected file. <code>perror("fopen")</code> prints the same reason to stderr in one call.</p>
 <h4 class="part">The rule</h4>
 <p>Return <code>EXIT_SUCCESS</code> or <code>EXIT_FAILURE</code> from main, and write the reason for a failure to stderr, with <code>strerror(errno)</code> or perror.</p>
+
+<h3 data-id="r14.binary">9. Binary files: fwrite and fread</h3>
+<p>Every file so far held <b>text</b>: <code>fprintf</code> turns a number into its digits, and <code>fscanf</code> turns the digits back. A <b>binary file</b> holds the bytes of the value exactly as they sit in memory (round 1). The course outline names both kinds for week 12.</p>
+<table><tr><th>Question</th><th>Text file</th><th>Binary file</th></tr>
+<tr><td>How is the <code>int</code> 1000000 stored?</td><td>7 bytes, one per digit</td><td>4 bytes, the int itself</td></tr>
+<tr><td>Which calls?</td><td><code>fprintf</code>, <code>fscanf</code></td><td><code>fwrite</code>, <code>fread</code></td></tr>
+<tr><td>Which modes?</td><td><code>"w"</code>, <code>"r"</code>, <code>"a"</code></td><td><code>"wb"</code>, <code>"rb"</code>, <code>"ab"</code></td></tr>
+<tr><td>Can you read it in an editor?</td><td>yes</td><td>no</td></tr></table>
+<pre class="code"><code>int marks[3] = {70, 1000000, -5}, back[3] = {0};
+FILE *f = fopen("marks.bin", "wb");
+if (f == NULL) return 1;
+size_t put = fwrite(marks, sizeof marks[0], 3, f);
+fclose(f);
+
+f = fopen("marks.bin", "rb");
+if (f == NULL) return 1;
+size_t got = fread(back, sizeof back[0], 3, f);
+fclose(f);
+printf("%zu out, %zu in: %d %d %d\n", put, got, back[0], back[1], back[2]);</code></pre><pre class="out"><code>3 out, 3 in: 70 1000000 -5</code></pre>
+<p>Both calls take the same four arguments: an address in memory, the size of <b>one</b> item, how many items, and the file. Both return how many whole items they moved, <b>not bytes</b>. When <code>fread</code> returns fewer than you asked for, it met the end of the file or an error.</p>
+<p>The common use is an array of structures (round 12). One call writes them all, and a loop reads them back one at a time:</p>
+<pre class="code"><code>struct student { char name[12]; int mark; };
+struct student all[3] = {{"Asha", 81}, {"Bo", 67}, {"Cyd", 90}}, s;
+FILE *f = fopen("class.bin", "wb");
+if (f == NULL) return 1;
+fwrite(all, sizeof all[0], 3, f);
+fclose(f);
+
+f = fopen("class.bin", "rb");
+if (f == NULL) return 1;
+while (fread(&amp;s, sizeof s, 1, f) == 1)
+    printf("%s %d\n", s.name, s.mark);
+fseek(f, 2 * (long)sizeof s, SEEK_SET);
+if (fread(&amp;s, sizeof s, 1, f) == 1)
+    printf("record 2: %s\n", s.name);
+fclose(f);</code></pre><pre class="out"><code>Asha 81
+Bo 67
+Cyd 90
+record 2: Cyd</code></pre>
+<p>Every record has the same size, so record k starts at byte k × <code>sizeof s</code>, counting records from 0. <code>fseek</code> moves the file’s position there without reading what comes before. <code>SEEK_SET</code> means "count from the start of the file". <code>rewind(f)</code> goes back to the start, and <code>ftell(f)</code> returns the current position in bytes.</p>
+<div class="warn"><b>Do not save a pointer.</b> If the structure holds <code>char *name</code>, <code>fwrite</code> saves the address and not the letters. In the next run that address means nothing. Keep the text in an array member, as here.</div>
+<p>A binary file is also tied to the program that wrote it. Another machine can use other sizes, another byte order or other padding (round 12). Text files do not have that problem.</p>
+<details class="check"><summary><code>fread(buf, sizeof(int), 10, f)</code> returns 3. What is in <code>buf</code>?</summary><p>Three ints, in <code>buf[0]</code> to <code>buf[2]</code>. The rest of buf holds nothing you can use. The file ended, or a read failed; <code>feof(f)</code> and <code>ferror(f)</code> say which.</p></details>
+<h4 class="part">The rule</h4>
+<p>Open with <code>"wb"</code> or <code>"rb"</code>. <code>fwrite</code> and <code>fread</code> take the address, the size of one item, the number of items and the file, and return the number of items moved. Loop while <code>fread</code> returns the number you asked for.</p>

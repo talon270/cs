@@ -532,11 +532,11 @@ ITEMS = [
     dict(id="r10.cost-claims", see="r10.choose", t="multi",
          q="Each sort below runs on 8 values. Which statements are true? Choose all that apply.",
          opts=["Insertion sort on an array that is already sorted makes n − 1 comparisons",
-               "Selection sort makes fewer comparisons on a sorted array than on a reversed one",
+               "Selection sort makes as many comparisons on a sorted array as on a reversed one",
                "The plain bubble sort, with no flag, makes n(n − 1)/2 comparisons on a sorted array",
-               "An already sorted array is insertion sort's worst case",
+               "An array in decreasing order is insertion sort's worst case",
                "The flagged bubble sort on a sorted array makes n − 1 comparisons"],
-         a=[0, 2, 4],
+         a=[0, 1, 2, 3, 4],
          proofs=[
              dict(code=prog(INS_COUNT, "int run[] = {11, 14, 20, 23, 31, 36, 42, 50};\nins_count(run, 8);\nprintf(\"%d\\n\", looks);"), stdout="7"),
              dict(code=prog(SEL_COUNT, "int up[] = {11, 14, 20, 23, 31, 36, 42, 50}, down[] = {50, 42, 36, 31, 23, 20, 14, 11};\n"

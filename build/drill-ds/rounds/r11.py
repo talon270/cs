@@ -613,11 +613,11 @@ ITEMS = [
          q="<code>merge_runs(vals, start, cut, stop, spare)</code> merges the ranges <code>[start, cut)</code> and <code>[cut, stop)</code>. "
            "A tie takes the left value. Which statements are true? Choose all that apply.",
          opts=["If both halves are sorted, the merged range is sorted",
-               "Merging two sorted halves of 4 values each makes at most 7 comparisons",
-               "If every left value is smaller than every right value, the merge makes as many comparisons as the left half has values",
+               "Merging two sorted halves of 4 values each always makes 8 comparisons, one for each value",
+               "If every left value is smaller than every right value, the merge makes no comparisons",
                "If the left half is not sorted, the merged range is still sorted",
                "Taking the right value on a tie keeps equal keys in their original order"],
-         a=[0, 1, 2],
+         a=[0],
          proofs=[
              dict(code=prog(MERGE + "\n\n" + SHOW, "int run[8] = {12, 35, 51, 70, 20, 33, 64, 90};\nint spare[8];\nmerge_runs(run, 0, 4, 8, spare);\nshow(run, 8);"),
                   stdout="12 20 33 35 51 64 70 90"),

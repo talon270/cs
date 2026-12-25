@@ -179,7 +179,7 @@ int main(void) {
 <tr><td>None</td><td>free it; its parent's slot becomes NULL</td><td>constant</td></tr>
 <tr><td>One</td><td>free it; its parent's slot takes the child, subtree and all</td><td>constant</td></tr>
 <tr><td>Two</td><td>copy the <b>smallest key of the right subtree</b> into this node, then delete that smallest node from the right subtree</td><td>one walk down</td></tr></table>
-<p>The smallest node of the right subtree has no left child, so deleting it is always case 1 or 2, never case 3 again. The largest key of the left subtree works too, and the mirror rule holds for it. An absent key changes nothing, and the function needs the NULL case to know it.</p>
+<p>The smallest key of the right subtree is the next key above the deleted one. The code calls it the heir; its usual name is the <b>in-order successor</b>. The smallest node of the right subtree has no left child, so deleting it is always case 1 or 2, never case 3 again. The largest key of the left subtree works too, and the mirror rule holds for it. An absent key changes nothing, and the function needs the NULL case to know it.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 #include &lt;stdlib.h&gt;
 
@@ -364,7 +364,7 @@ int main(void) {
 <details class="check"><summary><code>below(&amp;top, 48)</code> in the tree above?</summary><p>38. At the root, 38 &lt; 48: remember 38, go right. At 64, 64 is not smaller than 48: go left. At 48, not smaller: go left, to NULL. The last remembered key is 38.</p></details>
 
 <h3 data-id="r07.cost">8. What it costs</h3>
-<p>Find, insert and delete each walk one path from the root, so they cost <b>O(h)</b>, where h is the height. With a balanced shape that is about log n; after sorted insertions it is n.</p>
+<p>Find, insert and delete each walk one path from the root, so they cost <b>O(h)</b>, where h is the height. A tree is <b>balanced</b> when its levels are nearly full, so its height is near lg n (log₂ n). Then h is about log n; after sorted insertions it is n.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 #include &lt;stdlib.h&gt;
 
@@ -419,8 +419,8 @@ int main(void) {
 }</code></pre><pre class="out"><code>3 7</code></pre>
 <table><tr><th>Structure of n keys</th><th>Find</th><th>Insert or delete</th></tr>
 <tr><td>Sorted array</td><td>O(log n), by halving</td><td>O(n), shift the tail</td></tr>
-<tr><td>Linked list</td><td>O(n)</td><td>O(1) once you hold the node, O(n) to find it</td></tr>
+<tr><td>Linked list</td><td>O(n)</td><td>O(1) to insert after a node you hold; delete needs the node before it (O(n)), unless the list is doubly linked</td></tr>
 <tr><td>BST, balanced shape</td><td>O(log n)</td><td>O(log n)</td></tr>
 <tr><td>BST, worst shape (a chain)</td><td>O(n)</td><td>O(n)</td></tr></table>
-<p>A BST is the best case if your keys arrive in a mixed order, and a linked list in disguise if they arrive sorted. Trees that reshape themselves to hold the height near log n exist (AVL and red-black trees); the slides name them and teach no rotation, so this drill asks nothing about them.</p>
+<p>A BST is the best case if your keys arrive in a mixed order, and a linked list in disguise if they arrive sorted. Trees that reshape themselves to hold the height near log n exist (AVL and red-black trees); the slides name them and teach no rotation. Round 13 teaches them from the textbook, since no lecture on disk does.</p>
 <details class="check"><summary>A BST holds 1,000,000 keys. How many keys does a find compare with, at most, if the tree is balanced and if it is a chain?</summary><p>About 20 when balanced (the height is near lg of a million). Up to 1,000,000 when it is a chain.</p></details>

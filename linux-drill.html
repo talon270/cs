@@ -141,7 +141,7 @@ tr:last-child td { border-bottom: 0 }
   font: 800 14.5px/1.2 var(--body); text-transform: uppercase; letter-spacing: .03em; background: var(--accent); color: var(--accent-ink); box-shadow: var(--sh);
   transition: transform .35s var(--spring), box-shadow .35s var(--spring) }
 .btn:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--shadow) }
-.btn:not(.small) { box-sizing: border-box; min-height: 44px }   /* ui.md 44 px: 10 px padding, 3 px border and a 17.4 px line draw 43.4 */
+.btn { box-sizing: border-box; min-height: 44px }   /* ui.md 44 px: every .btn and .btn.small; 10 px padding, 3 px border and a 17.4 px line drew 43.4 */
 .btn:active { transform: translate(5px, 5px); box-shadow: 0 0 0 var(--shadow); transition-duration: .06s }
 .btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px }
 .btn.ghost { background: var(--surface); color: var(--ink) }

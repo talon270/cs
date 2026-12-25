@@ -82,24 +82,26 @@ python3 duolingcc.py --stats
 **`c-drill.html` teaches C from zero and then keeps it.** Fourteen rounds — CSD101's
 twelve lecture units in the course's order, then `malloc`/`free` and files with
 `argv` — each a lesson followed by a quiz. Every question becomes a card on an SM-2
-schedule, so what you learned in round 2 is still being asked in round 12. 281
-cards: 151 *write the output*, 56 *write the code*, 74 *choose one*. Open it and
+schedule, so what you learned in round 2 is still being asked in round 12. 300
+cards: 154 *write the output*, 61 *write the code*, 85 *choose one*. Open it and
 it runs; it works on a phone, where the day's review comes before the round list.
 
-**Each lesson starts at a machine, then shows the C.** 125 of the 131 lesson ideas
+**Each lesson starts at a machine, then shows the C.** 125 of the 136 lesson ideas
 carry a *plate*: an inline SVG machine built from parts you already think in —
 redstone for signals and decisions, Factorio for data and work. A lever is a bit, a
 chest is a variable, an inserter is `=`, a schedule card holding a stop number is a
 pointer, and one part never stands for two ideas. 97 plates have controls of three
 kinds only: flip levers and see the result live, pick one input and see its
 recorded run, or step a recorded run forward and back. The other 28 are static. The
-six ideas a machine would explain worse keep their code cells alone. The machine
+six ideas a machine would explain worse keep their code cells alone, and so do five added
+on 2026-12-25 from the course outline: flowcharts, loops in a flowchart, top-down design,
+testing and debugging, and binary files. `build/drill/flow.py` draws the flowcharts. The machine
 language, the plate map and every departure from it are in
 `PLAN-c-drill-machines.md`.
 
-**Light, Dark or System, set at the foot of every page.** Light is warm paper;
-Dark is Monolith, a black page with grey-white text and periwinkle `#9FA8DA` taken
-from `life/Themes/monolith.txt`; System follows the device and is the default. The
+**Light, Dark or System, set at the foot of every page.** The look is
+Docket's, from `life/Docket`: cream paper or near-black, a faint grid, Archivo Black
+against JetBrains Mono, thin lines and one red. System follows the device and is the default. The
 choice is saved with your cards, survives a reset and travels in a backup. The Java
 drill has no dark palette yet, so it shows no switch. `PLAN-c-drill-dark.md` has
 the plan and what shipped.
@@ -107,14 +109,14 @@ the plan and what shipped.
 **Two timed mock papers, a link from every card to its idea, and code cards checked by
 compiling your answer.** *M1 Midsem* is 15 questions, 40 marks, 90 minutes, rounds
 1–7; *M2 Full syllabus* is 20 questions, 60 marks, 120 minutes, rounds 1–12, with one
-8-mark program to write. Each question carries a `see`: all 281 cards and every
-mock question name the one of the 131 lesson ideas that teaches it, and a miss offers
+8-mark program to write. Each question carries a `see`: all 300 cards and every
+mock question name the one of the 136 lesson ideas that teaches it, and a miss offers
 *See idea 3.1* beside the feedback. A code card has *Run my code*: the page compiles
 your answer with xcc built to WebAssembly (MIT, embedded, run in a worker) and
 compares what it prints. `PLAN-c-drill-exam.md` has the plan and what shipped.
 
-**Every output answer was printed by two compilers, never typed.** The 151 output
-cards and 170 lesson cells are compiled and run under gcc 16.2.1 and clang 23.1.5,
+**Every output answer was printed by two compilers, never typed.** The 154 output
+cards and 181 lesson cells are compiled and run under gcc 16.2.1 and clang 23.1.5,
 and again under gcc with AddressSanitizer and UndefinedBehaviorSanitizer, and both
 compilers must print exactly the page's answer. Writing them by hand would have
 shipped wrong: three of my own expected outputs failed this check before release —
@@ -133,9 +135,9 @@ python3 build/build_drill.py                   # -> c-drill.html
 python3 build/verify_drill.py                  # content under gcc + clang + sanitizers, then the browser
 python3 build/verify_drill.py --theme          # the Theme switch, and every text's contrast in both themes
 python3 build/verify_drill.py --mocks          # the two papers in a browser: sittings, marking, schema 2, four widths
-python3 build/verify_drill.py --ideas          # all 131 idea sheets open, and writing nothing
+python3 build/verify_drill.py --ideas          # all 136 idea sheets open, and writing nothing
 python3 build/verify_drill.py --see            # a miss opens its idea and returns to the same feedback
-python3 build/verify_drill.py --teach          # every lesson read to its end: 177 stops, 281 cards, both themes, four widths
+python3 build/verify_drill.py --teach          # every lesson read to its end: 192 stops, 300 cards, both themes, four widths
 python3 build/verify_drill.py --cc             # the code check: 91 model answers match, 84 mutants miss, then its page section
 node build/drill/cc.test.js cases.json         # the compiler alone; --cc writes the cases file and runs this
 python3 build/verify_drill.py --course java    # the Java drill: no papers, no links, no checks, no switch
@@ -183,20 +185,27 @@ python3 build/verify_drill.py --course linux --content --round=r05 # one round, 
 python3 build/verify_drill.py --course linux --page               # the browser
 ```
 
-**`ds-drill.html` drills CSD102 Data Structures, in C.** Twelve rounds, one per
-lecture from Lec 4 to Lec 17 — lists, stacks and queues, trees and binary search
-trees, graphs, Kruskal, Prim and Dijkstra, sorting, hashing — each a lesson then a
+**`ds-drill.html` drills CSD102 Data Structures, in C.** Fifteen rounds. Twelve are
+one per lecture from Lec 4 to Lec 17 — lists, stacks and queues, trees and binary
+search trees, graphs, Kruskal, Prim and Dijkstra, sorting, hashing. Three more, r13 to
+r15, teach the outline topics no lecture on disk carries: AVL trees, heaps with heap
+sort and priority queues, and dynamic programming. Each round is a lesson then a
 quiz, every question a card on an SM-2 schedule under its own key,
 `studyTools.dsdrill.v1`, so nothing it does touches the C drill's cards. Lec 1–3 have
-no round: they are C revision, and the C drill teaches them. 231 cards in the exam's
-own five shapes: 49 *choose one*, 32 *choose all that apply*, 64 *output or error* (15
-of them compile errors, 21 run-time errors), 38 *fix one line*, 48 *write the code*.
-Light is blush cream with plum `#8a2f7a`; Dark is Monolith with lilac `#c9a0dc`;
-System follows the device. `PLAN-ds-drill.md` has the plan and what shipped.
+no round: they are C revision, and the C drill teaches them. 297 cards in the exam's
+own five shapes: 63 *choose one*, 42 *choose all that apply*, 81 *output or error* (18
+of them compile errors, 24 run-time errors), 47 *fix one line*, 64 *write the code*.
+Four ideas added on 2026-12-25 teach what the practice end-semester papers ask and no
+slide shows in code: the Josephus game on a ring, pre-order, in-order and post-order
+with your own stack, and Kruskal with `find`.
+Its lessons work and look as the C drill's do (since 2026-12-25): one scrolling page, each
+output hidden until you predict it, 242 stops over 15 rounds, and each idea's cards at its
+end. The two pages share the look, so the name at the top tells them apart, not a colour.
+`PLAN-ds-drill.md` has the plan and what shipped.
 
 **Two timed mock papers, built only from the drill's own cards.** *M1 Quiz* is 19
-questions, 30 marks, 60 minutes, rounds 1–7, in the shape of the Quiz 3 practice
-papers. *M2 End-semester* is 35 questions, 45 marks, 120 minutes, rounds 1–12, in the
+questions, 30 marks, 60 minutes, rounds 1–7 and 13–15, in the shape of the Quiz 3 practice
+papers. *M2 End-semester* is 35 questions, 45 marks, 120 minutes, rounds 1–15, in the
 five sections of the three end-semester practice papers (10 × 1, 8 × 1.5, 4 × 2,
 2 × 2, 11 × 1), with the programs printed once in a code bank under four-digit
 snippet numbers, as the printed paper does. 54 cards, none asked in both papers, so
@@ -218,13 +227,21 @@ choose-all boxes one box off — one right option left out, one wrong option tic
 and the page must mark 27 of 30. A copy of the page seeded to pay for any right box
 marked 30, and the guard failed it.
 
-**The outline lists AVL trees, heap sort and dynamic programming, but no lecture
-carries them.** The 16 lectures on disk are Lec 1–15 and Lec 17; there is no Lec 16.
-"AVL" appears once in Lec 11, as a line saying AVL and red-black trees exist, once
-in Lec 17, and in 0 of the 8 practice papers; "dynamic programming" is in 0 lectures.
-A round with no lecture behind it would be guessed content, so the drill has none:
-r07's lesson says the slides name AVL trees and teach no rotation. If a Lec 16 turns
-up, it becomes r13.
+**AVL trees, heap sort and dynamic programming are taught from the textbook, because
+no lecture carries them.** The 16 lectures on disk are Lec 1–15 and Lec 17; there is
+no Lec 16. "AVL" appears once in Lec 11, as a line saying AVL and red-black trees
+exist, once in Lec 17, and in 0 of the 8 practice papers; "dynamic programming" is in
+0 lectures. The outline still lists all three, so r13 to r15 (54 cards) teach the
+standard algorithms: AVL insertion with its four rotation cases, a max-heap from
+index 0 with heap sort, and memoization, tabulation, fewest coins, LCS and 0/1
+knapsack. Every answer is proved by gcc and clang like any other card; what is not
+proved is that the course teaches them the same way, and each round's source line and
+lesson say so. AVL deletion has its own lesson idea and four cards in r13 (the heavy child at
+factor 0 takes one rotation; one delete can repair at several levels). Each mock
+asks one card from each of the three rounds, in place of one older card of the same
+shape and marks, so the paper totals do not move. The practice papers never test these rounds; the swap is for your revision. The three rounds sit after
+r12, not in outline order, because a round's id is its position and a shipped id is
+never renamed.
 
 **Every answer was run on gcc and clang, never typed.** An output answer is what gcc
 16.2.1 and clang 23.1.5 both print. A compile error counts only when both compilers
@@ -319,7 +336,7 @@ only" override for when it is still too strict.
 **A lesson asks before it shows.** The old Learn tab put every output directly under its
 code, so "say what you think it prints" had its answer already on screen, and round 1
 asked nothing until its end. Now a code cell holds its output, and the rest of its idea,
-until you write a prediction or press *I don't know*: 177 such stops in 14 rounds. An
+until you write a prediction or press *I don't know*: 192 such stops in 14 rounds. An
 idea's cards follow it, marked by the same code as the Quiz tab. A prediction is practice:
 it is not in the accuracy table and moves no card. `PLAN-c-teacher.md` has the plan.
 
@@ -371,7 +388,7 @@ until the tracer counted a declaration as run only once its own frame moved on.
 plates' red signals cyan and their yellow lamps blue, so every colour in the dark
 look is a token of its own in `build/drill/palette-c-dark.css`, plates included.
 Each token pair is held to a floor, and `verify_drill.py` fails the build under it:
-19 pairs, the nearest being muted labels on wood at 4.86:1. Two plate faults
+19 pairs, the nearest being error text on a panel at 5.33:1. Two plate faults
 surfaced only in dark and had to be fixed first: a sign's board, drawn in the ink
 colour, turned pale, and its yellow `%d` text read 1.33:1; and the wood behind
 a muted padding dot read 3.77:1. A pass over every text on every Learn tab, in both themes, now finds 0
@@ -403,13 +420,13 @@ or an endless loop, which stops after 3 s while the page keeps answering clicks.
 the compiler cannot start, the card says so and you mark it yourself.
 
 **A miss opens the idea that teaches it, and opening it writes nothing.** Each of the
-281 cards names one of the 131 lesson ideas as its `see`, written by reading the card
-and its explanation: 279 point into their own round and 2 point back. The build refuses
+300 cards names one of the 136 lesson ideas as its `see`, written by reading the card
+and its explanation: 298 point into their own round and 2 point back. The build refuses
 a missing `see`, one that names no idea, and one that points forward to a later round,
 and `--content` feeds it one broken card of each kind. The sheet opens over the
 feedback and puts you back on it: Esc returns to the same card with focus on the
-link. 14 of the 131 ideas have no card behind them; the build prints that list and
-does not call it a fault. After opening all 131 sheets the verifier asserts that `cards`
+link. 13 of the 136 ideas have no card behind them; the build prints that list and
+does not call it a fault. After opening all 136 sheets the verifier asserts that `cards`
 and `log` are byte-identical, so reading about a mistake cannot reschedule it.
 
 **`cuolingo` reads the study files and never writes them.** All `file://` pages
@@ -502,7 +519,7 @@ and 429/429**.
 | `python.html` | 10 stages, 138 topics, DOM207 modules 1–13 | 12 sections + decoder + glossary + Rosetta + test chooser | 39, all executed | 17 recall questions, project scaffolding |
 | `r.html` | 10 stages, 138 topics, the same modules | 10 sections + the same four | the same 39, in R | 17 recall questions, project scaffolding |
 | `bridge.html` | — | 115 English intents × 3 languages | drill, one language per session | 28 problem-to-approach patterns, 69 written reasons a language has no equivalent, and Approach — a problem in English, steps out |
-| `c-drill.html` | 14 rounds, CSD101 order then heap and files | 14 from-zero lessons, 170 run cells, 125 machine plates (97 with controls), each from a compiled run | 281 cards under SM-2 | 43 reused proven items: 30 traces, 13 error transcripts; 2 mock papers (35 questions, 100 marks); code cards checked by compiling in the page |
+| `c-drill.html` | 14 rounds, CSD101 order then heap and files | 14 from-zero lessons, 181 run cells, 125 machine plates (97 with controls), each from a compiled run | 300 cards under SM-2 | 43 reused proven items: 30 traces, 13 error transcripts; 2 mock papers (35 questions, 100 marks); code cards checked by compiling in the page |
 | `linux-drill.html` | 18 rounds: the shell to a Samba share and an Arch install | 18 from-zero lessons, 419 run cells, each from a sandbox run (30 skipped, 2 step cells) | 266 cards under SM-2: 129 out, 59 code, 78 mcq | 46 of 78 *choose one* cards have a proof run in the box; 30 cards are unproven and tagged |
 | `index.html` | launcher with per-file coverage | — | — | a from-zero primer, a whole-tool re-entry screen, honest degradation when storage is unreadable |
 
@@ -512,9 +529,11 @@ a light/dark toggle, and JSON backup, restore and CSV export. Each opens on a
 **Start here** route: ten ordered steps through material already in the file,
 built entirely from links so it mints no checkbox of its own.
 
-Colour is one identity per language — `c.html` blue on black, `python.html` a
-yellow accent on a blue-tinted black, `r.html` red on black — light and dark
-both defined for all three.
+Colour is one identity per language — `c.html` the C and DS drills' look since
+2026-12-25 (cream or near-black, one red, square corners: `build/skin_docket.css`),
+`python.html` a yellow accent on a blue-tinted black, `r.html` red on black — light
+and dark both defined for all three. In `c.html` long lines of code wrap, so nothing
+is cut off, and below 880 px the bar at the top scrolls away with the page.
 
 ## The beginner layer
 
@@ -824,6 +843,20 @@ eyeballed.
 browsers differ on whether `file://` pages share a storage partition. When it
 cannot read one it prints a dash and explains why, never a fabricated 0%.
 
+**A lesson that skips a step teaches only the student who already knew it.** The C
+and DS drills assume no prior knowledge. Under each code cell, a "Line by line" list
+reads every line in words and says why it is there: 945 lines in the C drill and
+1,671 in the DS drill. A lesson that uses C taught somewhere else opens with a "C you will see in this round"
+strip: all 15 DS rounds and 9 of the 14 C rounds. The strip gives a one-line reminder
+for each such construct, with a link to the C drill idea that teaches it. `build/check_teach.py`
+runs inside `verify_drill.py --content`. It fails the build when a code line has no
+reading, or when a lesson, a card question or a code card's model answer uses a construct
+that no lesson up to that round names. Its limit: it proves only that every line has a
+reading, not that the reading is true or clear. Five cold readers checked that on
+2026-12-14. They rewrote 178 of the 2,616 readings and found five false claims in the
+DS lessons. One example: "`lft` has run one past `rgt`", where gcc prints two past.
+gcc caught each claim that the readers could not settle by reading.
+
 ## Solid vs. assumed
 
 | Solid — verified | Assumed — a choice made |
@@ -891,7 +924,7 @@ r.html              R, the same modules and problems
 bridge.html         English -> C, Python and R: phrasebook, drill, patterns, approach
 c-drill.html        C from zero: 14 rounds of lesson + quiz, then SM-2 review
 linux-drill.html    Linux on Arch, to a Samba share: 18 rounds, 266 cards, then SM-2 review
-ds-drill.html       CSD102 Data Structures in C: 12 rounds, then SM-2 review, and two mock papers
+ds-drill.html       CSD102 Data Structures in C: 15 rounds, then SM-2 review, and two mock papers
 cheet.html          the original C reference — c.html supersedes it
 PLAN-study-tools.md   the original plan, with the findings that shaped it
 PLAN-beginner-layer.md the beginner layer, and what shipped differently
@@ -903,7 +936,7 @@ PLAN-c-drill.md       the C drill: findings in the DOM207 drill, the build, what
 PLAN-c-teacher.md     the C drill's lessons as one scrolling page that asks first, and its look
 PLAN-c-drill-exam.md  the C drill's mock papers, idea links and code checks, B0 to B7
 PLAN-linux-drill.md   the Linux drill: the sandbox, 11 findings, 18 rounds, what shipped differently
-PLAN-ds-drill.md      the DS drill: three new question kinds, 12 rounds, two papers, what shipped
+PLAN-ds-drill.md      the DS drill: three new question kinds, 15 rounds, two papers, what shipped
 build/              authoring tooling; not needed to use the files
 ```
 

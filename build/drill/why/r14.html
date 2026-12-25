@@ -55,3 +55,20 @@
 <p><b>The idea.</b> Check argc before touching argv[1]; then round 6's maximum loop over argv[1..argc − 1].</p>
 <p>Start max from the first argument, not 0: all the arguments could be negative. Run as <code>./prog 7 -3 12 5</code>, it prints 12.</p>
 </section>
+<section data-id="r14.bin-size">
+<p><b>The idea.</b> Text stores one byte per character. Binary stores the variable’s own bytes.</p>
+<p>"1000000" is 7 characters. The int is 4 bytes, whatever its value. So binary is smaller for big numbers and larger for small ones: the int 5 is 1 byte as text and still 4 bytes in binary.</p>
+</section>
+<section data-id="r14.fread-count">
+<p><b>The idea.</b> <code>fread</code> returns how many whole items it moved. You asked for 2 each time.</p>
+<ol><li>First call: 1 and 2. It returns 2.</li><li>Second call: 3 and 4. It returns 2.</li><li>Third call: only the 5 is left. It returns <b>1</b>, and the 5 goes into <code>buf[0]</code>.</li><li>Fourth call: nothing is left. It returns 0 and the loop ends.</li></ol>
+<p>After the third call, <code>buf[1]</code> still holds the old 4. That is why you use only the first <code>got</code> items.</p>
+</section>
+<section data-id="r14.seek-record">
+<p><b>The idea.</b> Items count from 0 and all have the same size, so item 2 starts at byte 2 × <code>sizeof x</code> = 8.</p>
+<p>The jump lands on 30. The first <code>fread</code> takes it and leaves the position just after it, so the second one takes 40. Each call returns 1, because each moved one whole item.</p>
+</section>
+<section data-id="r14.load-records">
+<p><b>The idea.</b> Two things can end the loop: the array is full, or the file is. Test <code>n &lt; max</code> first, so that nothing is read into a slot past the end.</p>
+<p><code>&amp;v[n]</code> is the address of the next free record. <code>fread(…) == 1</code> says that a whole record arrived. One call, <code>fread(v, sizeof v[0], max, f)</code>, does the same job, and its return value is the answer. The tests load 3 records into room for 5, then into room for 2, and then a file that does not exist.</p>
+</section>

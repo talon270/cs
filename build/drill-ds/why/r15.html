@@ -1,0 +1,64 @@
+<section data-id="r15.fib-calls">
+<p><b>The idea.</b> The plain recursion's calls follow C(n) = 1 + C(n − 1) + C(n − 2), with C(0) = C(1) = 1, so they grow like the Fibonacci numbers.</p>
+<p>C(2) = 3, C(3) = 5, C(4) = 9, C(5) = 15, C(6) = 25, C(7) = 41, C(8) = 67, C(9) = 109, C(10) = 177. In closed form C(n) = 2·fib(n + 1) − 1 = 2·89 − 1. 89 is fib(11), 55 is fib(10) itself, and 11 is the count of different subproblems, fib(0) to fib(10), which is what a memo table would compute.</p>
+</section>
+<section data-id="r15.greedy-coins">
+<p><b>The idea.</b> Greedy takes the largest coin that fits and never looks back; DP tries every last coin.</p>
+<p>Greedy takes 20, leaving 7, which only seven 1s can make: 8 coins. DP finds 13 + 14 = 27, 2 coins. The proof printed 2 8. A coin set where greedy is right for every amount is the exception that needs a proof, not the rule.</p>
+</section>
+<section data-id="r15.lcs-len">
+<p><b>The idea.</b> A subsequence may skip letters but keeps their order, so look for the longest chain of letters that appears in order in both.</p>
+<p>L, A, N, T appears in PLANET (P<b>LAN</b>E<b>T</b>) and in LATENT (<b>LA</b>TE<b>NT</b>). The table gives 4, so no chain of 5 letters is common to both.</p>
+</section>
+<section data-id="r15.loop-order">
+<p><b>The idea.</b> A cell is built from cells with smaller indices, so the loop must fill smaller indices first, and reach the last cell.</p>
+<p>Upward to 10 gives 89. Downward reads <code>ways[9]</code> and <code>ways[8]</code> before they are filled, while they are still 0, and leaves <code>ways[10]</code> at 0. Stopping at <code>i &lt; 10</code> never fills cell 10. Multiplying instead of adding gives 1 every time: the ways split by the last step, one group or the other, which is a sum.</p>
+</section>
+<section data-id="r15.dp-claims">
+<p><b>The idea.</b> A memo table turns an exponential recursion into one computation per subproblem, but only where subproblems repeat.</p>
+<p>True: memoized fib(30) made 59 calls. True: plain fib(30) made 2,692,537. False: merge sort's ranges never repeat; counting how often each range was split, none was split twice, so a table would never be read. That is divide and conquer, not DP. False: with coins 1, 15 and 25, greedy makes 30 with 6 coins (25 and five 1s) and DP with 2 (15 + 15). True: two variables reached fib(40) = 102,334,155.</p>
+</section>
+<section data-id="r15.knap-claims">
+<p><b>The idea.</b> 0/1 knapsack tries "pack it or not" for each item against every capacity, which greedy by value per kg does not.</p>
+<p>True: the best is 14, the 31 kg and 43 kg items (6 + 8) in exactly 74 kg. False: the items are listed by value per kg (0.21, 0.19, 0.19, 0.10), and greedy takes the 52 kg item, then only the 21 kg one fits: 13. True: with one item of 31 kg worth 6, an upward loop reached 12 at 74 kg, two copies. True: the table has 5 × 75 = 375 cells, each filled with one comparison.</p>
+</section>
+<section data-id="r15.lcs-claims">
+<p><b>The idea.</b> LCS grows by 1 when the last letters match, and otherwise takes the better of dropping one last letter.</p>
+<p>True: any string against the empty string gave 0. True: CAB against ABACUS gave 2, TRIM against MITRE 2, OX against BOXER 2, never above the shorter length. True: GARDEN and WARDEN gave 5, and GARDE and WARDE gave 4, plus 1 for the shared N. False: CRANE and CARBON share C, A, N (or C, R, N), and none of those letters are next to each other in both. False: BANANA against itself gave 6, its full length.</p>
+</section>
+<section data-id="r15.memo-trace">
+<p><b>The idea.</b> A memo table is kept across calls, so later questions are answered mostly from it.</p>
+<p><code>ways</code> follows the Fibonacci recurrence with ways(0) = ways(1) = 1. ways(6) = 13, computed fresh: 11 calls (each of 6 down to 2 makes two calls, plus the first). ways(11) = 144: 11 down to 7 are new, 6 and 5 are in the table: 11 calls. ways(13) = 377: only 13 and 12 are new, so 5 calls. <code>found</code> is stored before <code>calls</code> is printed; reading both in one <code>printf</code> would leave the order to the compiler.</p>
+</section>
+<section data-id="r15.coin-table">
+<p><b>The idea.</b> <code>best[sum]</code> is the fewest coins: start with all 1s, then try a 6 or a 10 as the last coin.</p>
+<p>Up to 5 only 1s fit: 0 1 2 3 4 5. 6 is one coin; 7, 8, 9 are 6 plus 1s: 2 3 4. 10 is one coin; 11 is 10 + 1: 2; 12 is 6 + 6: 2. The row is 0 1 2 3 4 5 1 2 3 4 1 2 2.</p>
+</section>
+<section data-id="r15.vla-init">
+<p><b>The idea.</b> In C11 an array whose size is a variable cannot have an initializer.</p>
+<p><code>long count[n + 1] = {0};</code> is a variable-length array with <code>= {0}</code>, and gcc and clang both refuse that line. Nothing prints. Fill the cells in a loop, or give the array a fixed size large enough, as <code>long count[64]</code>.</p>
+</section>
+<section data-id="r15.rows-null">
+<p><b>The idea.</b> <code>calloc(rows, sizeof *grid)</code> makes an array of row pointers, all NULL; it does not make the rows.</p>
+<p>The first <code>printf</code> runs: SPRING has 6 letters and STRIP 5, so 7 rows and 6 columns. Then <code>grid[row][0] = 0</code> writes through <code>grid[0]</code>, which is NULL, and the program dies on that line before "first column cleared". Allocate each row, or use one block of rows × cols cells.</p>
+</section>
+<section data-id="r15.fix-memo-store">
+<p><b>The idea.</b> A memo table must be written, not only read.</p>
+<p>The lookup <code>if (table[n] != 0)</code> is right, but nothing ever stores into <code>table</code>, so every lookup misses and the function is the plain recursion: the right value, 46368, after 150,049 calls. <code>return table[n] = fib(n - 1) + fib(n - 2);</code> stores and returns in one line, and the calls drop to 47.</p>
+</section>
+<section data-id="r15.fix-knap-loop">
+<p><b>The idea.</b> In the one-array 0/1 knapsack, the capacity loop runs downward, so <code>best[room - kg]</code> still means "without this item".</p>
+<p>Running upward, a bag of 10 kg reads <code>best[5]</code>, which the 5 kg item has just filled, and packs the 5 kg item twice: 16. At 13 kg it packs 5 + 5 + 3 for 20. Downward, each item is considered once per capacity: the 13 kg bag holds 11 kg worth 17 at most, as no two items fit with a better total.</p>
+</section>
+<section data-id="r15.code-ways">
+<p><b>The idea.</b> The last step was 1, 2 or 3, so <code>ways[k] = ways[k − 1] + ways[k − 2] + ways[k − 3]</code>, with each term only when k is large enough.</p>
+<p>ways(0) = 1, ways(1) = 1, ways(2) = 2, ways(3) = 4, and the test checks 0, 5, 10 up to 30 (53,798,080 fits an int). A plain recursion gives the same numbers but makes tens of millions of calls for 30; the bottom-up loop takes 30 steps. Missing the base case for 0 makes every count wrong.</p>
+</section>
+<section data-id="r15.code-fewest-coins">
+<p><b>The idea.</b> <code>best[s] = 1 + min over coins c of best[s − c]</code>, skipping any s − c that is negative or cannot be made.</p>
+<p>The test makes 20 from 16, 11, 1 and 9 (9 + 11: 2), 29 (9 + 9 + 11: 3) and 0 (0 coins); 22 from 4 and 10 (10 + 4 + 4 + 4: 4), 9 from 4 and 10 (impossible: −1), and 79 from 7, 25 and 40 (40 + 25 + 7 + 7: 4). A "cannot be made" marker that is a large number added to 1 overflows or leaks into the answer; the model keeps −1 and checks for it.</p>
+</section>
+<section data-id="r15.code-lcs">
+<p><b>The idea.</b> Fill a (len1 + 1) × (len2 + 1) table: 0 on the edges, diagonal plus 1 on a match, else the larger of up and left.</p>
+<p>The test asks PLANET and LATENT (4), a string with itself (5), a string with the empty string (0), ACCRUE and CURE (3), XYZ and ZYX (1), and MISSISSIPPI and SIPS (3: no S follows the P). An answer that takes the diagonal without adding 1, or compares <code>one[row]</code> instead of <code>one[row - 1]</code>, fails the first line.</p>
+</section>

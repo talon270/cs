@@ -1,5 +1,5 @@
 <div class="lesson-map"><b>What you need first:</b> the singly linked list from rounds 2 and 3, and <code>malloc</code> and pointers to pointers from CSD101 (the C drill, <a href="c-drill.html">round 13, dynamic memory, and round 8, pointers</a>). A singly list has one way in and one way out. Two small changes to the node fix its two weak spots: a <b>circular</b> list closes the loop so the rear is reachable in O(1), and a <b>doubly</b> list adds a second pointer so you can walk back.
-<ol><li>A circular list: the last node points at the first</li><li>Walking one lap, and the empty list</li><li>Inserting and deleting at the ends of a ring</li><li>A doubly linked node</li><li>Inserting after a node</li><li>Unlinking a node</li><li>Which list costs what</li></ol></div>
+<ol><li>A circular list: the last node points at the first</li><li>Walking one lap, and the empty list</li><li>Inserting and deleting at the ends of a ring</li><li>A doubly linked node</li><li>Inserting after a node</li><li>Unlinking a node</li><li>Which list costs what</li><li>The elimination game, Josephus</li></ol></div>
 
 <h3 data-id="r04.ring">1. A circular list: the last node points at the first</h3>
 <p>In a circular list the <code>next</code> of the last node is not <code>NULL</code>: it is the first node. A non-empty ring has <b>no</b> <code>NULL</code> anywhere, so there is no end to detect. The list is tracked by <code>rear</code>, a pointer to the <b>last</b> node, and the first node is always <code>rear-&gt;next</code>.</p>
@@ -10,7 +10,7 @@ r.next = &amp;p;                 /* closes the loop */
 p.next = &amp;q;
 struct cell *rear = &amp;r;
 printf("rear %d, front %d\n", rear-&gt;v, rear-&gt;next-&gt;v);</code></pre><pre class="out"><code>rear 30, front 10</code></pre>
-<ol><li>Track the <b>rear</b>, not the front. From <code>rear</code> you reach both ends in one step: the rear is <code>rear</code>, the front is <code>rear-&gt;next</code>. Tracking only the front makes the rear a walk.</li><li>A one-node ring points at itself: <code>x.next = &amp;x</code>.</li><li>Walking <code>next</code> n times around an n-node ring lands you where you started, so a walk of k steps ends k mod n steps along.</li></ol>
+<ol><li>Track the <b>rear</b>, not the front. From <code>rear</code> you reach both ends in one step: the rear is <code>rear</code>, the front is <code>rear-&gt;next</code>. Tracking only the front makes the rear a walk.</li><li>A one-node ring points at itself: <code>x.next = &amp;x</code>.</li><li>Walking <code>next</code> n times around an n-node ring lands you where you started, so a walk of k steps ends k mod n steps along. k mod n is the remainder of k divided by n.</li></ol>
 
 <h3 data-id="r04.ring-guard">2. Walking one lap, and the empty list</h3>
 <p>The loop that walks a singly list, <code>while (it != NULL)</code>, never ends on a ring: no node has a <code>NULL</code> to stop on. A ring walk stops when it gets <b>back to where it began</b>. That test must come <b>after</b> the first step, because the walk starts on the node it must stop at, so use <code>do … while</code>. Guard the empty list first: an empty ring is <code>rear == NULL</code>, and <code>rear-&gt;next</code> on it is a crash.</p>
@@ -26,10 +26,10 @@ if (rear != NULL) {                  /* an empty ring has no front */
     } while (it != rear-&gt;next);      /* one lap done */
 }
 printf("\n");</code></pre><pre class="out"><code>4 9 1</code></pre>
-<ol><li>The stop test compares with the <b>front</b>, <code>rear-&gt;next</code>. Compare with <code>rear</code> and the walk stops one node early, so the rear is never printed.</li><li>An operation that empties the ring must hand the caller <code>NULL</code> for <code>rear</code>, by returning the new rear or by taking <code>struct cell **</code>. A function that frees the only node but receives <code>rear</code> by value leaves the caller holding a dangling pointer.</li></ol>
+<ol><li>The stop test compares with the <b>front</b>, <code>rear-&gt;next</code>. Compare with <code>rear</code> and the walk stops one node early, so the rear is never printed.</li><li>An operation that empties the ring must hand the caller <code>NULL</code> for <code>rear</code>, by returning the new rear or by taking <code>struct cell **</code>. A function that frees the only node but receives <code>rear</code> by value leaves the caller holding a <b>dangling pointer</b>: a pointer to memory that was freed.</li></ol>
 
 <h3 data-id="r04.ring-ops">3. Inserting and deleting at the ends of a ring</h3>
-<p>Inserting at the <b>front</b> and at the <b>rear</b> are the same two pointer writes: point the new node at the old front, then point <code>rear</code> at the new node. The only difference is the last step: for a rear insert the new node also becomes <code>rear</code>. Read the order carefully: writing <code>rear-&gt;next</code> first overwrites the only copy of the old front's address, and the new node ends up pointing at itself. Deleting the front is one write. Deleting the <b>rear</b> is the one operation that must walk: <code>rear</code> has no pointer back, so you walk from the front to the node before it.</p>
+<p>Inserting at the <b>front</b> and at the <b>rear</b> are the same two pointer writes: point the new node at the old front, then point <code>rear-&gt;next</code> at the new node. The only difference is the last step: for a rear insert the new node also becomes <code>rear</code>. Read the order carefully: writing <code>rear-&gt;next</code> first overwrites the only copy of the old front's address, and the new node ends up pointing at itself. Deleting the front is one write. Deleting the <b>rear</b> is the one operation that must walk: <code>rear</code> has no pointer back, so you walk from the front to the node before it.</p>
 <pre class="code"><code>struct cell { int v; struct cell *next; };
 struct cell x = {.v = 2}, y = {.v = 3}, f = {.v = 1}, g = {.v = 4};
 x.next = &amp;y; y.next = &amp;x;
@@ -102,7 +102,7 @@ if (dead-&gt;next != NULL)
 for (struct seg *it = start; it != NULL; it = it-&gt;next)
     printf("%d ", it-&gt;v);
 printf("| start %d, its prev is %s\n", start-&gt;v, start-&gt;prev == NULL ? "NULL" : "set");</code></pre><pre class="out"><code>2 3 4 | start 2, its prev is NULL</code></pre>
-<ol><li>The two <code>if</code> tests are the whole difference between a node in the middle and a node at an end. Write both, in either order, and the middle case works with them too.</li><li>A one-node list is both first and last: the head becomes <code>NULL</code> and neither neighbour exists. The test <code>(*start)-&gt;prev = NULL</code> written without a guard crashes there, because <code>*start</code> is now <code>NULL</code>.</li><li>Free the node only after both repairs.</li></ol>
+<ol><li>The two <code>if</code> tests are the whole difference between a node in the middle and a node at an end. Write both, in either order, and the middle case works with them too.</li><li>A one-node list is both first and last: the head becomes <code>NULL</code> and neither neighbour exists. A head delete inside a function often writes <code>*start = (*start)-&gt;next;</code> and then <code>(*start)-&gt;prev = NULL;</code>. That write, without a guard, crashes here, because <code>*start</code> is now <code>NULL</code>.</li><li>Free the node only after both repairs.</li></ol>
 
 <h3 data-id="r04.compare">7. Which list costs what</h3>
 <table><tr><th>Operation</th><th>Singly (head only)</th><th>Circular (rear)</th><th>Doubly</th></tr>
@@ -115,3 +115,29 @@ printf("| start %d, its prev is %s\n", start-&gt;v, start-&gt;prev == NULL ? "NU
 <tr><td>Search for a value</td><td>O(n)</td><td>O(n)</td><td>O(n)</td></tr>
 <tr><td>Extra pointers per node</td><td>none</td><td>none</td><td>one</td></tr></table>
 <p>A circular list gives you O(1) at <b>both</b> ends for inserting and deleting the front, with no extra memory per node. It does not give you a way back, and deleting the last still walks. A doubly list is the only one that walks both ways and unlinks a held node in O(1), and it pays one pointer per node and two writes per link. Neither one beats O(n) for search.</p>
+
+<h3 data-id="r04.josephus">8. The elimination game, Josephus</h3>
+<p>Players 1 to n stand in a ring. Count from the front: the k-th player leaves. The count starts again at the next player, until one is left. This is the <b>Josephus problem</b>. A ring fits it, because the count runs past the rear and back to the front with no special case. No lecture on disk shows it, and a practice end-semester paper asks for it.</p>
+<p>To unlink a node you need the node <b>before</b> it. So move <code>pred</code>, the node before the count, and never the player you are counting. Start <code>pred</code> at the rear: then <code>pred-&gt;next</code> is player 1. After k − 1 moves of <code>pred</code>, <code>pred-&gt;next</code> is the k-th player.</p>
+<pre class="code"><code>struct cell { int v; struct cell *next; };
+struct cell row[5] = {{.v = 1}, {.v = 2}, {.v = 3}, {.v = 4}, {.v = 5}};
+for (int idx = 0; idx &lt; 5; idx++)
+    row[idx].next = &amp;row[(idx + 1) % 5];
+struct cell *pred = &amp;row[4];             /* the rear */
+int k = 3;
+while (pred-&gt;next != pred) {
+    for (int step = 1; step &lt; k; step++)
+        pred = pred-&gt;next;
+    struct cell *gone = pred-&gt;next;
+    printf("%d ", gone-&gt;v);
+    pred-&gt;next = gone-&gt;next;
+}
+printf("| %d\n", pred-&gt;v);</code></pre><pre class="out"><code>3 1 5 2 | 4</code></pre>
+<table><tr><th>Turn</th><th>pred starts on</th><th>after k − 1 = 2 moves</th><th>leaves</th><th>still in the ring</th></tr>
+<tr><td>1</td><td>5</td><td>2</td><td>3</td><td>1 2 4 5</td></tr>
+<tr><td>2</td><td>2</td><td>5</td><td>1</td><td>2 4 5</td></tr>
+<tr><td>3</td><td>5</td><td>4</td><td>5</td><td>2 4</td></tr>
+<tr><td>4</td><td>4</td><td>4</td><td>2</td><td>4</td></tr></table>
+<ol><li>Do not move <code>pred</code> after an unlink. Its <code>next</code> is already the player where the next count starts.</li><li>One node is left when it points at itself: <code>pred-&gt;next == pred</code>.</li><li>With nodes from <code>malloc</code>, copy <code>gone-&gt;next</code> into <code>pred-&gt;next</code> first, and call <code>free(gone)</code> after that. The last node is still yours to free: read its value first.</li><li>There are n − 1 turns of k − 1 moves each, so the cost is O(n · k).</li></ol>
+<div class="warn"><b>k moves instead of k − 1 is the usual bug.</b> The loop <code>for (step = 1; step &lt;= k; step++)</code> removes the player after the right one, every turn. Test with a small ring that you can play by hand.</div>
+<details class="check"><summary>With k = 1, who is left?</summary><p>Player n. <code>pred</code> never moves, so the front leaves every turn: 1, 2, 3 and so on, until only the rear is left.</p></details>

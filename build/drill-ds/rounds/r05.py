@@ -456,12 +456,12 @@ ITEMS = [
          q="An array stack <code>box</code> holds five ints; <code>top</code> is -1 when empty, <code>push</code> is <code>box[++top] = v</code> "
            "and <code>pop</code> is <code>box[top--]</code>. After the code below runs, which statements are true? Choose all that apply.",
          code="box[++top] = 4;\nbox[++top] = 9;\nint first = box[top--];\nbox[++top] = 6;\nbox[++top] = 2;\nint second = box[top--];",
-         opts=["`top` is 1",
+         opts=["`top` is 2",
                "`box[1]` holds 9",
                "`box[2]` still holds 2",
-               "`first` is 9 and `second` is 2",
+               "`first` is 2 and `second` is 9",
                "The stack holds four values"],
-         a=[0, 2, 3],
+         a=[2],
          proofs=[
              dict(code=STACK_STATE + r'printf("%d\n", top);', stdout="1"),
              dict(code=STACK_STATE + r'printf("%d\n", box[1]);', stdout="6"),

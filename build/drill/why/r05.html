@@ -93,3 +93,20 @@
 <p>For 13 this prints <code>00001101</code>. A loop counting up from 0 would print the bits backwards.</p>
 <p>Round 3 taught <code>&gt;&gt;</code>, <code>&amp;</code> and <code>? :</code>, which picks one of two values.</p>
 </section>
+<section data-id="r05.flow-back">
+<p><b>The idea.</b> Steps run in the order of the arrows. They can run again only if an arrow leads back to a point you have already passed.</p>
+<p>Two diamonds in a column are a ladder. An F arrow with no box is an <code>if</code> with no <code>else</code>. A rectangle never has two arrows out, because it asks nothing.</p>
+</section>
+<section data-id="r05.flow-count">
+<p><b>The idea.</b> Make a row for each pass, and write i and s in it (idea 2).</p>
+<table><tr><th>i at the diamond</th><th>i ≤ 7</th><th>s after the pass</th></tr><tr><td>1</td><td>true</td><td>1</td></tr><tr><td>4</td><td>true</td><td>5</td></tr><tr><td>7</td><td>true</td><td>12</td></tr><tr><td>10</td><td>false</td><td>stays 12</td></tr></table>
+<p>It prints <b>12</b>. 5 comes from stopping before 7, but 7 ≤ 7 is true. 22 adds the 10 as well, and 28 counts up by 1.</p>
+</section>
+<section data-id="r05.flow-below">
+<p><b>The idea.</b> The diamond is below the body, so the body runs once before any question: <code>do</code>-<code>while</code>.</p>
+<p>k = 25 shows the difference. The chart prints 25, and then 75 &lt; 20 is false. The <code>while</code> version asks first and prints nothing. For k = 2 the two agree, 2 6 18, so one test is not enough. The third option has the two boxes in the wrong order and prints 6 18 54. The <code>if</code> version cannot repeat.</p>
+</section>
+<section data-id="r05.flow-while">
+<p><b>The idea.</b> The back arrow lands above <code>n &gt; 0</code>, so that diamond is the loop. The other diamond is an <code>if</code> inside the body.</p>
+<p>The F arrow of <code>n % 10 == 7</code> skips only the box <code>c = c + 1</code>. The box <code>n = n / 10</code> lies on both paths, so it stands after the <code>if</code> and always runs. Put it inside the <code>if</code>, and a digit that is not 7 stops n from changing: the loop never ends. The tests are 7, 1772, 0, 123 and 70707.</p>
+</section>

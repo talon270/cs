@@ -73,3 +73,16 @@
 <p><b>The idea.</b> A call is an expression whose value is the return value, so calls can be arguments. gcd of four is the gcd of two gcds.</p>
 <p>gcd(12, 18) = 6, gcd(30, 45) = 15, gcd(6, 15) = <b>3</b>.</p>
 </section>
+<section data-id="r07.topdown-first">
+<p><b>The idea.</b> Top-down starts from the whole problem. <code>main</code> states it as a few calls, and those calls tell you which functions you need and what each one takes and returns.</p>
+<p>Starting from the smallest function is <b>bottom-up</b> design. It works too, but you must guess what the levels above will want. One long <code>main</code> that you split up later is the habit this idea replaces.</p>
+</section>
+<section data-id="r07.stub-out">
+<p><b>The idea.</b> Trace the code that is there, not the code that is planned. The stub returns 10 for every total above 0.</p>
+<ol><li><code>pay(80)</code> is 80 − 10 = 70. That is already right.</li><li><code>pay(300)</code> is 300 − 10 = <b>290</b>. With the finished function it will be 250.</li></ol>
+<p>The stub lets you check <code>main</code> and <code>pay</code> now. The case 300 is the test to keep for later.</p>
+</section>
+<section data-id="r07.day-of-year">
+<p><b>The idea.</b> Add the days of every month <i>before</i> m, then the day itself. The hard part, the length of a month, is already one level down.</p>
+<p>The loop runs for i = 1 to m − 1. For January it does not run at all, so the answer is d. With <code>i &lt;= m</code> it would add the current month as well, and 1 January would be day 32. The tests cross February in 2025 and in 2024: 1 March is day 60 and day 61.</p>
+</section>

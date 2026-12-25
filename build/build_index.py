@@ -73,7 +73,8 @@ CARDS = [
     dict(slug="dsdrill", href="ds-drill.html", key="studyTools.dsdrill.v1", name="DS drill",
          sub="learn, then review", accent="#8A2F7A",
          line="CSD102 Data Structures in C &mdash; lists, stacks and queues, trees, graphs, "
-              "sorting and hashing &mdash; a lesson and a quiz per lecture, asked in the exam&rsquo;s "
+              "sorting and hashing, then AVL trees, heaps and dynamic programming from the outline "
+              "&mdash; a lesson and a quiz per topic, asked in the exam&rsquo;s "
               "own shapes: choose all that apply, find the wrong line, the output or the error. "
               "Two timed mock papers, marked as the exam marks them. Every answer was run under "
               "gcc and clang, never typed.",

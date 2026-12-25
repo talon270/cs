@@ -41,7 +41,7 @@ int main(void) {
     return 0;
 }</code></pre>
 <pre class="out"><code>10 20 30</code></pre>
-<ul><li><b>The order matters.</b> Swapped, <code>*front = added</code> runs first, so <code>*front</code> already is the new node when step 2 reads it: the new node points at itself and the old list is unreachable.</li>
+<ul><li><b>The order matters.</b> Swapped, <code>*front = added</code> runs first, so <code>*front</code> already is the new node when step 1, <code>added-&gt;link = *front</code>, runs second and reads it: the new node points at itself and the old list is unreachable.</li>
 <li>It works on an empty list with no special case: step 1 stores NULL.</li>
 <li><b>Cost: O(1) time and O(1) extra space.</b> It touches the head and one node, however long the list is.</li>
 <li>The last pushed node ends up first: pushing 30, 20, 10 prints 10, 20, 30.</li></ul>
@@ -380,6 +380,13 @@ int main(void) {
     return 0;
 }</code></pre>
 <pre class="out"><code>0 1 0</code></pre>
+<p>Trace the second call. After <code>ring[4].link = &amp;ring[1]</code>, the list runs 0, 1, 2, 3, 4, then back to 1. Each row is one pass of the loop; the numbers are the node values.</p>
+<table><tr><th>Pass</th><th><code>tort</code></th><th><code>hare</code></th><th>Why the hare is there</th></tr>
+<tr><td>start</td><td>0</td><td>0</td><td>both start at the front</td></tr>
+<tr><td>1</td><td>1</td><td>2</td><td>0 to 1 to 2</td></tr>
+<tr><td>2</td><td>2</td><td>4</td><td>2 to 3 to 4</td></tr>
+<tr><td>3</td><td>3</td><td>2</td><td>4 links back to 1, then 1 to 2</td></tr>
+<tr><td>4</td><td>4</td><td>4</td><td>2 to 3 to 4: they meet, so it returns 1</td></tr></table>
 <ul><li><b>Cost: O(n) time, O(1) extra space.</b> A list of seen addresses would also work, but it needs O(n) memory.</li>
 <li>The loop test is two conditions in order: <code>hare != NULL</code> first, then <code>hare-&gt;link != NULL</code>. The second reads through the first, so swapping them crashes on a list that ends.</li>
 <li>The meeting point shows that a cycle exists. It is not the node where the cycle starts.</li>

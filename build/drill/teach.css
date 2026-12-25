@@ -1,75 +1,380 @@
+
 /* ==========================================================================
-   C TEACHER · LOOK: Plan Audit, brutalist (picked 2026-12-25)
-   One portrait column on warm paper, Cabin Condensed, square corners, 5px
-   frames, hard shadows. Each colour has one job:
-   · yellow  your turn: a question, the action button, the idea you are part-way through
-   · blue    C code, and what the last step changed in a machine
-   · orange  the rule to keep
-   · green   right, or done
-   · red     missed, or a warning
-   · black   what the program printed
-   Every state also says so in words. Only a course with teach gets this file.
+   C TEACHER · LOOK: Docket (picked 2026-12-25, from life/Docket)
+   One portrait column on cream paper with a 48 px measuring grid: Archivo Black
+   against JetBrains Mono, 1 and 2 px lines, square corners, one red.
+   · red          your turn, in progress, and a miss (outlined and struck through)
+   · black        done or right, and what the program printed (white in the dark theme)
+   · grey number  an idea not started; it turns red, then black
+   · 5 px left bar  a card, as on Docket's board
+   Every state also says so in words. Lesson text never goes to capitals, because C
+   is case-sensitive. The page's colours are in palette-c.css and palette-c-dark.css;
+   the ones below are this look's own, and the plates' light set. A rule further down
+   wins over one above it, so the order matters. Only a course with teach gets this file.
    ========================================================================== */
-:root { --display: "Cabin Condensed", "Inter", "JetBrains Mono", sans-serif; --body: "Cabin Condensed", "Inter", "JetBrains Mono", sans-serif;
-  --bw: 4px; --sh: 6px 6px 0 var(--shadow); --sh-sm: 4px 4px 0 var(--shadow); --on: #14130f;
-  --turn: #ffc933; --code: #1f4fd1; --code-ink: #ffffff; --rule: #ff9a4d; --ok: #63c26c; --no: #ff6b57;
-  --turn-soft: #fff1c2; --rule-soft: #ffe2c9; --ok-soft: #d6f0d5; --no-soft: #ffdad3 }
-:root[data-theme="dark"] { --code: #9fa8da; --code-ink: #000000; --turn-soft: #3b3010; --rule-soft: #46290f; --ok-soft: #1b3a1f; --no-soft: #4b1d16 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --code: #9fa8da; --code-ink: #000000; --turn-soft: #3b3010; --rule-soft: #46290f; --ok-soft: #1b3a1f; --no-soft: #4b1d16 } }
-
-/* page: one column; Today and Review above the work, the rounds under it */
-body { font-size: 20px; line-height: 1.42; font-weight: 500 }
-.wrap { width: min(100%, 1100px); max-width: none; gap: 24px }
-.cols, nav { gap: 24px } .cols { grid-template-columns: minmax(0, 1fr) } nav { display: contents }
-nav > .navgroup:first-child { order: 0; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px } nav > .navgroup:first-child h4 { display: none } main { order: 1 } nav > .navgroup:nth-child(2) { order: 2 } #navg-mocks { order: 3 } nav > .foot { order: 4 }
-.navlist { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; border: solid var(--line); border-width: 4px 0 0 4px; background: var(--surface) }
-.navbtn { border: solid var(--line); border-width: 0 4px 4px 0; padding: 10px 14px; min-height: 52px; font-size: 19px; line-height: 1.2; font-weight: 500 } .navbtn::after { inset: 0 }
-.navbtn:hover { background: var(--turn-soft); border-color: var(--line) } .navbtn[aria-current="page"] { transform: none; box-shadow: none; background: var(--ink); color: var(--bg) } .navbtn[aria-current="page"] .n { color: inherit } .navbtn:focus-visible { outline-offset: -7px }
-.navbtn .n { font: 700 20px/1 var(--display) } .navgroup h4, .eyebrow { font: 700 18px/1.25 var(--body); letter-spacing: 0; text-transform: none } .navgroup h4 { font-size: 28px; color: var(--ink) }
-.chip { font: 700 16px/1 var(--body); letter-spacing: 0; text-transform: none; padding: 5px 8px } .chip.ok { background: var(--ok); color: var(--on) } .chip.learned { background: var(--turn-soft); color: var(--ink) } .chip.low { background: var(--turn); color: var(--on) }
-header { border-bottom-width: 8px } h1 { font-size: clamp(44px, 7vw, 76px); line-height: .95; letter-spacing: -.015em; text-transform: none; font-weight: 700 } h1 span { transform: none; background: var(--code); color: var(--code-ink); box-shadow: none; padding: 0 .16em .04em } h1, h2, .score, .big, dialog h3 { font-weight: 700 }
-.meta { font: 600 18px/1 var(--body); gap: 0 } .meta > span { border-width: 4px; padding: 9px 12px } .meta > span + span { border-left: 0 }
-.foot { font-size: 17px } .foot .theme button { font: 700 17px/1 var(--body); letter-spacing: 0; text-transform: none; border-width: 4px }
-
-/* the slab, and everything a view draws in it */
-main { --pad: clamp(16px, 4.6vw, 50px); border-width: 5px; box-shadow: 10px 10px 0 var(--shadow) }
-main h2 { font-size: clamp(34px, 5vw, 56px); line-height: 1; letter-spacing: -.012em; text-transform: none } main h3 { font: 700 29px/1.15 var(--display); border-bottom: 0; padding: 0 } .src { font-size: 18px }
-.notes, .prose, .qtext, .opts, .fb, .missed, details.how, select, textarea, input[type="text"], .sittings, .forecast { max-width: none }
-code { font-size: .84em; border-width: 0; background: var(--accent-soft); color: var(--ink) } pre { font-size: 19px; line-height: 1.5; padding-left: 74px } pre::before { width: 56px; font: 700 17px/1.68 var(--body); border-right-width: 4px } pre code { background: none; color: inherit } pre.code, pre.out { box-shadow: none } pre.code { background: var(--surface) } pre.code::before { background: var(--code); color: var(--code-ink) } pre.out { margin-top: 12px } pre.out::before { background: var(--term); color: var(--term-ink); border-color: var(--term-ink) }
-pre.num .ln::before { left: -74px; width: 56px; font: 700 17px/1.68 var(--mono); color: inherit } pre.plain { padding-left: 14px }
-table { font-size: 19px } th { font: 700 18px/1.3 var(--body); letter-spacing: 0; text-transform: none } th, td { border-bottom-width: 2px } .stats td:nth-child(2) { font: 700 19px/1.4 var(--body) }
-.tip, .warn, .lesson-map, .cstrip { font-size: 20px } .tip { background: var(--accent-soft); box-shadow: none } .warn { background: var(--no-soft); border-left: 14px solid var(--no); border-color: var(--line); border-left-color: var(--no); box-shadow: none } .warn b:first-child { font-family: inherit; text-transform: none; letter-spacing: 0 }
-.btn { font: 700 21px/1.2 var(--body); letter-spacing: 0; text-transform: none; background: var(--turn); color: var(--on); min-height: 54px } .btn.ghost { background: var(--surface); color: var(--ink) } .btn.good { background: var(--ok); color: var(--on) } .btn.bad { background: var(--no); color: var(--on) } .btn.small { font-size: 18px; min-height: 44px } .btn:hover { transform: none; box-shadow: var(--sh) } .btn.small:hover { box-shadow: var(--sh-sm) } .btn:active, .btn.small:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--shadow) }
-.btn:focus-visible, .opt:focus-visible, .tab:focus-visible, select:focus, textarea:focus, input:focus, summary:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px }
-kbd { font: 700 15px/1 var(--body); border-width: 2px } .kind, .lbl, .box, .qhead, .fb strong { letter-spacing: 0; text-transform: none; font-family: var(--body) } .kind { font-size: 18px } .lbl, .box { font-size: 19px; color: var(--ink) } .qhead { font-size: 18px } .qtext { font-size: 25px; font-weight: 700; line-height: 1.25 } .bar i { background: var(--ok) }
-.tabs { gap: 0; border-bottom-width: 5px } .tab { font: 700 22px/1.2 var(--body); letter-spacing: 0; text-transform: none; padding: 10px 22px } .tab[aria-selected="true"] { background: var(--ink); color: var(--bg) }
-.opt { font-size: 20px; min-height: 56px; box-sizing: border-box; align-items: center; box-shadow: none } .opt:hover { transform: none; box-shadow: none; background: var(--turn-soft) } .opt .k { font: 700 18px/1.4 var(--body) } .opt { grid-template-columns: 34px minmax(0, 1fr) } .opt.right { background: var(--ok); color: var(--on) } .opt.wrong { background: var(--no); color: var(--on) } .opt[aria-pressed="true"] { box-shadow: inset 0 0 0 4px var(--accent) }
-textarea, input[type="text"], select { font-size: 20px; background: var(--surface); box-shadow: none; padding: 12px 16px }
-.fb { font-size: 20px; box-shadow: none } .fb strong { font-size: 26px } .fb.good { background: var(--ok-soft) } .fb.bad { background: var(--no-soft) } .proof { font: 500 17px/1.4 var(--body) } .missed li { font-size: 19px; background: var(--no-soft); border-width: 3px; border-left: 14px solid var(--no) }
-.score, .big { line-height: 1 } .big small { text-transform: none } .forecast { box-shadow: none } .forecast div { font: 600 18px/1.3 var(--body); text-transform: none } .forecast b { font: 700 30px/1.1 var(--body) } details.how, details.check { max-width: none; border-width: 4px } .clock { font: 700 26px/1 var(--body) } .clock.low { background: var(--no); color: var(--on) } .paper-bar { font: 700 18px/1.3 var(--body) } .points, .picked, .mp .ran { font-size: 18px } .mp-pair b { font: 700 18px/1.5 var(--body); letter-spacing: 0; text-transform: none } .mp.miss pre.mine { background: var(--no-soft) } .kind.miss { background: var(--no); color: var(--on) }
-dialog { border-width: 5px } dialog h3 { font-size: 30px; text-transform: none } #ideaDlg { width: min(1000px, calc(100% - 32px)) }
-.ex table { font-size: 18px }
-
-/* plates: a drawing and its buttons fit one laptop screen, so a step is seen as it is pressed */
+:root {
+  --sunk: #dedcd3;
+  --ghost: #89856f;
+  --hair: rgba(10, 10, 10, .22);
+  --mesh: rgba(10, 10, 10, .055);
+  --mark: #e61919;
+  --on: #ffffff;
+  --turn: #e61919;
+  --code: #dedcd3;
+  --code-ink: #0a0a0a;
+  --rule: #e8e6df;
+  --ok: #0a0a0a;
+  --ok-ink: #f2f1ec;
+  --no: #f2f1ec;
+  --no-ink: #b51010;
+  --turn-soft: #e8e6df;
+  --rule-soft: #e8e6df;
+  --ok-soft: #e8e6df;
+  --no-soft: #f2f1ec;
+  --bw: 1px;
+  --sh: none;
+  --sh-sm: none;
+  --lift: 5px 5px 0 var(--shadow);
+  --display: "Archivo Black", "Helvetica Neue", "Inter", sans-serif;
+  --body: "JetBrains Mono", "Inter", monospace;
+  --rs-on: #e61919;
+  --rs-off: #89856f;
+  --lamp-on: #ffffff;
+  --lamp-pane: #ffffff;
+  --lamp-off: #3a3935;
+  --lamp-pane-off: #2a2926;
+  --ray: #0a0a0a;
+  --stone: #dedcd3;
+  --wood: #e8e6df;
+  --field: #ebe9e2;
+  --lid: #a9a693;
+  --belt: #2f2e2a;
+  --chevron: #f2f1ec;
+  --band: #c4c1b3;
+}
+.wrap { width: min(100%, 1100px); max-width: none }
+.cols { grid-template-columns: minmax(0, 1fr) }
+nav { display: contents }
+nav > .navgroup:first-child { order: 0; grid-template-columns: minmax(0, 1fr) auto; align-items: center }
+nav > .navgroup:first-child h4 { display: none }
+main { order: 1 }
+nav > .navgroup:nth-child(2) { order: 2 }
+#navg-mocks { order: 3 }
+nav > .foot { order: 4 }
+.navlist { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; background: var(--surface) }
+.navbtn { border: solid var(--line); padding: 10px 14px; min-height: 52px }
+.navbtn::after { inset: 0 }
+.navbtn:hover { background: var(--turn-soft) }
+.navbtn[aria-current="page"] { transform: none; box-shadow: none; background: var(--ink); color: var(--bg) }
+.navgroup h4 { text-transform: none }
+.eyebrow { letter-spacing: 0; text-transform: none }
+.navgroup h4 { color: var(--ink) }
+.chip { letter-spacing: 0; text-transform: none; padding: 5px 8px }
+.chip.ok { background: var(--ok) }
+.chip.learned { color: var(--ink) }
+.chip.low { background: var(--turn); color: var(--on) }
+header { border-bottom-width: 8px }
+h1 span { transform: none; box-shadow: none }
+.foot .theme button { border-width: 4px }
+main { --pad: clamp(16px, 4.6vw, 50px) }
+main h2 { text-transform: none }
+main h3 { border-bottom: 0; padding: 0 }
+.notes, .prose, .qtext, .opts, .fb, .missed, select, textarea, input[type="text"], .sittings, .forecast { max-width: none }
+code { border-width: 0; color: var(--ink) }
+pre code { background: none; color: inherit }
+pre.code, pre.out { box-shadow: none }
+pre.code::before { background: var(--code); color: var(--code-ink) }
+pre.out { margin-top: 12px }
+pre.out::before { background: var(--term); color: var(--term-ink); border-color: var(--term-ink) }
+pre.num .ln::before { color: inherit }
+pre.plain { padding-left: 14px }
+th { letter-spacing: 0; text-transform: none }
+.tip { box-shadow: none }
+.warn { box-shadow: none }
+.warn b:first-child { font-family: inherit; text-transform: none; letter-spacing: 0 }
+.btn { text-transform: none }
+.btn:hover { transform: none }
+kbd { font: 700 15px/1 var(--body) }
+.lbl, .box, .qhead { letter-spacing: 0; text-transform: none; font-family: var(--body) }
+.fb strong { text-transform: none }
+.tabs { gap: 0; border-bottom-width: 5px }
+.tab { padding: 10px 22px }
+.opt { min-height: 56px; box-sizing: border-box; align-items: center; box-shadow: none }
+.opt:hover { transform: none; box-shadow: none; background: var(--turn-soft) }
+.opt .k { font: 700 18px/1.4 var(--body) }
+.opt { grid-template-columns: 34px minmax(0, 1fr) }
+textarea, input[type="text"], select { box-shadow: none; padding: 12px 16px }
+.fb { box-shadow: none }
+.fb.good { background: var(--ok-soft) }
+.proof { font: 500 17px/1.4 var(--body) }
+.score, .big { line-height: 1 }
+.big small { text-transform: none }
+.forecast { box-shadow: none }
+.forecast div { text-transform: none }
+details.how, details.check { max-width: none; border-width: 4px }
+.clock.low { background: var(--no) }
+.mp-pair b { letter-spacing: 0; text-transform: none }
+.mp.miss pre.mine { background: var(--no-soft) }
+.kind.miss { background: var(--no) }
+dialog h3 { text-transform: none }
+#ideaDlg { width: min(1000px, calc(100% - 32px)) }
 .plate svg { max-height: max(300px, 56vh) }
-.plate { border-width: 4px; box-shadow: none } .plate > figcaption, .plate .readout { font-size: 19px } .plate .legend, .plate .breaks, .plate .pos { font-size: 17.5px } .plate .ctl .btn[data-act="pick"] { font-size: 17px } .plate .ctl .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg) }
-
-/* the lesson: each idea is a sheet of its own on the page's paper, so the slab steps back */
-main:has(.teach) { --pad: 0px; border: 0; box-shadow: none; background: var(--bg) } .teach .qa { display: block }
-.notes h4.part { display: block; width: fit-content; font: 700 21px/1.2 var(--body); letter-spacing: 0; text-transform: none; color: var(--bg); background: var(--ink); padding: 5px 12px 6px; margin: 34px 0 12px } .notes h4.part.p-code { background: var(--code); color: var(--code-ink) } .notes h5 { font: 700 27px/1.18 var(--display); margin: 30px 0 8px } .notes p { margin: 14px 0 }
-.notes details.read { border: 0; margin: 14px 0 0; background: none } .notes details.read summary { padding: 0; font-size: 20px; color: var(--ink) } .notes details.read dl { padding: 0 } .notes details.read dd { font-size: 19px } .notes details.read dt code, .cstrip dt code { font-size: 16.5px }
-.teach, #ideaBody { font-size: 22px } .teach .lesson-map { padding: 0; background: var(--surface); box-shadow: none; border-width: 5px; margin: 22px 0 0; padding-top: 18px } .teach .lesson-map > :not(ol), .teach .lesson-map { text-indent: 0 } .teach .lesson-map { padding-inline: 22px } .teach .lesson-map ol { list-style: none; columns: auto; margin: 18px -22px 0; padding: 0; border-top: 5px solid var(--line) }
-.teach .lesson-map li + li { border-top: 2px solid var(--line) } .teach .lesson-map button.goto { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 14px; padding: 9px 22px; min-height: 52px; text-decoration: none; line-height: 1.2 } .teach button.goto > b { font-size: 26px; font-weight: 700 } .teach button.goto small { font-size: 18px } .teach button.goto:hover span { text-decoration: underline; text-underline-offset: 4px } .teach .lesson-map button.goto:focus-visible { outline: 4px solid var(--accent); outline-offset: -6px }
-.teach .lesson-map button.goto.part { background: var(--turn); color: var(--on) } .teach .lesson-map button.goto.done { background: var(--ok); color: var(--on) }
-.teach .hues { display: flex; flex-wrap: wrap; list-style: none; margin: 16px 0; padding: 0; font: 700 18px/1.2 var(--body); border: 4px solid var(--line) } .teach .hues li { flex: 1 1 auto; margin: 0; padding: 8px 14px; color: var(--on); text-align: center } .h-turn { background: var(--turn) } .teach .hues .h-code { background: var(--code); color: var(--code-ink) } .h-rule { background: var(--rule) } .h-ok { background: var(--ok) } .h-no { background: var(--no) }
-.teach section.idea, .teach section.idea.plated { display: block; columns: auto; border: 5px solid var(--line); background: var(--surface); box-shadow: 10px 10px 0 var(--shadow); padding: 0 clamp(14px, 4.4vw, 48px) 40px; margin: 52px 0 0 } .teach section.idea.plated > .t { display: block }
-.teach section.idea > h3 { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; justify-self: stretch; width: auto; margin: 0 calc(-1 * clamp(14px, 4.4vw, 48px)) 26px; border-bottom: 5px solid var(--line); font: 700 clamp(28px, 4.4vw, 46px)/1.02 var(--display); letter-spacing: -.012em } .teach section.idea > h3 b { min-width: 1.7em; display: grid; place-items: center; font-size: 1.7em; line-height: 1; padding: 10px 14px 14px; background: var(--ink); color: var(--bg); border-right: 5px solid var(--line) } .teach section.idea > h3 span { align-self: center; padding: 12px 22px 14px } .teach section.part > h3 b { background: var(--turn); color: var(--on) } .teach section.done > h3 b { background: var(--ok); color: var(--on) }
+.plate { box-shadow: none }
+.plate .ctl .btn[data-act="pick"] { font-size: 17px }
+main:has(.teach) { --pad: 0px; box-shadow: none }
+.teach .qa { display: block }
+.notes h4.part { display: block; text-transform: none; margin: 34px 0 12px }
+.notes h5 { margin: 30px 0 8px }
+.notes p { margin: 14px 0 }
+.notes details.read { border: 0; margin: 14px 0 0; background: none }
+.notes details.read summary { padding: 0; color: var(--ink) }
+.notes details.read dl { padding: 0 }
+.teach .lesson-map { padding: 0; box-shadow: none; margin: 22px 0 0 }
+.teach .lesson-map > :not(ol), .teach .lesson-map { text-indent: 0 }
+.teach .lesson-map { padding-inline: 22px }
+.teach .lesson-map ol { list-style: none; columns: auto; margin: 18px -22px 0; padding: 0 }
+.teach .lesson-map button.goto { display: grid; gap: 14px; padding: 9px 22px; min-height: 52px; text-decoration: none; line-height: 1.2 }
+.teach button.goto:hover span { text-decoration: underline; text-underline-offset: 4px }
+.teach .lesson-map button.goto:focus-visible { outline: 4px solid var(--accent); outline-offset: -6px }
+.teach .hues { display: flex; flex-wrap: wrap; list-style: none; margin: 16px 0; padding: 0 }
+.teach .hues li { margin: 0; color: var(--on); text-align: center }
+.h-turn { background: var(--turn) }
+.teach .hues .h-code { background: var(--code); color: var(--code-ink) }
+.h-rule { background: var(--rule) }
+.h-ok { background: var(--ok) }
+.h-no { background: var(--no) }
+.teach section.idea, .teach section.idea.plated { display: block; columns: auto; background: var(--surface); padding: 0 clamp(14px, 4.4vw, 48px) 40px; margin: 52px 0 0 }
+.teach section.idea.plated > .t { display: block }
+.teach section.idea > h3 { display: grid; justify-self: stretch; width: auto; margin: 0 calc(-1 * clamp(14px, 4.4vw, 48px)) 26px }
+.teach section.idea > h3 b { display: block; white-space: nowrap }
 .teach [hidden] { display: none !important }
-.teach .rule { border: 5px solid var(--line); background: var(--rule-soft); margin: 36px 0; padding: 0 22px 8px; font-size: 24px; line-height: 1.34; font-weight: 700 } .teach .rule h4.part { margin: 0 -22px 14px; width: auto; background: var(--rule); color: var(--on); border-bottom: 5px solid var(--line); padding: 8px 22px 9px; font-size: 24px } .teach .rule table { font-weight: 500 }
-.teach .turn, .teach .quizhost { border: 5px solid var(--line); margin: 30px 0; background: var(--surface) } .teach .turn { border-top-width: 5px }
-.teach .ask { display: grid; grid-template-columns: auto minmax(0, 1fr); margin: 0; background: var(--turn); color: var(--on); border-bottom: 5px solid var(--line); font-size: 25px; line-height: 1.2; font-weight: 700 } .teach .ask b { padding: 11px 16px 12px; border-right: 5px solid var(--line) } .teach .ask span { padding: 11px 18px 12px } .teach .ask code { background: none; color: inherit; font-size: .9em; padding: 0 } .teach .ok > .ask, .teach .ask.done { background: var(--ok) } .teach .no > .ask { background: var(--no) } .teach .seen > .ask { background: var(--surface-2); color: var(--ink) }
-.teach .in { outline: none; padding: 20px 22px 24px } .teach .in > :first-child { margin-top: 0 } .teach .fld { display: block; margin-top: 18px } .teach .fld textarea { margin-top: 6px; font-size: 22px } .teach .no textarea { text-decoration: line-through } .teach .said { font: 700 30px/1.15 var(--display); margin: 20px 0 8px; outline: none } .teach .in > .said:first-child { margin-top: 0 } .teach .ans > p { max-width: 44em }
-.teach .held { border-top: 4px dashed var(--line); color: var(--muted); font-size: 19px; padding-top: 14px; margin: 26px 0 0 } .teach .quizhost .bar { display: none } .teach .quizhost .kind { margin-top: 14px } .teach .quizhost .qhead { margin-top: 0 }
-@media (max-width: 700px) { body { font-size: 18px } .navlist { grid-template-columns: minmax(0, 1fr) } nav > .navgroup:first-child { grid-template-columns: minmax(0, 1fr) } .teach, #ideaBody { font-size: 19px } .teach .ask { font-size: 21px } .teach .ask b { padding: 9px 11px } .teach .ask span { padding: 9px 12px } .teach .in { padding: 14px 12px 18px } .teach .rule { font-size: 20px; padding-inline: 14px } .teach .rule h4.part { margin-inline: -14px; padding-inline: 14px } .teach .lesson-map button.goto { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 10px; padding: 8px 14px } pre { font-size: 15.5px; padding: 10px 10px 10px 50px } pre::before { width: 40px; padding-top: 10px; font-size: 14px } pre.num .ln::before { left: -50px; width: 40px; font-size: 14px } .teach .hues li { flex-basis: 40%; text-align: left } main, .teach section.idea { box-shadow: 6px 6px 0 var(--shadow) } .meta > span + span { border-left: 4px solid var(--line) } .teach section.idea > h3 b { font-size: 1.4em } .teach section.idea > h3 span { padding: 10px 14px 12px } }
-/* square corners everywhere: the shell rounds them under @supports */
-main, .plate, .btn, .opt, pre, .fb, .tip, .warn, dialog, textarea, input[type="text"], .forecast, .chip, .navbtn, .kind { border-radius: 0; corner-shape: round }
+.teach .rule { background: var(--rule-soft); margin: 36px 0; font-weight: 700 }
+.teach .rule h4.part { width: auto }
+.teach .rule table { font-weight: 500 }
+.teach .turn, .teach .quizhost { margin: 30px 0 }
+.teach .ask { display: grid; grid-template-columns: auto minmax(0, 1fr); margin: 0 }
+.teach .ask span { padding: 11px 18px 12px }
+.teach .ask code { background: none; color: inherit; font-size: .9em; padding: 0 }
+.teach .in { outline: none; padding: 20px 22px 24px }
+.teach .in > :first-child { margin-top: 0 }
+.teach .fld { display: block; margin-top: 18px }
+.teach .fld textarea { margin-top: 6px }
+.teach .no textarea { text-decoration: line-through }
+.teach .said { margin: 20px 0 8px; outline: none }
+.teach .in > .said:first-child { margin-top: 0 }
+.teach .ans > p { max-width: 44em }
+.teach .held { color: var(--muted); padding-top: 14px; margin: 26px 0 0 }
+.teach .quizhost .bar { display: none }
+.teach .quizhost .kind { margin-top: 14px }
+.teach .quizhost .qhead { margin-top: 0 }
+@media (max-width: 700px) {
+  .navlist { grid-template-columns: minmax(0, 1fr) }
+  nav > .navgroup:first-child { grid-template-columns: minmax(0, 1fr) }
+  .teach .in { padding: 14px 12px 18px }
+  .teach .lesson-map button.goto { gap: 10px; padding: 8px 14px }
+  pre { padding: 10px 10px 10px 50px }
+  pre::before { padding-top: 10px }
+  pre.num .ln::before { font-size: 14px }
+  .teach .hues li { flex-basis: 40%; text-align: left }
+  .teach section.idea > h3 span { padding: 10px 14px 12px }
+}
+main, .plate, .btn, .opt, pre, .fb, .tip, .warn, dialog, textarea, input[type="text"], .forecast, .chip, .navbtn, .kind { corner-shape: round }
+* { font-synthesis-weight: none }
+body { font-size: 16px; line-height: 1.6; font-weight: 400; background-color: var(--bg); background-image: linear-gradient(var(--mesh) 1px, transparent 1px), linear-gradient(90deg, var(--mesh) 1px, transparent 1px); background-size: 48px 48px }
+::selection { background: var(--turn); color: #ffffff }
+.wrap { gap: 0 }
+.cols, nav { gap: 28px }
+.cols { padding-top: 0 }
+header { align-items: center; border-bottom: 2px solid var(--line); padding: 6px 0 18px; gap: 14px 28px }
+header .eyebrow { display: none }
+h1 { font: 400 clamp(38px, 6vw, 58px)/.86 var(--display); letter-spacing: -.045em; text-transform: uppercase; margin: 0 }
+h1 span { background: none; color: inherit; border: 0; padding: 0; margin: 0 }
+/* The registered sign, as an escape: covered.txt lists the shared subsets only, and Archivo Black draws this one. */
+h1::after { content: "\ae" / ""; font-size: .3em; vertical-align: super; color: var(--mark); margin-left: .15em }
+.meta { flex: 1; justify-content: flex-end; align-items: center; gap: 6px 22px; font: 400 14px/1.3 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted) }
+.meta > span, .meta > span + span { border: 0; background: none; padding: 0 }
+.meta b { font-weight: 700; color: var(--ink) }
+.meta::before { content: ""; flex: 1; min-width: 24px; height: 1px; background: repeating-linear-gradient(90deg, var(--ghost) 0 4px, transparent 4px 8px) }
+h2, .score, main h2 { font-family: var(--display); font-weight: 400; letter-spacing: -.035em }
+.big { font-family: var(--display); font-weight: 400 }
+dialog h3, .notes h5 { letter-spacing: -.035em }
+main h2 { font-size: clamp(30px, 4.6vw, 46px); line-height: 1.02 }
+main h3 { font: 400 24px/1.2 var(--display); letter-spacing: -.03em }
+.big { font-size: 76px; letter-spacing: -.06em }
+.big small { font: 400 16px/1 var(--body); letter-spacing: .04em }
+nav > .navgroup:first-child { gap: 0; border-bottom: 1px solid var(--line); background: var(--sunk) }
+nav > .navgroup:first-child .navlist { border: 0; background: none }
+nav > .navgroup:first-child .navbtn { border-width: 0 1px 0 0; border-color: var(--hair); text-transform: uppercase; letter-spacing: .08em; font-size: 15px }
+nav > .navgroup:first-child .navbtn[aria-current="page"] { background: none; color: var(--ink); box-shadow: inset 0 -4px 0 var(--mark) }
+#toRounds { border-color: transparent; background: none; font-size: 15px; color: var(--accent) }
+#toRounds:hover { background: var(--turn); color: #ffffff }
+.navlist { border: 1px solid var(--line); border-width: 1px 0 0 1px }
+.navbtn { border-color: var(--line); border-width: 0 1px 1px 0; font-size: 15.5px; font-weight: 500; line-height: 1.35 }
+.navbtn:hover { border-color: var(--line) }
+.navbtn .n { font: 400 19px/1 var(--display); letter-spacing: -.05em }
+.navgroup h4 { font: 400 24px/1.2 var(--display); letter-spacing: -.03em; border-bottom: 2px solid var(--line); padding-bottom: 8px; margin: 0 0 10px }
+.chip { font: 700 14px/1 var(--body); border: 1px solid var(--line) }
+.chip.ok { color: var(--ok-ink) }
+.chip.learned { background: none }
+.foot { font-size: 15px }
+.foot .theme button { font: 500 15px/1 var(--body); letter-spacing: .06em; text-transform: uppercase }
+main { border: 1px solid var(--line); box-shadow: none }
+.eyebrow, .src { font: 400 15px/1.45 var(--body); color: var(--muted) }
+.btn { border: 1px solid var(--line); box-shadow: none; background: var(--ink); color: var(--bg); font: 700 15.5px/1.2 var(--body); letter-spacing: .04em; min-height: 48px; transition: background .12s linear, color .12s linear }
+.btn.small { border: 1px solid var(--line); box-shadow: none; background: var(--ink); color: var(--bg); font: 700 15.5px/1.2 var(--body); letter-spacing: .04em; transition: background .12s linear, color .12s linear }
+.btn.small { min-height: 44px; font-size: 15px }
+.btn:hover, .btn.small:hover { box-shadow: none; background: var(--turn); border-color: var(--turn); color: #ffffff }
+.btn:active, .btn.small:active { transform: translateY(1px); box-shadow: none }
+.btn.ghost, .btn.small.ghost, .btn.good { background: none; color: var(--ink) }
+.btn.bad { background: none }
+.btn.ghost:hover, .btn.good:hover { background: var(--ink); color: var(--bg); border-color: var(--line) }
+.btn.bad { color: var(--no-ink); border-color: var(--no-ink) }
+.btn.bad:hover { background: var(--turn); color: #ffffff }
+.btn:disabled, .btn.small:disabled { background: none; color: var(--muted); border-color: var(--hair) }
+.tabs { border-bottom: 2px solid var(--line) }
+.tab { font: 500 16px/1.2 var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border: 0 }
+.tab[aria-selected="true"] { background: none; color: var(--ink); font-weight: 700; box-shadow: inset 0 -4px 0 var(--mark) }
+pre { font-size: 16.5px; line-height: 1.6; border: 1px solid var(--line); padding-left: 68px }
+pre::before { width: 52px; font: 700 14px/1.85 var(--body); border-right-width: 1px }
+pre.code { background: var(--surface-2) }
+pre.num .ln::before { left: -68px; width: 52px; font: 500 14px/1.85 var(--mono) }
+pre.out { border-color: var(--term) }
+code { font-size: .95em; background: var(--sunk) }
+table { font-size: 16px }
+th { font: 700 15px/1.35 var(--body) }
+th, td { border-bottom-width: 1px }
+.stats td:nth-child(2) { font: 700 16px/1.4 var(--body) }
+.mp .src code { white-space: normal; overflow-wrap: anywhere }     /* an answer line of code can be wider than a phone */
+.tip, .warn, .lesson-map, .cstrip, .fb { font-size: 16.5px }
+.tip, .warn { border: 1px solid var(--line); border-left: 5px solid var(--ink); background: var(--surface-2) }
+.warn { border-left-color: var(--mark) }
+textarea, input[type="text"], select { font-size: 17px; border: 1px solid var(--line); background: var(--bg) }
+textarea:focus, input:focus, select:focus, .btn:focus-visible, .opt:focus-visible, .tab:focus-visible, summary:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px }
+.navbtn:focus-visible { outline: 2px solid var(--mark) }
+.navbtn:focus-visible { outline-offset: -5px }
+.qtext { font: 700 19px/1.45 var(--body) }
+.kind, .teach .kind { font: 700 14px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; background: none; color: var(--muted); border: 1px solid var(--hair); padding: 6px 9px }
+.qhead { font-size: 15px; color: var(--muted) }
+.lbl, .box { font-size: 15px; color: var(--muted) }
+kbd { border-width: 1px; font-size: 13.5px }
+.opt { border: 1px solid var(--line); border-left: 5px solid var(--ink); background: var(--surface-2); font-size: 16.5px; transition: transform .13s ease-out, box-shadow .13s ease-out }
+.opt:hover:not(:disabled) { transform: translate(-3px, -3px); box-shadow: var(--lift); background: var(--surface-2) }
+.opt .k { font-size: 15.5px }
+.opt.right { background: var(--ok); color: var(--ok-ink) }
+.opt.wrong { background: var(--bg); color: var(--no-ink); border-color: var(--no-ink); text-decoration-color: var(--mark) }
+.opt[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--mark) }
+.fb { border: 1px solid var(--line); border-left: 5px solid var(--ink) }
+.fb strong { font: 400 22px/1.2 var(--display); letter-spacing: -.03em }
+.fb.bad { border-left-color: var(--mark); background: var(--surface-2) }
+.fb.bad > strong:first-child, .fb.bad strong.verdict { color: var(--no-ink) }
+.proof { font-size: 15px }
+.missed li { font-size: 16px; border: 1px solid var(--line); border-left: 5px solid var(--mark); background: var(--surface-2) }
+.bar { border-width: 1px }
+.bar i { background: var(--mark) }
+.forecast div { font: 400 15px/1.3 var(--body); border-width: 1px }
+.forecast b { font: 400 28px/1.1 var(--display); letter-spacing: -.05em }
+.clock { font: 400 24px/1 var(--display) }
+.clock.low { color: var(--no-ink) }
+.paper-bar { font: 500 15.5px/1.35 var(--body) }
+.points, .picked, .mp .ran { font-size: 15.5px }
+.mp-pair b { font: 700 15.5px/1.5 var(--body) }
+.kind.miss { color: var(--no-ink); border-color: var(--no-ink) }
+.mp.miss pre.mine { border-color: var(--no-ink) }
+dialog { border: 2px solid var(--line); box-shadow: 10px 10px 0 var(--shadow) }
+dialog h3 { font: 400 26px/1.15 var(--display) }
+.ex table { font-size: 15.5px }
+main a, nav a { color: inherit; text-decoration: underline; text-decoration-color: var(--mark); text-decoration-thickness: 2px; text-underline-offset: 3px }
+.plate { border: 1px solid var(--line) }
+.plate > figcaption, .plate .readout { font-size: 16px }
+.plate .legend, .plate .breaks, .plate .pos { font-size: 15px }
+.plate .ctl .btn { background: none; color: var(--ink); font-size: 15px }
+.plate .ctl .btn:hover, .plate .ctl .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--line) }
+.plate .band.on { fill: var(--band) }
+.plate .dot { stroke: var(--ink); stroke-width: 1.5 }
+.plate .sign text.fmt { fill: #ff6b6b }
+.plate .lamp.alarm.on .pane { fill: #ffffff }
+.teach .ask, .teach .held { max-width: none }
+.opt.wrong { text-decoration: none }
+.opt.wrong > :not(.k) { text-decoration: line-through; text-decoration-color: var(--mark) }
+.navbtn .n { color: var(--muted) }
+.navbtn[aria-current="page"] .n { color: inherit }
+.navbtn[aria-current="page"] .chip.learned { color: inherit; border-color: currentColor }
+.plate .readout .err { color: var(--no-ink) }
+.qhead { line-height: 1.35 }
+main:has(.teach) { border: 0; background: none }
+.teach, #ideaBody { font-size: 17px; line-height: 1.65 }
+.teach p, .teach .in > ul, .teach .in > ol { max-width: 84ch }
+.notes h4.part { font: 400 16px/1 var(--display); letter-spacing: -.01em; background: none; color: var(--ink); padding: 0 0 8px; border-bottom: 2px solid var(--line); width: auto }
+.notes h4.part.p-code { background: none; color: var(--ink) }
+.notes h5 { font: 400 21px/1.25 var(--display) }
+.notes details.read summary, .notes details.read dd { font-size: 16.5px }
+.notes details.read dt code, .cstrip dt code { font-size: 15px }
+.teach .lesson-map { border: 1px solid var(--line); background: var(--surface); padding-top: 16px }
+.teach .lesson-map ol { border-top: 2px solid var(--line) }
+.teach .lesson-map li + li { border-top: 1px solid var(--hair) }
+.teach .lesson-map button.goto { grid-template-columns: 46px minmax(0, 1fr) auto; font-size: 16.5px }
+.teach button.goto > b { font: 400 25px/1 var(--display); letter-spacing: -.06em; color: var(--ghost) }
+.teach button.goto small { font-size: 15px; color: var(--muted) }
+.teach .lesson-map button.goto:hover { background: var(--surface-2) }
+.teach .lesson-map button.goto.part, .teach .lesson-map button.goto.done { background: none; color: var(--ink) }
+.teach button.goto.part > b { color: var(--mark) }
+.teach .lesson-map button.goto.part small { color: var(--no-ink); font-weight: 700 }
+.teach button.goto.done > b { color: var(--ink) }
+.teach button.goto.done span { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--mark); text-decoration-thickness: 2px }
+.teach .hues { border: 0; gap: 8px; font: 700 14px/1 var(--body); letter-spacing: .06em; text-transform: uppercase }
+.teach .hues li { flex: 0 0 auto; border: 1px solid var(--line); padding: 8px 11px }
+.teach .hues .h-turn { border-color: var(--turn) }
+.teach .hues .h-rule { color: var(--ink); border-left-width: 5px }
+.teach .hues .h-ok { color: var(--ok-ink) }
+.teach .hues .h-no { color: var(--no-ink); border-color: var(--no-ink); text-decoration: line-through }
+.teach section.idea, .teach section.idea.plated { border: 1px solid var(--line); box-shadow: none; margin-top: 44px }
+.teach section.idea > h3 { grid-template-columns: minmax(0, 1fr) auto; align-items: end; border-bottom: 2px solid var(--line); font: 400 clamp(23px, 3.3vw, 33px)/1.12 var(--display); letter-spacing: -.035em; padding: 20px clamp(14px, 4.4vw, 48px) 12px }
+.teach section.idea > h3 span { order: 0; align-self: end; padding: 0 20px 0 0 }
+.teach section.idea > h3 b { order: 1; min-width: 0; padding: 0; border: 0; background: none; font: 400 clamp(50px, 8vw, 84px)/.76 var(--display); letter-spacing: -.06em; color: var(--ghost) }
+.teach section.part > h3 b, .teach section.done > h3 b { order: 1; min-width: 0; padding: 0; border: 0; background: none; font: 400 clamp(50px, 8vw, 84px)/.76 var(--display); letter-spacing: -.06em }
+.teach section.idea > h3 b.z::before { content: "0" / "" }
+.teach section.part > h3 b { color: var(--mark) }
+.teach section.done > h3 b { color: var(--ink) }
+.teach .rule { border: 1px solid var(--line); border-left: 5px solid var(--ink); font-size: 18px; line-height: 1.55; padding: 18px 22px 8px }
+.teach .rule h4.part { margin: 0 0 12px; background: none; color: var(--ink); font-size: 16px; padding: 0 0 8px; border-bottom: 1px solid var(--hair) }
+.teach .turn, .teach .quizhost { border: 1px solid var(--line); border-left: 5px solid var(--mark); background: var(--surface) }
+.teach .turn.ok, .teach .turn.seen, .teach .quizhost:has(> .ask.done) { border-left-color: var(--ink) }
+.teach .ask, .teach .ok > .ask, .teach .no > .ask, .teach .seen > .ask, .teach .ask.done { background: var(--surface-2); color: var(--ink); border-bottom: 1px solid var(--line); font: 700 17.5px/1.4 var(--body); align-items: center }
+.teach .ask b { align-self: stretch; display: grid; place-items: center; border-right: 0; background: var(--turn); color: #ffffff; font-size: 14.5px; letter-spacing: .08em; text-transform: uppercase; padding: 11px 14px }
+.teach .ok > .ask b, .teach .ask.done b { background: var(--ok); color: var(--ok-ink) }
+.teach .no > .ask b { background: var(--bg); color: var(--no-ink); box-shadow: inset 0 0 0 2px var(--no-ink) }
+.teach .seen > .ask b { background: var(--sunk); color: var(--ink) }
+.teach .fld textarea { font-size: 17px }
+.teach .no textarea { color: var(--muted); text-decoration-color: var(--mark); text-decoration-thickness: 2px }
+.teach .said { font: 400 27px/1.15 var(--display); letter-spacing: -.04em }
+.teach .no .said { color: var(--no-ink) }
+.teach .held { border-top: 1px dashed var(--ghost); font-size: 16px }
+/* Flowcharts (drill/flow.py). A diamond has the heavier line; T and F are the only red in a chart. */
+.flow { margin: 22px 0; max-width: 400px }
+.flow svg { display: block; width: 100%; height: auto }
+.flow .s { fill: var(--surface-2); stroke: var(--ink); stroke-width: 1.5 }
+.flow .q { fill: var(--bg); stroke-width: 2.5 }
+.flow .l { fill: none; stroke: var(--ink); stroke-width: 1.5 }
+.flow .h { fill: var(--ink) }
+.flow text { font: 500 14.5px var(--body); font-variant-ligatures: none; fill: var(--ink); text-anchor: middle; dominant-baseline: central }
+.flow text.w { font-weight: 700; fill: var(--accent) }
+@media (max-width: 700px) {
+  .stats th, .stats td, .stats td:nth-child(2) { font-size: 14px; padding-inline: 8px; overflow-wrap: anywhere }
+  body { font-size: 15px }
+  .teach, #ideaBody { font-size: 15.5px }
+  .meta { justify-content: flex-start }
+  .meta::before { display: none }
+  pre { font-size: 14.5px; padding-left: 46px }
+  pre::before { width: 36px; font-size: 13px }
+  pre.num .ln::before { left: -46px; width: 36px }
+  .teach .ask { grid-template-columns: minmax(0, 1fr); font-size: 16px }
+  .teach .ask b { justify-self: start; padding: 9px 12px }
+  .teach .ask span { padding: 10px 12px }
+  .teach .rule { font-size: 16.5px; padding-inline: 14px }
+  .teach .rule h4.part { margin-inline: 0; padding-inline: 0 }
+  .teach .lesson-map button.goto { grid-template-columns: 38px minmax(0, 1fr) auto }
+  .teach section.idea { box-shadow: none }
+  main { box-shadow: none }
+  .meta > span + span { border: 0 }
+}
+main, .plate, .btn, .opt, pre, .fb, .tip, .warn, dialog, textarea, input[type="text"], .forecast, .chip, .navbtn, .kind { border-radius: 0 }

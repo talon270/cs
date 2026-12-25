@@ -186,4 +186,36 @@ LINES: dict[str, str] = {
         r'''End `main` and report 0 to the system, which means "finished without error".''',
     r'''printf("%.0f %.0f %.0f %.0f\n", ceil(3.0), floor(3.0), ceil(2.1), floor(-2.5));''':
         r'''Print four rounded values. `ceil` rounds up and `floor` rounds down, but a whole number stays as it is. So `ceil(3.0)` is 3, not 4. `floor(-2.5)` is -3, the next whole number down. `%.0f` prints a double with no digits after the point.''',
+
+    # Added 2026-12-25 with the lesson’s last part
+    r'''// input: 340''':
+        r'''A comment, not code. It shows what the user types when the program runs.''',
+    r'''int total, fee;''':
+        r'''Make two `int` variables. `total` comes from the user. `fee` is set by exactly one of the three branches below.''',
+    r'''scanf("%d", &total);''':
+        r'''Read a whole number into `total`. This is the slanted box "read total".''',
+    r'''if (total >= 500)''':
+        r'''The first diamond. If the total is 500 or more, take the T arrow.''',
+    r'''fee = 0;''':
+        r'''The box on that T arrow. The other branches are skipped after it.''',
+    r'''else if (total >= 200)''':
+        r'''The second diamond. It sits on the F arrow of the first, so here the total is already known to be under 500.''',
+    r'''fee = 20;''':
+        r'''The box on the T arrow of the second diamond.''',
+    r'''fee = 50;''':
+        r'''The box at the end of both F arrows: the total is under 200.''',
+    r'''printf("fee %d\n", fee);''':
+        r'''All three paths meet here, at the slanted box "print fee". The line is outside the ladder, so it always runs.''',
+    r'''int x = 12, y = 3, r = 0;''':
+        r'''Set the inputs, and give `r` its starting value. `r` keeps this 0 if no box changes it.''',
+    r'''if (x > 10) {''':
+        r'''The first diamond. 12 > 10 is true. The `{` opens a body that holds the second diamond.''',
+    r'''if (y > 5)''':
+        r'''The second diamond. 3 > 5 is false, and its F arrow has no box, so nothing happens here.''',
+    r'''r = 1;''':
+        r'''The box on the T arrow of the second diamond. It does not run this time.''',
+    r'''r = 2;''':
+        r'''The box on the F arrow of the first diamond. The `}` before `else` ties it to `x > 10`, so it does not run either.''',
+    r'''printf("r = %d\n", r);''':
+        r'''Print `r`. No box ran, so it is still 0.''',
 }

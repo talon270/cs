@@ -31,7 +31,8 @@ from machines import (START_NOTE, T, Plate, Proof, cell, chest, chest_frames, el
 
 LESSON = Path(__file__).resolve().parent.parent / "learn" / "r09.html"
 CELLS = [html.unescape(c) for c in re.findall(r'<pre class="code"><code>(.*?)</code></pre>',
-                                               LESSON.read_text(encoding="utf-8"), re.S)]
+                                               # Idea 9, testing, has no plate: its cells come after these six.
+                                               LESSON.read_text(encoding="utf-8").split('<h3 data-id="r09.testing">')[0], re.S)]
 if len(CELLS) != 6:
     raise ValueError(f"learn/r09.html holds {len(CELLS)} code cells, not the 6 these plates prove")
 

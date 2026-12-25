@@ -99,6 +99,26 @@ PALETTES = {
   --warn:#E8B23E; --warn-rgb:232,178,62; --danger:#F2685C; --danger-rgb:242,104,92;
   --wash-1:rgba(63,209,190,.10); --wash-2:rgba(138,231,218,.05);
   --shadow:0 1px 2px rgba(0,0,0,.5), 0 8px 22px -10px rgba(0,0,0,.62); --ring-focus:#8AE7DA;""",
+
+    # ---- c.html · Docket, cream and near-black with one red ------------------
+    # The colours of the C and DS drills (drill/palette-c.css, palette-c-dark.css),
+    # under this file's names. The names after --ring-focus are read only by
+    # skin_docket.css. --line-strong is also a text colour here (--dimmer), so it
+    # holds 4.5:1 on every panel.
+    "docket-light": """--bg:#F2F1EC; --surface:#F2F1EC; --border:#0A0A0A; --text:#0A0A0A; --text-dim:#55534C;
+  --accent:#B51010; --accent-lt:#DEDCD3; --accent-dk:#8E0C0C; --accent-ink:#8E0C0C; --accent-rgb:181,16,16;
+  --surface-2:#E8E6DF; --surface-3:#DEDCD3; --line-strong:#5F5C50; --text-strong:#0A0A0A; --bg-deep:#DEDCD3;
+  --accent-text:#FFFFFF; --on-accent-ink:#FFFFFF; --good:#0A0A0A; --good-rgb:10,10,10;
+  --warn:#B51010; --warn-rgb:181,16,16; --danger:#B51010; --danger-rgb:181,16,16;
+  --wash-1:#DEDCD3; --wash-2:#E8E6DF; --shadow:none; --ring-focus:#E61919;
+  --mark:#E61919; --turn:#E61919; --ghost:#89856F; --sunk:#DEDCD3; --term:#0A0A0A; --term-ink:#F2F1EC;""",
+    "docket-dark": """--bg:#090909; --surface:#090909; --border:#EAEAEA; --text:#EAEAEA; --text-dim:#A3A39D;
+  --accent:#FF5A5A; --accent-lt:#1F1F1F; --accent-dk:#FF5A5A; --accent-ink:#FF5A5A; --accent-rgb:255,90,90;
+  --surface-2:#131313; --surface-3:#1F1F1F; --line-strong:#A3A39D; --text-strong:#EAEAEA; --bg-deep:#1F1F1F;
+  --accent-text:#090909; --on-accent-ink:#090909; --good:#EAEAEA; --good-rgb:234,234,234;
+  --warn:#FF5A5A; --warn-rgb:255,90,90; --danger:#FF5A5A; --danger-rgb:255,90,90;
+  --wash-1:#1F1F1F; --wash-2:#131313; --shadow:none; --ring-focus:#FF2A2A;
+  --mark:#FF2A2A; --turn:#E61919; --ghost:#6B6B6B; --sunk:#1F1F1F; --term:#262626; --term-ink:#FFFFFF;""",
 }
 
 # Non-colour variables kept from cheet.html's :root verbatim.
@@ -549,6 +569,13 @@ JS = """
     } catch (e2) {}
   }
 
+  /* Another tab or page saved: adopt its copy, so this page's next save can't
+     write its stale state over the other's progress (bridge.html writes into
+     this key too). No repaint: what is on screen updates on the next reload. */
+  window.addEventListener("storage", function (e) {
+    if (e.key !== KEY || !e.newValue) return;
+    try { state = migrate(JSON.parse(e.newValue)); } catch (e2) {}
+  });
   var storageOK = true;
   function save() {
     try {

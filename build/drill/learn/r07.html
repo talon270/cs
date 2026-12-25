@@ -1,5 +1,5 @@
 <div class="lesson-map"><b>What you need first:</b> rounds 5–6 (loops, arrays). A <b>function</b> is a named piece of code you can run from anywhere by calling its name. <code>printf</code> and <code>sqrt</code> are functions someone else wrote; this round is about writing your own, and about the rule that surprises everyone once: a function gets <b>copies</b> of its arguments.
-<ol><li>Calling a function: where control goes</li><li>Defining one: header, body, return</li><li>Return values, and void</li><li>Prototypes: declaring before use</li><li>Pass by value: the function gets a copy</li><li>Local variables, scope and lifetime</li><li>Global variables and shadowing</li><li>static locals</li><li>Passing arrays</li><li>Library functions, and gets</li><li>Building with functions</li></ol></div>
+<ol><li>Calling a function: where control goes</li><li>Defining one: header, body, return</li><li>Return values, and void</li><li>Prototypes: declaring before use</li><li>Pass by value: the function gets a copy</li><li>Local variables, scope and lifetime</li><li>Global variables and shadowing</li><li>static locals</li><li>Passing arrays</li><li>Library functions, and gets</li><li>Building with functions</li><li>Top-down design, and stubs</li></ol></div>
 
 <h3>1. Calling a function: where control goes</h3>
 <!--plate:r07.call-->
@@ -321,3 +321,58 @@ int main(void)
 <p>The habit the deck ends on is the right one: <b>read and print in main, compute in functions</b>. A function that takes parameters and returns a value can be tested on its own, called twice, and reused; one that reads from the keyboard and prints can only be run.</p>
 <h4 class="part">The rule</h4>
 <p>Compute in functions that take parameters and return values; read and print in main.</p>
+
+<h3 data-id="r07.topdown">12. Top-down design, and stubs</h3>
+<p><b>Top-down design</b> starts from the whole problem and splits it until every piece is one small function. The outline calls the splitting <b>stepwise refinement</b>: each step replaces one vague line with a few exact ones. Take this problem: is 29/2/2024 a real date?</p>
+<table><tr><th>Level</th><th>The question</th><th>What it still needs</th></tr>
+<tr><td>1</td><td>Is d/m/y a real date?</td><td>the number of days in month m</td></tr>
+<tr><td>2</td><td>How many days are in month m of year y?</td><td>whether y is a leap year</td></tr>
+<tr><td>3</td><td>Is y a leap year?</td><td>nothing: it is one line of arithmetic (round 4)</td></tr></table>
+<p>Write the top level first, as if the functions below it already existed. Prototypes (idea 4) let it compile. A <b>stub</b> stands in for a function you have not written yet: it has the right header and returns a simple answer. So the program builds and runs from the first step.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int valid(int d, int m, int y);
+int days_in(int m, int y);
+int is_leap(int y);
+
+int main(void)
+{
+    printf("%d %d %d\n", valid(29, 2, 2024), valid(31, 4, 2025), valid(29, 2, 2000));
+    return 0;
+}
+
+int valid(int d, int m, int y)
+{
+    return m &gt;= 1 &amp;&amp; m &lt;= 12 &amp;&amp; d &gt;= 1 &amp;&amp; d &lt;= days_in(m, y);
+}
+
+int days_in(int m, int y)
+{
+    if (m == 2)
+        return is_leap(y) ? 29 : 28;
+    if (m == 4 || m == 6 || m == 9 || m == 11)
+        return 30;
+    return 31;
+}
+
+int is_leap(int y)
+{
+    return y == 2024;          /* a stub: right for one year only */
+}</code></pre><pre class="out"><code>1 0 0</code></pre>
+<p>The first two answers are right. The third is wrong: 2000 was a leap year. That is expected, because <code>is_leap</code> is still a stub. Write the real one, and test it alone before you put it in:</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int is_leap(int y)
+{
+    return (y % 4 == 0 &amp;&amp; y % 100 != 0) || y % 400 == 0;
+}
+
+int main(void)
+{
+    printf("%d %d %d %d\n", is_leap(2024), is_leap(2025), is_leap(1900), is_leap(2000));
+    return 0;
+}</code></pre><pre class="out"><code>1 0 0 1</code></pre>
+<p>With this in place of the stub, the date program prints 1 0 1. Nothing else had to change, because <code>days_in</code> uses only the header of <code>is_leap</code>, not its body.</p>
+<details class="check"><summary>When do you stop splitting?</summary><p>When a function does one job and you can write its body without a new question. If you need the word "and" to say what it does, it is probably two functions.</p></details>
+<h4 class="part">The rule</h4>
+<p>Write main first, as calls to functions that do not exist yet. Split each one until it does one job. Use stubs for the missing parts, so that the program runs after every step.</p>

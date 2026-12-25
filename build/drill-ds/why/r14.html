@@ -1,0 +1,68 @@
+<section data-id="r14.parent-of">
+<p><b>The idea.</b> From index 0, the parent of i is (i − 1) / 2, rounded down, and the children of p are 2p + 1 and 2p + 2.</p>
+<p>(13 − 1) / 2 = 6, and the children of 6 are 13 and 14, which checks it. None of 7, 5 and 12 has 13 as 2p + 1 or 2p + 2: their children are 15 and 16, 11 and 12, and 25 and 26.</p>
+</section>
+<section data-id="r14.build-result">
+<p><b>The idea.</b> Bottom up sifts every node with a child, last one first, and each sift swaps with the larger child until the key wins.</p>
+<p>8 keys: start at index 3 (59, child 31): no swap. Index 2 (23, children 42 and 64): swap with 64. Index 1 (38, children 59 and 9): swap with 59; at index 3 it beats 31 and stops. Index 0 (15, children 59 and 64): swap with 64; at index 2 its children are 42 and 23, so swap with 42. Result 64 59 42 38 9 15 23 31. The other options swap with the wrong child or stop a level early.</p>
+</section>
+<section data-id="r14.after-take">
+<p><b>The idea.</b> Remove-max moves the last key to the root and sifts it down, always toward the larger child.</p>
+<p>74 leaves; 18 goes to index 0. Its children are 62 and 35: swap with 62. At index 1 its children are 26 and 49: swap with 49. At index 4 it has no children in a heap of five. Result 62 49 35 26 18. 62 35 49 26 18 swaps with the wrong child at the second step; 18 62 35 26 49 forgets to sift.</p>
+</section>
+<section data-id="r14.which-heap">
+<p><b>The idea.</b> Check each key against its parent at (i − 1) / 2.</p>
+<p>91 66 83 24 51 79: 66 and 83 are under 91, 24 and 51 under 66, 79 under 83. A heap. In 91 66 83 70 51 79, 70 sits under 66. In 91 83 66 51 24 79, 79 sits under 66. In 66 91 83 …, the root is smaller than its child 91. The checker printed 1000.</p>
+</section>
+<section data-id="r14.heap-facts">
+<p><b>The idea.</b> The order rule runs only from parent to child, so the root holds the maximum and nothing else about the order is fixed.</p>
+<p>True: the largest key, 90, was at index 0. True: the smallest key was at index 7, and 2·7 + 1 = 15 is past the 10 keys, so it has no children; with distinct keys, a node with a child is larger than that child, so it cannot be the smallest. False: the heap 90 54 81 7 26 33 is not sorted. True: 10 keys fill levels of 1, 2, 4 and 3 nodes, height 3. False: in that heap the second largest, 81, is at index 2.</p>
+</section>
+<section data-id="r14.sort-facts">
+<p><b>The idea.</b> Heap sort moves the largest key to the back, pass after pass, and its long-distance swaps can reorder equal keys.</p>
+<p>True: the sort printed 9 18 33 41 52 64 77. False: sorting 51, 32, 52, 13 on the tens digit gave 13 32 52 51, so the two 5s swapped their order. True: after one pass 77 was in the last cell. False: an already sorted array made 16 swaps, because the build turns it upside down first. True: building a heap from 1,000 keys in three different orders never took 1,000 swaps. Three orders are a spot check, not a proof; the proof is the count in the lesson: about n/4 nodes sink at most 1 level, n/8 at most 2, and that sum stays below n.</p>
+</section>
+<section data-id="r14.queue-claims">
+<p><b>The idea.</b> A heap keeps the maximum at index 0, and nothing more: the rest of the array depends on the order of operations.</p>
+<p>True: inserting 99 swapped it past 61 and 70 to index 0. True: repeated remove-max printed 83 71 56 40 29 14. False: removing 90 from 90 80 50 70 60 40 and inserting it again gave 90 70 80 40 60 50, a different heap of the same keys. True: the largest key is <code>heap[0]</code>, one read.</p>
+</section>
+<section data-id="r14.up-trace">
+<p><b>The idea.</b> A new key goes in the next cell and rises while it beats its parent at (at − 1) / 2.</p>
+<p>27 alone. 64 at index 1 beats 27 and swaps. 19 at index 2 is below 64. 52 at index 3 beats its parent 27 (index 1) and swaps, then stops under 64. 81 at index 4 beats 52, then 64, and reaches the root. 36 at index 5 beats its parent 19 (index 2), then stops under 81.</p>
+</section>
+<section data-id="r14.sort-passes">
+<p><b>The idea.</b> Each pass swaps the root to the back and sifts the shorter heap.</p>
+<p>The build gives 73 59 46 38 17 12 29. Pass 1 swaps 73 to cell 6; 29 sinks past 59 and 38: 59 38 46 29 17 12 73. Pass 2 swaps 59 to cell 5; 12 sinks past 46: 46 38 12 29 17 59 73. Pass 3 swaps 46 to cell 4; 17 sinks past 38 and 29: 38 29 12 17 46 59 73. <code>sink</code> stops at <code>end</code>, so 59 and 73 never move back.</p>
+</section>
+<section data-id="r14.array-copy">
+<p><b>The idea.</b> An array is not assignable in C: <code>copy.keys = full.keys</code> is a compile error.</p>
+<p>gcc says "assignment to expression with array type", clang "array type 'int[8]' is not assignable", both on that line. Copy the whole struct with <code>copy = full;</code>, which copies the array inside it, or copy the cells one by one. Nothing prints, because nothing ran.</p>
+</section>
+<section data-id="r14.null-heap">
+<p><b>The idea.</b> A function that can return NULL must be checked before its result is used.</p>
+<p>jobs has 3 keys and mail 2, so the first call returns jobs and 58 prints. mail and late both have 2, so <code>busier</code> returns NULL, and <code>-&gt;keys[0]</code> reads through it on the second <code>printf</code> line. The program dies there.</p>
+</section>
+<section data-id="r14.fix-left-child">
+<p><b>The idea.</b> From index 0, the left child is 2i + 1. 2i is the rule for a heap stored from index 1.</p>
+<p>With <code>left = 2 * here</code>, the root's "left child" is itself, and node 2's children are taken as 4 and 5 instead of 5 and 6, so 50 at index 6 is never compared with its parent: the result 61 42 27 33 8 15 50 has 50 below 27. With <code>2 * here + 1</code> the build gives 61 42 50 33 15 27 8.</p>
+</section>
+<section data-id="r14.fix-sort-size">
+<p><b>The idea.</b> After a pass, the heap is the cells before <code>end</code>; the sift must not see the sorted tail.</p>
+<p><code>sift_down(heap, n, 0)</code> lets the sift reach the keys already swapped to the back, and it pulls the largest of them up again, pass after pass. The array ends in decreasing order, 81 68 57 34 23 16. Passing <code>end</code> keeps the tail out, and the sort prints 16 23 34 57 68 81.</p>
+</section>
+<section data-id="r14.code-sift-up">
+<p><b>The idea.</b> Compare with the parent at (here − 1) / 2, swap while the key is larger, stop at the root.</p>
+<p>The test inserts eight keys one at a time and expects 97 72 90 38 61 15 44 8; then it sifts 45 up one level in 50 40 30 45. Comparing with the wrong parent index, or stopping after one swap, leaves 97 short of the root.</p>
+</section>
+<section data-id="r14.code-sift-down">
+<p><b>The idea.</b> Pick the larger of the children that exist (index below n), swap while it beats the key, follow the key down.</p>
+<p>The test's first array has a 95 at index 7, outside the heap of 7: an answer that reads the child at index n pulls it in. The second array has a 99 at index 3, outside a heap of 3. Swapping always with the left child, instead of the larger, puts 53 above 79 in the first line.</p>
+</section>
+<section data-id="r14.code-heap-sort">
+<p><b>The idea.</b> Build, then n − 1 passes: swap index 0 to the back, sift the heap one cell shorter.</p>
+<p>The test's array sits in a struct with three guard values after it, so an answer that swaps with cell n, or sifts with n instead of <code>end</code>, changes a guard or the order, and the second printed line shows it. It also sorts one key (nothing to do) and three equal keys among four.</p>
+</section>
+<section data-id="r14.code-is-heap">
+<p><b>The idea.</b> A heap holds when every key from index 1 on is at most its parent at (i − 1) / 2.</p>
+<p>The test asks the first 6 cells of <code>good</code> (a heap), then all 7 (99 is under 73: not), three equal keys (a heap: "at most" allows equal), a heap with 52 under 47 (not), 40 above 51 (not), and arrays of 1 and 0 keys (heaps). Reading index n, one past the end, sees the 99 when asked about 6 cells.</p>
+</section>

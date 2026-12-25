@@ -191,4 +191,38 @@ LINES: dict[str, str] = {
         r"End `main` with the failure status. A script that ran the program can read it. `EXIT_FAILURE` is a name from `stdlib.h` for a non-zero value.",
     r"return EXIT_SUCCESS;":
         r"End `main` with the success status. The failure branch returns first, so this line runs only if the open worked. Here the file is missing, so it never runs.",
+
+    # Added 2026-12-25 with the lesson’s last part
+    r'''int marks[3] = {70, 1000000, -5}, back[3] = {0};''':
+        r'''Two arrays of 3 ints. `marks` goes out to the file, and `back` receives what comes in.''',
+    r'''FILE *f = fopen("marks.bin", "wb");''':
+        r'''Open a file for writing bytes. The `b` means binary. On Linux it changes nothing. On Windows, text mode would alter some bytes.''',
+    r'''size_t put = fwrite(marks, sizeof marks[0], 3, f);''':
+        r'''Copy 3 items of 4 bytes each from `marks` to the file. The array name is already an address. The call returns the number of items written, as a `size_t`.''',
+    r'''f = fopen("marks.bin", "rb");''':
+        r'''Open the same file for reading bytes.''',
+    r'''size_t got = fread(back, sizeof back[0], 3, f);''':
+        r'''Copy 3 items from the file into `back`. The four arguments mean the same as in `fwrite`. The call returns how many items really came in.''',
+    r'''printf("%zu out, %zu in: %d %d %d\n", put, got, back[0], back[1], back[2]);''':
+        r'''Print both counts and the three values. `%zu` is the format for `size_t`. The values came back exactly.''',
+    r'''struct student { char name[12]; int mark; };''':
+        r'''A record with a fixed size: 12 bytes of name and 4 of mark. The name is an array inside the record, not a pointer to text elsewhere.''',
+    r'''struct student all[3] = {{"Asha", 81}, {"Bo", 67}, {"Cyd", 90}}, s;''':
+        r'''Three records to save, and one empty record `s` to read into.''',
+    r'''FILE *f = fopen("class.bin", "wb");''':
+        r'''Open the class file for writing bytes.''',
+    r'''fwrite(all, sizeof all[0], 3, f);''':
+        r'''Write all three records with one call.''',
+    r'''f = fopen("class.bin", "rb");''':
+        r'''Open it again for reading.''',
+    r'''while (fread(&s, sizeof s, 1, f) == 1)''':
+        r'''Read one record per pass into `s`. `&s` is its address. `fread` returns 1 while a whole record came in, and 0 at the end of the file.''',
+    r'''printf("%s %d\n", s.name, s.mark);''':
+        r'''Print the record that was just read.''',
+    r'''fseek(f, 2 * (long)sizeof s, SEEK_SET);''':
+        r'''Jump to the byte where record 2 starts, counted from the start of the file. The position is a `long`, so the size is cast to `long` first.''',
+    r'''if (fread(&s, sizeof s, 1, f) == 1)''':
+        r'''Read one record from there, and check that it arrived.''',
+    r'''printf("record 2: %s\n", s.name);''':
+        r'''Print its name. Records count from 0, so record 2 is the third one.''',
 }

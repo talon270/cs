@@ -1,0 +1,239 @@
+<div class="lesson-map"><b>What you need first:</b> recursion and its call tree (the <a href="c-drill.html">C drill</a>, round 11), round 1's step counting, round 9's greedy algorithms and round 11's merge sort. <b>No lecture on disk teaches this round.</b> The CSD102 outline lists dynamic programming among its design strategies, and no slide on disk mentions it, so this round teaches the textbook method on textbook problems. Every output below was run, but the course may pick other problems; when it does, trust the course. <b>Dynamic programming</b> (DP) solves a problem whose recursion asks the same smaller question many times, by answering each smaller question once and keeping the answer.
+<ol><li>Overlapping subproblems</li><li>Memoization: top down</li><li>Tabulation: bottom up</li><li>The recipe</li><li>Fewest coins, and where greedy fails</li><li>Longest common subsequence</li><li>0/1 knapsack</li><li>DP, divide and conquer, greedy</li></ol></div>
+
+<h3 data-id="r15.overlap">1. Overlapping subproblems</h3>
+<p>The Fibonacci numbers are fib(0) = 0, fib(1) = 1 and fib(n) = fib(n − 1) + fib(n − 2). Written as that recursion, <code>fib(n)</code> calls <code>fib(n − 2)</code> twice (once directly, once inside <code>fib(n − 1)</code>), <code>fib(n − 3)</code> three times and <code>fib(n − 4)</code> five times. The counts follow the Fibonacci numbers: <code>fib(n − k)</code> is called fib(k + 1) times. The same <b>subproblem</b> is solved again and again. The number of calls grows like fib(n) itself, about 1.6<sup>n</sup>.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+long calls = 0;
+
+long fib(int n) {
+    calls++;
+    if (n &lt; 2)
+        return n;
+    return fib(n - 1) + fib(n - 2);
+}
+
+int main(void) {
+    for (int n = 10; n &lt;= 30; n += 5) {
+        calls = 0;
+        long value = fib(n);
+        printf("fib(%d) = %ld after %ld calls\n", n, value, calls);
+    }
+    return 0;
+}</code></pre><pre class="out"><code>fib(10) = 55 after 177 calls
+fib(15) = 610 after 1973 calls
+fib(20) = 6765 after 21891 calls
+fib(25) = 75025 after 242785 calls
+fib(30) = 832040 after 2692537 calls</code></pre><p>Each 5 added to n multiplies the calls by about 11. fib(30) makes 2.7 million calls, but there are only 31 different questions, fib(0) to fib(30). That gap, many calls and few distinct subproblems, is what DP removes.</p>
+<div class="warn"><b>Not every recursion overlaps.</b> Merge sort splits an array into halves that share no element, so each subproblem is solved once and a table would never be read. DP pays only when subproblems repeat.</div>
+<details class="check"><summary>How many times does plain <code>fib(5)</code> call <code>fib(2)</code>?</summary><p>3. fib(5) calls fib(4) and fib(3); fib(4) calls fib(3) and fib(2); each fib(3) calls fib(2). So fib(2) is reached once from fib(4) and once from each of the two fib(3) calls.</p></details>
+
+<h3 data-id="r15.memo">2. Memoization: top down</h3>
+<p><b>Memoization</b> keeps the recursion and adds a table: before computing, look the answer up; after computing, store it. Each subproblem is now computed once, and every later call is a lookup. The table here is a global array, so it starts all 0, and 0 means "not computed yet" (every fib(n) for n ≥ 2 is positive, so 0 cannot be a real answer).</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+long calls = 0;
+long known[100];
+
+long fib(int n) {
+    calls++;
+    if (n &lt; 2)
+        return n;
+    if (known[n] != 0)
+        return known[n];
+    known[n] = fib(n - 1) + fib(n - 2);
+    return known[n];
+}
+
+int main(void) {
+    long value = fib(30);
+    printf("fib(30) = %ld after %ld calls\n", value, calls);
+    calls = 0;
+    value = fib(31);
+    printf("fib(31) = %ld after %ld more calls\n", value, calls);
+    return 0;
+}</code></pre><pre class="out"><code>fib(30) = 832040 after 59 calls
+fib(31) = 1346269 after 3 more calls</code></pre><p>59 calls instead of 2.7 million: each fib(k) for k from 2 to 30 is computed once and makes two calls. fib(31) then costs 3 calls, because fib(30) and fib(29) are already in the table.</p>
+<div class="warn"><b>Store before you return.</b> A memo function that looks the table up but returns <code>fib(n - 1) + fib(n - 2)</code> without writing it into the table gets the right number at the old exponential cost. The answer alone cannot show the bug; a call count can.</div>
+<details class="check"><summary>Why does the memoized <code>fib(n)</code> make about 2n calls, not n?</summary><p>Each of the n − 1 subproblems fib(2) to fib(n) is computed once and makes two calls, one of which is answered from the table or a base case. Two calls per subproblem, plus the first.</p></details>
+
+<h3 data-id="r15.table">3. Tabulation: bottom up</h3>
+<p><b>Tabulation</b> drops the recursion: fill the table in an order where every cell's inputs are already filled, smallest subproblem first. No call stack, no "not computed yet" marker, and the loop shows the cost at a glance.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int main(void) {
+    long table[41];
+    table[0] = 0;
+    table[1] = 1;
+    for (int k = 2; k &lt;= 40; k++)
+        table[k] = table[k - 1] + table[k - 2];
+    printf("table: fib(40) = %ld\n", table[40]);
+
+    long older = 0, newer = 1;
+    for (int k = 2; k &lt;= 40; k++) {
+        long next = older + newer;
+        older = newer;
+        newer = next;
+    }
+    printf("two values: fib(40) = %ld\n", newer);
+    return 0;
+}</code></pre><pre class="out"><code>table: fib(40) = 102334155
+two values: fib(40) = 102334155</code></pre><p>The loop runs 39 times: O(n) time. Since each cell reads only the two before it, the second version keeps just those two values: O(1) memory.</p>
+<div class="warn"><b>The order of the loop matters.</b> <code>table[k]</code> reads <code>table[k - 1]</code> and <code>table[k - 2]</code>, so k must go up. A loop that runs down from 40 reads cells not yet filled. And a variable-length array cannot take an initializer in C11: <code>long table[n + 1] = {0};</code> is a compile error, so fill the base cells by hand, or use a fixed size.</div>
+<details class="check"><summary>A cell <code>t[k]</code> is computed from <code>t[k + 1]</code> and <code>t[k + 2]</code>. Which way must the loop run?</summary><p>Down: from the largest k to the smallest, so the two cells above k are filled first.</p></details>
+
+<h3 data-id="r15.recipe">4. The recipe</h3>
+<p>A DP solution is four decisions, made before any code:</p>
+<table><tr><th>Decision</th><th>Question</th><th>Stairs, 1 or 2 steps at a time</th></tr>
+<tr><td>State</td><td>What does one cell mean?</td><td><code>ways[k]</code> = ways to climb k stairs</td></tr>
+<tr><td>Recurrence</td><td>How is a cell built from smaller ones?</td><td>the last step was 1 or 2: <code>ways[k] = ways[k − 1] + ways[k − 2]</code></td></tr>
+<tr><td>Base cases</td><td>Which cells need no recurrence?</td><td><code>ways[0] = 1</code> (do nothing), <code>ways[1] = 1</code></td></tr>
+<tr><td>Order and answer</td><td>Which way to fill, and which cell is the answer?</td><td>k upward; the answer is <code>ways[n]</code></td></tr></table>
+<p>The recurrence is only correct if the problem has <b>optimal substructure</b>: the best (or the count) for a problem is built from the best (or the counts) for its subproblems. Counting the ways by their last step is the habit: every way to climb k stairs ends with a step of 1 or of 2, and the two groups do not overlap.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int main(void) {
+    int open[5][5] = {{1, 1, 1, 1, 1},
+                      {1, 0, 1, 1, 1},
+                      {1, 1, 1, 0, 1},
+                      {1, 1, 1, 1, 1},
+                      {0, 1, 1, 1, 1}};
+    long paths[5][5];
+    for (int row = 0; row &lt; 5; row++)
+        for (int col = 0; col &lt; 5; col++) {
+            if (!open[row][col])
+                paths[row][col] = 0;
+            else if (row == 0 &amp;&amp; col == 0)
+                paths[row][col] = 1;
+            else
+                paths[row][col] = (row &gt; 0 ? paths[row - 1][col] : 0) + (col &gt; 0 ? paths[row][col - 1] : 0);
+        }
+    for (int row = 0; row &lt; 5; row++) {
+        for (int col = 0; col &lt; 5; col++)
+            printf("%3ld", paths[row][col]);
+        printf("\n");
+    }
+    return 0;
+}</code></pre><pre class="out"><code>  1  1  1  1  1
+  1  0  1  2  3
+  1  1  2  0  3
+  1  2  4  4  7
+  0  2  6 10 17</code></pre><p>The same recipe in two dimensions: the number of paths from the top-left corner to each cell, moving only right or down, around the blocked cells (0 in <code>open</code>). A path into a cell came from above or from the left, so a cell is the sum of those two; a blocked cell has 0. Row by row, left to right, fills every cell after its inputs. 17 paths reach the bottom-right corner.</p>
+<details class="check"><summary>For the stairs, what would <code>ways[k]</code> be if steps of 1, 2 or 3 were allowed?</summary><p><code>ways[k − 1] + ways[k − 2] + ways[k − 3]</code>, for k ≥ 3, with <code>ways[0] = 1</code>, <code>ways[1] = 1</code>, <code>ways[2] = 2</code>.</p></details>
+
+<h3 data-id="r15.coins">5. Fewest coins, and where greedy fails</h3>
+<p>Make an amount from coin values, as many of each as needed, with the fewest coins. The <b>greedy</b> rule takes the largest coin that fits, again and again. It is right for many coin sets and wrong for some. DP is right for every set: <code>best[s]</code> = fewest coins for s; the last coin used was some coin c, so <code>best[s] = 1 + min over c of best[s − c]</code>, with <code>best[0] = 0</code>.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int main(void) {
+    int coin[] = {1, 3, 4};
+    int best[11], first[11];
+    best[0] = 0;
+    for (int sum = 1; sum &lt;= 10; sum++) {
+        best[sum] = sum + 1;
+        for (int pick = 0; pick &lt; 3; pick++)
+            if (coin[pick] &lt;= sum &amp;&amp; best[sum - coin[pick]] + 1 &lt; best[sum]) {
+                best[sum] = best[sum - coin[pick]] + 1;
+                first[sum] = coin[pick];
+            }
+    }
+    for (int sum = 1; sum &lt;= 10; sum++) {
+        printf("%2d: %d coins:", sum, best[sum]);
+        for (int left = sum; left &gt; 0; left -= first[left])
+            printf(" %d", first[left]);
+        int greedy = 0;
+        for (int left = sum, pick = 2; left &gt; 0; )
+            if (coin[pick] &lt;= left) {
+                left -= coin[pick];
+                greedy++;
+            } else
+                pick--;
+        printf("   greedy %d\n", greedy);
+    }
+    return 0;
+}</code></pre><pre class="out"><code> 1: 1 coins: 1   greedy 1
+ 2: 2 coins: 1 1   greedy 2
+ 3: 1 coins: 3   greedy 1
+ 4: 1 coins: 4   greedy 1
+ 5: 2 coins: 1 4   greedy 2
+ 6: 2 coins: 3 3   greedy 3
+ 7: 2 coins: 3 4   greedy 2
+ 8: 2 coins: 4 4   greedy 2
+ 9: 3 coins: 1 4 4   greedy 3
+10: 3 coins: 3 3 4   greedy 4</code></pre><p>With coins 1, 3 and 4, greedy makes 6 as 4 + 1 + 1, three coins; DP finds 3 + 3, two. The table also records which coin each best answer used last, so the coins can be read back by following <code>first</code> down to 0. The cost is O(amount × coin kinds).</p>
+<div class="warn"><b>Greedy is a guess that must be proven.</b> Round 9's greedy algorithms (Kruskal, Prim, Dijkstra) come with a proof that the local choice is safe. Fewest coins has no such proof for every coin set, and one counterexample is enough to show it.</div>
+<details class="check"><summary>With coins 1, 3 and 4, why is <code>best[6]</code> 2 and not 3?</summary><p>The candidates are 1 + best[5] = 3, 1 + best[3] = 2 and 1 + best[2] = 3. The smallest is 2: one 3 on top of the one coin that makes 3.</p></details>
+
+<h3 data-id="r15.lcs">6. Longest common subsequence</h3>
+<p>A <b>subsequence</b> keeps letters in order but may skip some: ACE is a subsequence of ABCDE. The <b>longest common subsequence</b> (LCS) of two strings is the longest string that is a subsequence of both. State: <code>t[i][j]</code> = LCS length of the first i letters of x and the first j of y. If those prefixes end in the same letter, it extends the LCS of the shorter prefixes: <code>t[i][j] = t[i − 1][j − 1] + 1</code>. Otherwise one of the two last letters is not used: <code>t[i][j] = max(t[i − 1][j], t[i][j − 1])</code>. Row 0 and column 0 are 0, the empty prefix.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+int main(void) {
+    const char *top = "STONE", *side = "NOTES";
+    int wide = strlen(top), tall = strlen(side);
+    int t[6][6];
+    for (int i = 0; i &lt;= tall; i++)
+        for (int j = 0; j &lt;= wide; j++) {
+            if (i == 0 || j == 0)
+                t[i][j] = 0;
+            else if (side[i - 1] == top[j - 1])
+                t[i][j] = t[i - 1][j - 1] + 1;
+            else
+                t[i][j] = t[i - 1][j] &gt; t[i][j - 1] ? t[i - 1][j] : t[i][j - 1];
+        }
+    printf("    ");
+    for (int j = 0; j &lt; wide; j++)
+        printf(" %c", top[j]);
+    printf("\n");
+    for (int i = 1; i &lt;= tall; i++) {
+        printf("  %c ", side[i - 1]);
+        for (int j = 1; j &lt;= wide; j++)
+            printf(" %d", t[i][j]);
+        printf("\n");
+    }
+    printf("LCS length %d\n", t[tall][wide]);
+    return 0;
+}</code></pre><pre class="out"><code>     S T O N E
+  N  0 0 0 1 1
+  O  0 0 1 1 1
+  T  0 1 1 1 1
+  E  0 1 1 1 2
+  S  1 1 1 1 2
+LCS length 2</code></pre><p>For strings of lengths m (<code>tall</code>, the side) and n (<code>wide</code>, the top), the table has (m + 1) × (n + 1) cells, each filled in O(1): O(mn) time. The bottom-right cell is the answer, 2 here: TE, OE and NE are all common subsequences of length 2, so one length can have more than one LCS behind it.</p>
+<div class="warn"><b>A 2-D table needs every row allocated.</b> <code>calloc(rows, sizeof(int *))</code> gives an array of NULL row pointers, not a grid; writing <code>grid[r][0]</code> through one of them crashes. Use a fixed-size array as here, or allocate each row.</div>
+<details class="check"><summary>What is the LCS length of ABC and CBA?</summary><p>1. Any one letter is common, but no two letters appear in the same order in both strings.</p></details>
+
+<h3 data-id="r15.knap">7. 0/1 knapsack</h3>
+<p>Items have weights and values; a bag holds a total weight W; each item is packed whole or not at all (<b>0/1</b>). State: <code>best[i][w]</code> = the best value from the first i items in a bag of w. Item i is either left out, <code>best[i − 1][w]</code>, or packed, <code>value + best[i − 1][w − weight]</code> when it fits. The table is (n + 1) × (W + 1), so the cost is O(nW).</p>
+<p>The rows only ever read the row before, so one array of W + 1 cells is enough, if each item's loop runs the capacity <b>downward</b>: then <code>best[w − weight]</code> still holds the previous item's row. Running it upward reads a cell this item has just improved, which packs the same item twice.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int main(void) {
+    int kg[] = {4, 3, 2};
+    int value[] = {9, 7, 4};
+    int down[10] = {0}, up[10] = {0};
+    for (int item = 0; item &lt; 3; item++) {
+        for (int room = 9; room &gt;= kg[item]; room--)
+            if (down[room - kg[item]] + value[item] &gt; down[room])
+                down[room] = down[room - kg[item]] + value[item];
+        for (int room = kg[item]; room &lt;= 9; room++)
+            if (up[room - kg[item]] + value[item] &gt; up[room])
+                up[room] = up[room - kg[item]] + value[item];
+    }
+    printf("bag 9, each item once: %d\n", down[9]);
+    printf("bag 9, loop run upward: %d\n", up[9]);
+    return 0;
+}</code></pre><pre class="out"><code>bag 9, each item once: 20
+bag 9, loop run upward: 21</code></pre><p>Downward, the best is 20: all three items, 9 kg. Upward, the loop reuses items and reports 21, which 0/1 packing cannot reach (three 3 kg items would be worth 21). Upward is the right loop only for the <b>unbounded</b> knapsack, where each item may be packed any number of times.</p>
+<div class="warn"><b>Best value per kg first is greedy, and it fails here too.</b> Take a 5 kg item worth 10, a 4 kg item worth 7 and a 3 kg item worth 5, in a 7 kg bag. By value per kg the 5 kg item comes first, and then nothing else fits: 10. The 4 and 3 kg items together are worth 12. Greedy by value per kg is right only for the <b>fractional</b> knapsack, where part of an item may be taken.</div>
+<details class="check"><summary>Why can O(nW) still be slow when W is a large number?</summary><p>W is a number in the input, written in about log W digits. Doubling the digits squares W, so the table can grow exponentially in the length of the input. The cost is fine when W is small.</p></details>
+
+<h3 data-id="r15.compare">8. DP, divide and conquer, greedy</h3>
+<table><tr><th>Strategy</th><th>Subproblems</th><th>Choice</th><th>Example from this drill</th></tr>
+<tr><td>Divide and conquer</td><td>independent, no overlap</td><td>solve all, combine</td><td>merge sort (round 11)</td></tr>
+<tr><td>Dynamic programming</td><td>overlapping, each solved once and stored</td><td>try every choice, keep the best</td><td>fewest coins, LCS, knapsack</td></tr>
+<tr><td>Greedy</td><td>one, after a choice that is never undone</td><td>the best-looking choice now, proven safe</td><td>Kruskal, Prim, Dijkstra (round 9)</td></tr></table>
+<p>The cost of a DP is <b>(number of states) × (work per state)</b>: fib is n × O(1), fewest coins is amount × kinds, LCS is m × n × O(1), knapsack is n × W × O(1). Count the states first; if they are few and the plain recursion is exponential, DP is the tool.</p>
+<details class="check"><summary>Why is merge sort not made faster by a memo table?</summary><p>Its subproblems are disjoint ranges of the array, each sorted exactly once, so the table would be written and never read.</p></details>

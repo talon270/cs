@@ -24,7 +24,7 @@
 </section>
 <section data-id="r01.exactly-n">
 <p><b>The idea.</b> Count passes from the bounds, then check by running. Each option was run for n = 12.</p>
-<ol><li><code>tick = 0; tick &lt; n</code>: 12 passes (0 to 11). Right.</li><li><code>tick = 1; tick &lt;= n</code>: 12 passes (1 to 12). Right.</li><li><code>tick += 2</code>: 6 passes, because it steps by two.</li><li><code>tick = 0; tick &lt;= n</code>: 13 passes. The <code>&lt;=</code> adds one.</li><li><code>tick = n; tick &gt; 0; tick--</code>: 12 passes counting down. Right.</li></ol>
+<ol><li><code>tick = 0; tick &lt; n</code>: 12 passes (0 to 11). Right.</li><li><code>tick = 1; tick &lt;= n</code>: 12 passes (1 to 12). Right.</li><li><code>tick &lt; 2 * n; tick += 2</code>: 12 passes. The range is twice as long and so is the step. Right.</li><li><code>tick = 0; tick &lt;= n</code>: 13 passes. The <code>&lt;=</code> adds one.</li><li><code>tick = n; tick &gt; 0; tick--</code>: 12 passes counting down. Right.</li></ol>
 </section>
 <section data-id="r01.doubling-test">
 <p><b>The idea.</b> A quadratic count about quadruples when n doubles. Each option was run for n = 10 and n = 20.</p>

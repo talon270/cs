@@ -52,7 +52,7 @@ printf("%d %d\n", (int)((char *)&amp;a[4] - (char *)&amp;a[0]), (int)sizeof a[0]
 printf("%zu %zu %zu\n", sizeof(int), sizeof(struct cell *), sizeof(struct cell));</code></pre>
 <pre class="out"><code>4 8 16</code></pre>
 <p>On this machine an <code>int</code> is 4 bytes and a pointer is 8. The node is 16, not 12: the compiler pads it so the pointer sits on an 8-byte boundary. A card never asks you for these sizes, since they depend on the machine.</p>
-<ul><li><b>The pointer is to <code>struct cell</code>, not <code>struct cell</code>.</b> A node that held another whole node would need infinite room, and the compiler says <code>incomplete type</code>.</li>
+<ul><li><b>The field is a pointer, <code>struct cell *link</code>, not a whole node, <code>struct cell link</code>.</b> A node that held another whole node would need infinite room, and the compiler says <code>incomplete type</code>.</li>
 <li><b>Inside the declaration, the name <code>cell</code> by itself does not exist yet.</b> <code>cell *link;</code> is an error, <code>unknown type name</code>. Write <code>struct cell *link;</code>. After <code>typedef struct cell { … } cell;</code> the short name works afterwards, as round 12 showed.</li>
 <li><b>Outside the declaration</b>, a variable needs <code>struct cell c;</code> unless you used the typedef.</li></ul>
 <div class="warn"><b>Naming.</b> The deck calls its node <code>struct Node</code> or <code>struct node</code> with fields <code>data</code> and <code>next</code>. This drill writes <code>struct cell</code> with <code>val</code> and <code>link</code>, so a card tests the idea and not a remembered snippet. The idea is the same, and exam code may use any names.</div>
@@ -111,7 +111,7 @@ empty list: nothing above</code></pre>
 <pre class="code"><code>for (p = head; p != NULL; p = p-&gt;link) {
     /* use p-&gt;val */
 }</code></pre>
-<ul><li><b>The test is <code>p != NULL</code></b>: stop when there is no node. It visits every node, and on an empty list it visits none.</li>
+<ul><li><b>The test is <code>p != NULL</code></b>: stop when there is no node. It visits every node, and on an empty list it visits none. A pointer alone as a test, as in <code>for (p = head; p; p = p-&gt;link)</code>, means the same: <code>p</code> alone means <code>p != NULL</code>.</li>
 <li><b><code>p-&gt;link != NULL</code> is a different test</b>: it stops <b>on</b> the last node instead of after it. Use it only when you need that node itself, as in "find the last node". On an empty list it reads <code>NULL-&gt;link</code>, which crashes.</li>
 <li><b>Never walk with <code>head</code> itself</b> unless you have another pointer to the first node. <code>head = head-&gt;link</code> loses the front of the list for good.</li>
 <li>A walk is <b>O(n)</b>: one hop per node.</li></ul>
@@ -133,7 +133,7 @@ last=30</code></pre>
 <h3 data-id="r02.costs">8. Array against list</h3>
 <p>The deck calls this table exam material. The five rows:</p>
 <table><tr><th>Property</th><th>Array</th><th>Linked list</th></tr>
-<tr><td>Memory</td><td>contiguous</td><td>scattered</td></tr>
+<tr><td>Memory</td><td>contiguous (side by side in memory)</td><td>scattered</td></tr>
 <tr><td>Allocation</td><td>static, fixed at compile time</td><td>dynamic, at run time</td></tr>
 <tr><td>Size</td><td>fixed when declared</td><td>grows and shrinks freely</td></tr>
 <tr><td>Access by position</td><td>O(1)</td><td>O(n)</td></tr>
@@ -158,5 +158,5 @@ printf("hops=%d\n", hops);</code></pre>
 <tr><td><code>malloc(sizeof(struct cell *))</code> or <code>malloc(sizeof c)</code></td><td>the block is 8 bytes, the node needs 16: writing <code>link</code> overflows the heap block</td></tr>
 <tr><td>Walking with <code>head</code> and no spare pointer</td><td>the front of the list is lost, and the nodes leak</td></tr>
 <tr><td>A walk that reads <code>p-&gt;link</code> or <code>p-&gt;val</code> when p is NULL</td><td>a crash: reading through a null pointer</td></tr></table>
-<p>All four have a card in this round, and the cards run the broken program so you see what the machine does. Two of them do not always crash: the unset link and the short block may run to the end on a quiet day and fail on another. The sanitizers in this drill's checks catch them either way. Program output that happens to look right does not prove the code is right.</p>
+<p>All four have a card in this round, and the cards run the broken program so you see what the machine does. Two of them do not always crash: the unset link and the short block may run to the end on a quiet day and fail on another. The sanitizers in this drill's checks catch them either way. A <b>sanitizer</b> is a checker that gcc builds into the program when you add <code>-fsanitize=address</code>; it stops the run at a bad memory access. Program output that happens to look right does not prove the code is right.</p>
 <details class="check"><summary>A program prints the right list but forgot to set one node's link. Is it correct?</summary><p>No. It worked because the garbage in that field happened to be NULL. On another run or machine it can be anything.</p></details>

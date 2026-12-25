@@ -69,7 +69,7 @@
 </section>
 <section data-id="r03.write-remove">
 <p><b>The idea.</b> Find the first match, unlink it, free it. Handle the case where it is the first node, and the case where it is absent.</p>
-<p>The list starts as 6 → 9 → 3 → 6. Removing 6 deletes the first one: <code>9 3 6</code>. Removing 3 gives <code>9 6</code>. Removing 90 changes nothing. The pointer-to-pointer walk in the model answer treats the head like any other link, so it needs no separate first-node branch; a <code>prev</code>/<code>now</code> version is also right.</p>
+<p>The list starts as 6 → 9 → 3 → 6. Removing 6 deletes the first one: <code>9 3 6</code>. Removing 3 gives <code>9 6</code>. Removing 90 changes nothing. The model answer walks with <code>prev</code> one step behind <code>now</code>, as idea 9 does. When the first node matches, <code>prev</code> is NULL, so the head moves instead. A walk with a pointer to the link, <code>struct cell **</code>, is also right.</p>
 </section>
 <section data-id="r03.write-reverse">
 <p><b>The idea.</b> Three pointers: <code>behind</code>, <code>now</code>, <code>ahead</code>. Save the rest, flip the link, advance both, and finish with the head at <code>behind</code>.</p>

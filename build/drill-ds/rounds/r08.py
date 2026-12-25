@@ -476,9 +476,9 @@ printf("%d\n", nodes);"""), stdout="34")),
          opts=["A tree with 12 vertices has 11 edges",
                "A complete graph on 7 vertices has 21 edges",
                "The degrees of a simple undirected graph can add up to an odd number",
-               "A connected graph with 8 vertices can have only 6 edges",
+               "A connected graph with 8 vertices has at least 7 edges",
                "A connected graph with 9 vertices and 9 edges contains a cycle"],
-         a=[0, 1, 4],
+         a=[0, 1, 3, 4],
          proofs=[
              dict(code=prog(12, TOUCH, r"""for (int at = 1; at < VERTS; at++)
     join(at, at / 2);
@@ -494,9 +494,9 @@ printf("%d reached, %d edges\n", reached, ends / 2);"""), stdout="12 reached, 11
              dict(code=prog(7, "", joins([(0, 1), (1, 2), (2, 3), (3, 0), (3, 4), (5, 6), (4, 6)])
                             + 'int sum = 0;\nfor (int at = 0; at < VERTS; at++)\n    for (struct arc *it = nbr[at]; it != NULL; it = it->rest)\n        sum++;\nprintf("%d %d\\n", sum, 2 * 7);'),
                   stdout="14 14"),
-             dict(code=prog(8, TOUCH, joins([(0, 1), (1, 2), (3, 4), (4, 5), (5, 6)])
-                            + 'touch(0);\nint reached = 0;\nfor (int at = 0; at < VERTS; at++)\n    reached += known[at];\nprintf("%d of %d reached with 5 edges\\n", reached, VERTS);'),
-                  stdout="3 of 8 reached with 5 edges"),
+             dict(code=prog(8, TOUCH, joins([(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6)])
+                            + 'touch(0);\nint reached = 0;\nfor (int at = 0; at < VERTS; at++)\n    reached += known[at];\nprintf("%d of %d reached with 6 edges\\n", reached, VERTS);'),
+                  stdout="7 of 8 reached with 6 edges"),
              dict(code=prog(9, TOUCH, joins([(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 7), (7, 8), (8, 4)])
                             + 'touch(0);\nint reached = 0, ends = 0;\nfor (int at = 0; at < VERTS; at++) {\n    reached += known[at];\n    for (struct arc *it = nbr[at]; it != NULL; it = it->rest)\n        ends++;\n}\nprintf("reached %d, edges %d, a tree has %d\\n", reached, ends / 2, VERTS - 1);'),
                   stdout="reached 9, edges 9, a tree has 8"),

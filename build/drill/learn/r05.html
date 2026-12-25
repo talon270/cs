@@ -1,5 +1,5 @@
 <div class="lesson-map"><b>What you need first:</b> round 4 (conditions). A <b>loop</b> runs the same statements again and again while a condition holds. Every loop has four parts, and almost every loop bug is one of the four being wrong: the <b>start</b>, the <b>condition</b>, the <b>update</b>, and the <b>body</b>.
-<ol><li>for</li><li>Tracing a loop by hand</li><li>while</li><li>do-while</li><li>break and continue</li><li>Nested loops</li><li>Loop patterns worth knowing cold</li><li>Traps: the semicolon, off-by-one, floats, overflow</li><li>Two slide errors, checked by running</li></ol></div>
+<ol><li>for</li><li>Tracing a loop by hand</li><li>while</li><li>do-while</li><li>break and continue</li><li>Nested loops</li><li>Loop patterns worth knowing cold</li><li>Traps: the semicolon, off-by-one, floats, overflow</li><li>Two slide errors, checked by running</li><li>Loops in a flowchart</li></ol></div>
 
 <h3>1. for</h3>
 <!--plate:r05.for-->
@@ -237,3 +237,31 @@ for (int count = 1; count &lt;= 10; ++count) {
     sum2 += t2;     t2 = t2 * x / count;       /* the series */
 }
 printf("deck %f, series %f\n", sum, sum2);</code></pre><pre class="out"><code>deck 3.828968, series 2.718282</code></pre>
+
+<h3 data-id="r05.flow-loop">10. Loops in a flowchart</h3>
+<p>Round 4 drew decisions. A loop needs no new shape. It is a diamond with an <b>arrow that goes back up</b> to something already drawn. This chart counts how many times n can be halved, dropping any remainder, before it reaches 1.</p>
+<!--flow:halve-->
+<p>To turn a chart like this into C:</p>
+<ol><li>Find the arrow that goes back up. The place it lands is the top of the loop.</li><li>The diamond on that path is the loop’s condition.</li><li>The boxes between the diamond and the back arrow are the body, in order.</li><li>The other arrow out of the diamond leads to the first line after the loop.</li></ol>
+<pre class="code"><code>// input: 20
+int n, steps = 0;
+scanf("%d", &amp;n);
+while (n &gt; 1) {
+    n = n / 2;
+    steps = steps + 1;
+}
+printf("%d\n", steps);</code></pre><pre class="out"><code>4</code></pre>
+<p>n goes 20, 10, 5, 2, 1: four halvings, then the condition is false. <b>Where the diamond sits decides which loop it is:</b></p>
+<table><tr><th>The diamond is</th><th>The body runs at least</th><th>In C</th></tr>
+<tr><td>above the body, as here</td><td>0 times</td><td><code>while</code>, or <code>for</code> when there is a counter</td></tr>
+<tr><td>below the body</td><td>once</td><td><code>do</code>-<code>while</code></td></tr></table>
+<p>Papers and textbooks also write an algorithm as <b>pseudocode</b>: plain words, laid out like code, with no semicolons and no types. The chart above in pseudocode:</p>
+<pre class="plain"><code>read n
+steps = 0
+while n &gt; 1
+    halve n, dropping the remainder
+    add 1 to steps
+print steps</code></pre>
+<details class="check"><summary>Someone draws the back arrow to the box <code>steps = 0</code> instead of to the diamond. What goes wrong?</summary><p>steps goes back to 0 on every pass, so the count is lost and the chart prints 0 for every input. The back arrow must land below everything that happens only once.</p></details>
+<h4 class="part">The rule</h4>
+<p>An arrow that goes back up is a loop. A diamond above the body is <code>while</code>; a diamond below it is <code>do</code>-<code>while</code>. What happens once stays above the point where the arrow lands.</p>

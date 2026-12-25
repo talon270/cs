@@ -2,10 +2,11 @@
 ROUND 06 · DS DRILL · trees and binary trees (CSD102 Lec 9-10)
 Rooted trees and their words, height, the parent array, the binary node, counting by
 recursion, the three depth-first orders, level order, rebuilding a tree from two
-orders, perfect trees.
+orders, perfect trees, and the three orders with a loop and your own stack (the
+practice end-semester papers ask for two of them; no slide has the code).
 
-  · ITEMS    19 cards: 4 mcq, 3 multi, 5 out (1 compile error, 2 run-time errors),
-             3 fixline, 4 code; item schema as PLAN-ds-drill.md B1 settles it
+  · ITEMS    24 cards: 4 mcq, 3 multi, 7 out (1 compile error, 2 run-time errors),
+             4 fixline, 6 code; item schema as PLAN-ds-drill.md B1 settles it
 
 Written fresh on the lectures' ideas and the exam's shapes, never copied from them
 (PLAN-ds-drill.md A3). The cards use the nine-letter tree TL and a few small ones;
@@ -345,6 +346,79 @@ def harness(body: str) -> str:
     return ("#include <stdio.h>\n\n" + NODE + "\n\n{a}\n\nint main(void) {\n" + ind(TL) + ind(body) + "    return 0;\n}\n")
 
 
+# The left half of TL alone, for programs that start at F.
+HALF = """struct node p = {'P', NULL, NULL}, s = {'S', NULL, NULL}, g = {'G', NULL, NULL};
+struct node b = {'B', &s, &g};
+struct node f = {'F', &p, &b};"""
+
+PUSH_LEFT_FIRST = whole(r"""
+void wander(struct node *root) {
+    struct node *pile[16];
+    int held = 0;
+    pile[held++] = root;
+    while (held > 0) {
+        struct node *cur = pile[--held];
+        printf("%c ", cur->key);
+        if (cur->lc != NULL)
+            pile[held++] = cur->lc;
+        if (cur->rc != NULL)
+            pile[held++] = cur->rc;
+    }
+    printf("\n");
+}
+""", "wander(&k);")
+
+HELD_COUNT = whole(r"""
+void mid_loop(struct node *root) {
+    struct node *pile[16], *cur = root;
+    int held = 0;
+    while (cur != NULL || held > 0) {
+        if (cur != NULL) {
+            pile[held++] = cur;
+            cur = cur->lc;
+        } else {
+            cur = pile[--held];
+            printf("%c%d ", cur->key, held);
+            cur = cur->rc;
+        }
+    }
+    printf("\n");
+}
+""", "mid_loop(&f);", HALF)
+
+FIX_DONE = whole(r"""
+void post_loop(struct node *root) {
+    struct node *pile[16], *cur = root, *done = NULL;
+    int held = 0;
+    while (cur != NULL || held > 0) {
+        if (cur != NULL) {
+            pile[held++] = cur;
+            cur = cur->lc;
+            continue;
+        }
+        struct node *high = pile[held - 1];
+        if (high->rc != NULL && high->lc != done) {
+            cur = high->rc;
+            continue;
+        }
+        printf("%c ", high->key);
+        done = high;
+        held--;
+    }
+    printf("\n");
+}
+""", "post_loop(&f);", HALF)
+
+LOOP_HARNESS = harness(r"""char seen[16] = {0};
+int count = LOOPNAME(&k, seen);
+printf("%d %s\n", count, seen);
+struct node solo = {'Z', NULL, NULL}, low = {'Y', &solo, NULL}, high = {'X', NULL, &low};
+char zig[8] = {0};
+count = LOOPNAME(&high, zig);
+printf("%d %s\n", count, zig);
+printf("%d\n", LOOPNAME(NULL, zig));""")
+
+
 ITEMS = [
     # ---- mcq ------------------------------------------------------------------------
     dict(id="r06.parent-height", see="r06.parent-array", t="mcq",
@@ -401,8 +475,8 @@ printf("%d\n", steps);""", stdout="6")),
     dict(id="r06.vocab", see="r06.words", t="multi",
          q="A rooted tree has the nodes <code>R P Q S T U V W</code>. R has the children P, Q and S. P has the children T and U. "
            "S has one child, V, and V has one child, W. Which statements are true? Choose all that apply.",
-         opts=["`R` has degree 3", "`T` and `U` are siblings", "`S` is a leaf", "The tree has 8 edges", "`W` has depth 3"],
-         a=[0, 1, 4],
+         opts=["`R` has degree 3", "`T` and `U` are siblings", "`S` is a leaf", "The tree has 7 edges", "`W` has depth 3"],
+         a=[0, 1, 3, 4],
          proofs=[
              dict(code=PAR + "int kids = 0;\nfor (int x = 0; x < 8; x++)\n    if (par[x] == 1)\n        kids++;\n" + r'printf("%d\n", kids);',
                   stdout="3"),
@@ -496,4 +570,27 @@ printf("%d\n", steps);""", stdout="6")),
            "    return at_depth(t->lc, d - 1) + at_depth(t->rc, d - 1);\n}",
          test=harness('for (int row = 0; row <= 4; row++)\n    printf("%d ", at_depth(&k, row));\nprintf("\\n");\nprintf("%d\\n", at_depth(NULL, 0));'),
          expect="1 2 3 3 0\n0"),
+    dict(id="r06.push-order", see="r06.pre-loop", t="out", code=PUSH_LEFT_FIRST, a="K R D N F B G S P"),
+    dict(id="r06.held-count", see="r06.post-loop", t="out", code=HELD_COUNT, a="P1 F0 S1 B0 G0"),
+    dict(id="r06.fix-done", see="r06.post-loop", t="fixline",
+         q="<code>post_loop</code> should print the tree in post-order without recursion, so the program should print "
+           "<code>P S G B F</code>. One line is wrong.",
+         code=FIX_DONE, bad=ln(FIX_DONE, "high->lc != done"), fix="if (high->rc != NULL && high->rc != done) {",
+         alt=["if (high->rc != NULL && done != high->rc) {"],
+         expect="P S G B F", broken=dict(stdout="P F")),
+    dict(id="r06.code-pre-loop", see="r06.pre-loop", t="code",
+         q="Write <code>int pre_loop(struct node *root, char out[])</code> <b>without recursion</b>: store the keys in <code>out</code> in pre-order, "
+           "and return how many you stored. Use an array of 16 node pointers as the stack. An empty tree gives 0.",
+         a="int pre_loop(struct node *root, char out[])\n{\n    struct node *pile[16];\n    int held = 0, count = 0;\n    if (root != NULL)\n"
+           "        pile[held++] = root;\n    while (held > 0) {\n        struct node *cur = pile[--held];\n        out[count++] = cur->key;\n"
+           "        if (cur->rc != NULL)\n            pile[held++] = cur->rc;\n        if (cur->lc != NULL)\n            pile[held++] = cur->lc;\n    }\n    return count;\n}",
+         test=LOOP_HARNESS.replace("LOOPNAME", "pre_loop"), expect="9 KFPBSGRDN\n3 XYZ\n0"),
+    dict(id="r06.code-post-loop", see="r06.post-loop", t="code",
+         q="Write <code>int post_loop(struct node *root, char out[])</code> <b>without recursion</b>: store the keys in <code>out</code> in post-order, "
+           "and return how many you stored. Use one array of 16 node pointers as the stack. An empty tree gives 0.",
+         a="int post_loop(struct node *root, char out[])\n{\n    struct node *pile[16], *cur = root, *done = NULL;\n    int held = 0, count = 0;\n"
+           "    while (cur != NULL || held > 0) {\n        if (cur != NULL) {\n            pile[held++] = cur;\n            cur = cur->lc;\n        } else {\n"
+           "            struct node *high = pile[held - 1];\n            if (high->rc != NULL && high->rc != done) {\n                cur = high->rc;\n            } else {\n"
+           "                out[count++] = high->key;\n                done = high;\n                held--;\n            }\n        }\n    }\n    return count;\n}",
+         test=LOOP_HARNESS.replace("LOOPNAME", "post_loop"), expect="9 PSGBFNDRK\n3 ZYX\n0"),
 ]

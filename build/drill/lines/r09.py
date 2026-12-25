@@ -163,4 +163,56 @@ LINES: dict[str, str] = {
         r"Step one place left. `--` means 'subtract 1 from this variable'.",
     r"a[j + 1] = key;":
         r"Drop `key` into the gap. The loop stopped at an item that is not bigger, so `j + 1` is the right place.",
+
+    # Added 2026-12-25 with the lesson’s last part
+    r'''int bin_search(const int a[], int n, int key)''':
+        r'''A function that looks for `key` in a sorted array of `n` ints. `const` means that it may read the array and not change it.''',
+    r'''int lo = 0, hi = n - 1;''':
+        r'''The part still to be searched runs from index `lo` to index `hi`, both included.''',
+    r'''while (lo < hi) {''':
+        r'''The line with the bug. It stops when `lo` and `hi` are equal, while one element is still unchecked.''',
+    r'''int mid = lo + (hi - lo) / 2;''':
+        r'''The index half way between them. This form cannot overflow, and `(lo + hi) / 2` can.''',
+    r'''if (a[mid] < key)''':
+        r'''The middle element is too small, so the key can only be to its right.''',
+    r'''lo = mid + 1;''':
+        r'''Drop the left half and the middle.''',
+    r'''hi = mid - 1;''':
+        r'''Drop the right half and the middle.''',
+    r'''int a[] = {3, 8, 15, 22, 40};''':
+        r'''The test data: five sorted ints. It is small enough to search by hand.''',
+    r'''for (int i = 0; i < 5; i++) {''':
+        r'''Search for every element once, so the first and the last are both tested.''',
+    r'''int got = bin_search(a, 5, a[i]);''':
+        r'''Run the function and keep its answer.''',
+    r'''if (got != i)''':
+        r'''The right answer is known before the call: element `a[i]` sits at index `i`.''',
+    r'''printf("key %d: want %d, got %d\n", a[i], i, got);''':
+        r'''Report a failure with the input, the right answer and the actual answer. A passing test prints nothing.''',
+    r'''int a[] = {3, 8, 15, 22, 40}, key = 8;''':
+        r'''The same data, and the smallest test that failed.''',
+    r'''int lo = 0, hi = 4;''':
+        r'''The two ends of the array, as the function would set them.''',
+    r'''printf("lo %d, hi %d, mid %d\n", lo, hi, mid);''':
+        r'''The debugging line. It shows, once per pass, the three variables that decide what the loop does.''',
+    r'''printf("stopped with lo %d, hi %d\n", lo, hi);''':
+        r'''Show the state after the loop. Here the two ends meet, and the element there was never compared.''',
+    r'''#include <assert.h>''':
+        r'''Bring in `assert`.''',
+    r'''while (lo <= hi) {''':
+        r'''The corrected line. With `<=`, a part that holds one element is searched too.''',
+    r'''assert(bin_search(a, 5, 3) == 0);''':
+        r'''Test the first element. If the comparison is false, the program stops here and names this line.''',
+    r'''assert(bin_search(a, 5, 8) == 1);''':
+        r'''The test that failed before the fix.''',
+    r'''assert(bin_search(a, 5, 40) == 4);''':
+        r'''Test the last element.''',
+    r'''assert(bin_search(a, 5, 9) == -1);''':
+        r'''Test a value that is absent. The right answer is -1.''',
+    r'''assert(bin_search(a, 1, 3) == 0);''':
+        r'''Test an array of one element. The length 1 makes the function look only at `a[0]`.''',
+    r'''assert(bin_search(a, 0, 3) == -1);''':
+        r'''Test an empty array. The length is 0, so nothing can be found.''',
+    r'''printf("all tests passed\n");''':
+        r'''This line runs only if every `assert` above was true.''',
 }

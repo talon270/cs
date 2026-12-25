@@ -23,7 +23,7 @@
     const ideas = secs.map(sec => lesson(sec, own[sec.dataset.idea] || []));
 
     const map = $(".lesson-map", notes);
-    map.insertAdjacentHTML("afterend", `<ul class="hues" aria-label="What each colour means"><li class="h-turn">Your turn</li><li class="h-code">C code</li><li class="h-rule">The rule to keep</li><li class="h-ok">Right, or done</li><li class="h-no">Missed</li></ul>`);
+    map.insertAdjacentHTML("afterend", `<ul class="hues" aria-label="What each colour means"><li class="h-turn">Your turn</li><li class="h-code">C code</li>${$(".rule", notes) ? `<li class="h-rule">The rule to keep</li>` : ""}<li class="h-ok">Right, or done</li><li class="h-no">Missed</li></ul>`);
     map.querySelectorAll("button.goto").forEach((b, i) => { b.innerHTML = `<b>${i + 1}</b><span>${b.innerHTML}</span><small></small>`; });
     counts();
 
@@ -39,7 +39,7 @@
     function lesson(sec, cards) {
       const id = sec.dataset.idea, body = $(":scope > .t", sec) || sec, h3 = $(":scope > h3", sec), fig = $(":scope > .p", sec);
       const m = /^(\d+)\.\s*([\s\S]*)$/.exec(h3.innerHTML);
-      if (m) h3.innerHTML = `<b>${m[1]}</b><span>${m[2]}</span>`;
+      if (m) h3.innerHTML = `<b${m[1].length < 2 ? ' class="z"' : ""}>${m[1]}</b><span>${m[2]}</span>`;
       const parts = [...body.querySelectorAll(":scope > h4.part")];
       parts.forEach(h => h.classList.add({ "The machine": "p-machine", "The C": "p-code", "The rule": "p-rule" }[h.textContent] || "p-code"));
       // The machine sits under the words that describe it, before the C.

@@ -1,5 +1,5 @@
 <div class="lesson-map"><b>What you need first:</b> round 3 (comparisons give 1 or 0, <code>&amp;&amp;</code> and <code>||</code>). Until now every statement ran, top to bottom. This round makes a program <b>choose</b>: run some statements only when a condition holds.
-<ol><li>if</li><li>if-else</li><li>The else-if ladder, and why order matters</li><li>Nested if, and the dangling else</li><li>Three traps that usually compile</li><li>Building conditions: ranges, leap years, vowels</li><li>switch, break and fall-through</li><li>The math library, and what the deck gets wrong</li><li>void main and Stdio.h</li></ol></div>
+<ol><li>if</li><li>if-else</li><li>The else-if ladder, and why order matters</li><li>Nested if, and the dangling else</li><li>Three traps that usually compile</li><li>Building conditions: ranges, leap years, vowels</li><li>switch, break and fall-through</li><li>The math library, and what the deck gets wrong</li><li>void main and Stdio.h</li><li>Algorithms and flowcharts</li></ol></div>
 
 <h3>1. if</h3>
 <!--plate:r04.if-->
@@ -223,3 +223,40 @@ int main(void) {
 <p>Two things in the deck's examples are worth unlearning now.</p>
 <ul><li><b><code>void main()</code></b> is not standard C. <code>main</code> returns <code>int</code>, the value the shell sees. gcc warns: <i>return type of 'main' is not 'int'</i>.</li>
 <li><b><code>#include&lt;Stdio.h&gt;</code></b> with a capital S works on Windows, where file names ignore case. On Linux the file is <code>stdio.h</code>, and gcc stops: <i>Stdio.h: No such file or directory</i>.</li></ul>
+
+<h3 data-id="r04.flowchart">10. Algorithms and flowcharts</h3>
+<p>An <b>algorithm</b> is a finite list of exact steps that turns an input into an output. You write it before the code, and it is not C. A <b>flowchart</b> is the same list as a drawing. The course outline lists both for week 1, and a past midsem draws a flowchart and asks which code does the same thing.</p>
+<p>The algorithm for a delivery fee, in numbered steps:</p>
+<ol><li>Read the total.</li><li>If the total is 500 or more, the fee is 0.</li><li>Otherwise, if the total is 200 or more, the fee is 20.</li><li>Otherwise, the fee is 50.</li><li>Print the fee.</li></ol>
+<p>The same algorithm as a flowchart. Follow the arrows down from Start.</p>
+<!--flow:fee-->
+<table><tr><th>Shape</th><th>It means</th><th>In C</th></tr>
+<tr><td>Rounded box</td><td>start or stop</td><td>the opening and the end of <code>main</code></td></tr>
+<tr><td>Slanted box</td><td>input or output</td><td><code>scanf</code>, <code>printf</code></td></tr>
+<tr><td>Rectangle</td><td>compute or store</td><td><code>fee = 20;</code></td></tr>
+<tr><td>Diamond</td><td>a question: two arrows out, T for true and F for false</td><td>the condition of an <code>if</code></td></tr>
+<tr><td>Arrow</td><td>what runs next</td><td>the order of the lines</td></tr></table>
+<p>The second diamond sits on the F arrow of the first. That is an else-if ladder (idea 3):</p>
+<pre class="code"><code>// input: 340
+int total, fee;
+scanf("%d", &amp;total);
+if (total &gt;= 500)
+    fee = 0;
+else if (total &gt;= 200)
+    fee = 20;
+else
+    fee = 50;
+printf("fee %d\n", fee);</code></pre><pre class="out"><code>fee 20</code></pre>
+<p><b>Look for an arrow that skips.</b> In the next chart, the F arrow of <code>y &gt; 5</code> goes straight to the print, with no box on the way. So that <code>if</code> has no <code>else</code>. The box <code>r = 2</code> hangs from the other diamond, <code>x &gt; 10</code>.</p>
+<!--flow:skip-->
+<pre class="code"><code>int x = 12, y = 3, r = 0;
+if (x &gt; 10) {
+    if (y &gt; 5)
+        r = 1;
+} else
+    r = 2;
+printf("r = %d\n", r);</code></pre><pre class="out"><code>r = 0</code></pre>
+<p>The braces carry the drawing. Leave them out and the <code>else</code> joins the nearest <code>if</code> (idea 4): the same values then give r = 2, which is not what the chart says.</p>
+<details class="check"><summary>A diamond’s T arrow leads to a box, and its F arrow goes straight past that box. What does the C look like?</summary><p>An <code>if</code> with a body and no <code>else</code>. When the condition is false, nothing runs, and the program goes on to the next line.</p></details>
+<h4 class="part">The rule</h4>
+<p>Each diamond is one <code>if</code>. Its T arrow leads to the body and its F arrow to the <code>else</code>; an F arrow with no box on it means no <code>else</code>. Put braces round a body that holds another <code>if</code>.</p>

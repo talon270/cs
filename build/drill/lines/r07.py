@@ -186,4 +186,38 @@ LINES: dict[str, str] = {
         r'''Make four numbers to find the greatest common divisor of all of them.''',
     r'''printf("%d\n", gcd(gcd(n1, n2), gcd(n3, n4)));''':
         r'''Print the result. The inner calls run first: `gcd(10, 20)` is 10, and `gcd(55, 95)` is 5. Then `gcd(10, 5)` is 5, so the output is 5.''',
+
+    # Added 2026-12-25 with the lesson’s last part
+    r'''int valid(int d, int m, int y);''':
+        r'''A prototype: the header of `valid`, ended by a semicolon. It lets `main` call the function before its body appears.''',
+    r'''int days_in(int m, int y);''':
+        r'''The prototype of the second level. `valid` will call it.''',
+    r'''int is_leap(int y);''':
+        r'''The prototype of the third level. `days_in` will call it.''',
+    r'''printf("%d %d %d\n", valid(29, 2, 2024), valid(31, 4, 2025), valid(29, 2, 2000));''':
+        r'''Ask the top question about three dates, and print 1 for yes or 0 for no. This is the whole of `main`, and it was written first.''',
+    r'''int valid(int d, int m, int y)''':
+        r'''The header of level 1. It takes a day, a month and a year, and returns 1 or 0.''',
+    r'''return m >= 1 && m <= 12 && d >= 1 && d <= days_in(m, y);''':
+        r'''True only when all four parts are true. `&&` stops at the first false part, so `days_in` is never called with month 13.''',
+    r'''int days_in(int m, int y)''':
+        r'''The header of level 2. It needs the year too, because of February.''',
+    r'''if (m == 2)''':
+        r'''February is the one month whose length changes.''',
+    r'''return is_leap(y) ? 29 : 28;''':
+        r'''Hand the hard question to level 3. If `is_leap(y)` is not 0, return 29, otherwise 28.''',
+    r'''if (m == 4 || m == 6 || m == 9 || m == 11)''':
+        r'''April, June, September and November. `||` means "or".''',
+    r'''return 30;''':
+        r'''Those four months have 30 days.''',
+    r'''return 31;''':
+        r'''Every other month has 31. No `else` is needed, because each `return` above has already left the function.''',
+    r'''int is_leap(int y)''':
+        r'''The header of level 3. A stub and the finished function have the same header, so nothing that calls it has to change.''',
+    r'''return y == 2024;          /* a stub: right for one year only */''':
+        r'''The body of the stub. It gives 1 for 2024 and 0 for every other year: enough to run the levels above it.''',
+    r'''return (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;''':
+        r'''The real rule. A leap year divides by 4 and not by 100, or it divides by 400.''',
+    r'''printf("%d %d %d %d\n", is_leap(2024), is_leap(2025), is_leap(1900), is_leap(2000));''':
+        r'''Test one year of each kind: an ordinary leap year, an ordinary year, a century that is not a leap year, and one that is.''',
 }

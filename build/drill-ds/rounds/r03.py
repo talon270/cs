@@ -432,7 +432,7 @@ int main(void) {
 """, expect="12 8 4"),
     dict(id="r03.write-remove", see="r03.delete-value", t="code",
          q="Write <code>static void remove_val(struct cell **front, int key)</code>: delete the <b>first</b> node whose <code>val</code> is key, and free it. If no node holds key, change nothing. It must work when the match is the first node.",
-         a="static void remove_val(struct cell **front, int key) {\n    while (*front != NULL && (*front)->val != key)\n        front = &(*front)->link;\n    if (*front != NULL) {\n        struct cell *gone = *front;\n        *front = gone->link;\n        free(gone);\n    }\n}",
+         a="static void remove_val(struct cell **front, int key) {\n    struct cell *prev = NULL, *now = *front;\n    while (now != NULL && now->val != key) {\n        prev = now;\n        now = now->link;\n    }\n    if (now == NULL)\n        return;\n    if (prev == NULL)\n        *front = now->link;\n    else\n        prev->link = now->link;\n    free(now);\n}",
          test=r"""#include <stdio.h>
 #include <stdlib.h>
 struct cell { int val; struct cell *link; };

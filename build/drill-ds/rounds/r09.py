@@ -4,13 +4,14 @@ What a spanning tree and a minimum spanning tree are, Kruskal with a label array
 Prim with a best-edge array, how to read their traces, the two compared (ties, sparse
 and dense), Dijkstra's relaxation and its finalisation order, and where Dijkstra breaks.
 
-  · ITEMS    19 cards: 4 mcq, 3 multi, 5 out (1 compile error, 2 run-time errors),
-             3 fixline, 4 code; item schema as PLAN-ds-drill.md B1 settles it
+  · ITEMS    23 cards: 5 mcq, 3 multi, 6 out (1 compile error, 2 run-time errors),
+             4 fixline, 5 code; item schema as PLAN-ds-drill.md B1 settles it
 
 Written fresh on the lecture's ideas and the exam's shapes, never copied from them
 (PLAN-ds-drill.md A3). Conventions follow the audit (CSD102/digest/lectures-audit.md):
 the slides give pseudocode with a heap and no union-find, so the cards use the shape the
-quizzes' keys use, a label array `team[]` for Kruskal and plain arrays for Prim and
+quizzes' keys use, a label array `team[]` for Kruskal (idea 7 adds `find` on a parent
+array, `boss[]`, as two practice papers print it), and plain arrays for Prim and
 Dijkstra on a weight matrix (0 means no edge). "Rejected" means an edge Kruskal looks at
 and refuses; Kruskal stops at V - 1 accepted edges, so an edge after that is neither
 accepted nor rejected. Dijkstra relaxes only vertices not yet finalised: that is what
@@ -441,6 +442,69 @@ def harness(funcs: str, body: str, tail: str = "") -> str:
     return CODE_HEAD + STORE + BUILD + "\n" + funcs.strip("\n") + "\n\n{a}\n\nint main(void) {\n" + ind(body) + tail + "    return 0;\n}\n"
 
 
+FIND_CLIMB = """#include <stdio.h>
+
+int find(const int boss[], int at, int *climbs) {
+    while (boss[at] != at) {
+        at = boss[at];
+        (*climbs)++;
+    }
+    return at;
+}
+
+int main(void) {
+    int boss[7];
+    boss[0] = 3; boss[1] = 1; boss[2] = 0; boss[3] = 3; boss[4] = 1; boss[5] = 2; boss[6] = 6;
+    for (int at = 0; at < 7; at++) {
+        int climbs = 0;
+        int top = find(boss, at, &climbs);
+        printf("%d:%d ", top, climbs);
+    }
+    printf("\\n");
+    return 0;
+}
+"""
+
+FIX_TIE = """#include <stdio.h>
+
+int pa[8], pb[8], pc[8], lines, boss[5];
+
+void tie(int p, int q, int cost) {
+    pa[lines] = p;
+    pb[lines] = q;
+    pc[lines++] = cost;
+}
+
+int find(int at) {
+    while (boss[at] != at)
+        at = boss[at];
+    return at;
+}
+
+int main(void) {
+    int taken = 0;
+    int total = 0;
+    tie(0, 1, 14);
+    tie(2, 3, 17);
+    tie(0, 2, 25);
+    tie(1, 3, 38);
+    tie(1, 4, 52);
+    for (int at = 0; at < 5; at++)
+        boss[at] = at;
+    for (int pick = 0; pick < lines && taken < 4; pick++) {
+        int mine = find(pa[pick]), yours = find(pb[pick]);
+        if (mine == yours)
+            continue;
+        boss[pa[pick]] = yours;
+        total += pc[pick];
+        taken++;
+    }
+    printf("%d edges, total %d\\n", taken, total);
+    return 0;
+}
+"""
+
+
 ITEMS = [
     # ---- mcq ------------------------------------------------------------------------
     dict(id="r09.kruskal-reject", see="r09.kruskal", t="mcq",
@@ -473,11 +537,11 @@ ITEMS = [
          q="One undirected graph has 6 vertices and the edges, with the weight in brackets, " + listing(GM) + ". Kruskal and Prim use the weights "
            "as edge costs; Dijkstra runs from vertex 0 and uses them as path costs. Which statements are true? Choose all that apply.",
          opts=["Kruskal rejects `1-2` first",
-               "The minimum spanning tree weighs 23",
+               "The minimum spanning tree weighs 20",
                "Prim, started at vertex 3, adds `3-5` before `3-4`",
                "Dijkstra finalises the vertices in the order `0 1 2 5 3 4`",
                "The shortest path from 0 to 4 goes through vertex 5"],
-         a=[0, 1, 3],
+         a=[0, 3],
          proofs=[
              dict(code=prog(6, KRUSKAL, ties(GM), "kruskal(1);"), stdout="0-1:2 yes\n0-2:3 yes\n3-4:4 yes\n1-2:5 no\n3-5:6 yes\n4-5:7 no\n2-3:8 yes"),
              dict(code=prog(6, KRUSKAL, ties(GM), "printf(\"%d\\n\", kruskal(0));"), stdout="23"),
@@ -545,12 +609,12 @@ void watch_four(int src, int dist[]) {
          ]),
     dict(id="r09.mst-facts", see="r09.compare", t="multi",
          q="Which statements are true? Choose all that apply.",
-         opts=["If every edge of a connected graph has a different weight, it has exactly one minimum spanning tree",
+         opts=["A connected graph whose edges all have different weights can have two minimum spanning trees",
                "A graph with two equal edge weights always has more than one minimum spanning tree",
                "On one graph Kruskal and Prim can choose different edges, but the two totals are equal",
                "The tree of shortest paths from a vertex, found by Dijkstra, is always a minimum spanning tree",
-               "Every spanning tree of a connected graph with 6 vertices has exactly 5 edges"],
-         a=[0, 2, 4],
+               "Every spanning tree of a connected graph with 6 vertices has exactly 6 edges"],
+         a=[2],
          proofs=[
              dict(code=prog(6, BRUTE, ties(GK), "int cheapest, many = count_trees(VERTS, &cheapest);\nprintf(\"weight %d, trees %d\\n\", cheapest, many);"),
                   stdout="weight 22, trees 1"),
@@ -681,4 +745,63 @@ printf("%d %d %d %d\n", first, second, third, fourth);"""),
 }""", 'load("0 1 5 0 2 2 2 1 1 1 3 4 2 3 7 3 4 3 5 3 1", 1);\n'
                       + 'int dist[VERTS + 1];\ndist[VERTS] = 77;\ndijkstra(0, dist);\nfor (int at = 0; at < VERTS; at++)\n    printf("%d ", dist[at] == BIG ? -1 : dist[at]);\nprintf("\\n%d\\n", dist[VERTS]);'),
          expect="0 3 2 7 10 -1\n77"),
+    dict(id="r09.find-climb", see="r09.find", t="out", code=FIND_CLIMB, a="3:1 1:0 3:2 3:0 1:1 3:3 6:0",
+         q="Each pair is root:climbs. What does this print?"),
+    dict(id="r09.find-test", see="r09.find", t="mcq",
+         q="<code>boss[v]</code> is the boss of vertex v, and a root is its own boss. <code>find(v)</code> returns the root of v’s group. "
+           "Which test tells Kruskal that the edge p–q joins two different groups?",
+         opts=["`find(p) != find(q)`", "`boss[p] != boss[q]`", "`p != q`", "`boss[p] != q`"], a=0,
+         # 0 hangs under 1, 1 under 2: one group, so the edge 0-2 must be refused, and only find says so.
+         proof=dict(stdout="0 1 1 1", code=r"""#include <stdio.h>
+
+int boss[3];
+
+int find(int at) {
+    while (boss[at] != at)
+        at = boss[at];
+    return at;
+}
+
+int main(void) {
+    int near = 0, far = 2;
+    boss[0] = 1; boss[1] = 2; boss[2] = 2;
+    printf("%d %d %d %d\n", find(near) != find(far), boss[near] != boss[far], near != far, boss[near] != far);
+    return 0;
+}
+""")),
+    dict(id="r09.fix-tie-root", see="r09.find", t="fixline",
+         q="The edges are sorted by weight, and the program should print the edge count and the weight of a minimum spanning tree of 5 vertices: "
+           "<code>4 edges, total 108</code>. One line is wrong.",
+         code=FIX_TIE, bad=ln(FIX_TIE, "boss[pa[pick]] = yours;"), fix="boss[mine] = yours;", alt=["boss[yours] = mine;"],
+         expect="4 edges, total 108", broken=dict(stdout="4 edges, total 94")),
+    dict(id="r09.code-join", see="r09.find", t="code",
+         q="<code>int find(const int boss[], int at)</code> exists and returns the root of the group of <code>at</code>. "
+           "Write <code>int join(int boss[], int p, int q)</code>: if p and q are already in one group, change nothing and return 0. "
+           "Otherwise merge the two groups and return 1.",
+         a="int join(int boss[], int p, int q)\n{\n    int mine = find(boss, p), yours = find(boss, q);\n    if (mine == yours)\n        return 0;\n"
+           "    boss[yours] = mine;\n    return 1;\n}",
+         test=r"""#include <stdio.h>
+
+int find(const int boss[], int at) {
+    while (boss[at] != at)
+        at = boss[at];
+    return at;
+}
+
+{a}
+
+int main(void) {
+    int boss[7], left = 7;
+    for (int at = 0; at < 7; at++)
+        boss[at] = at;
+    const char *ends = "01231302455435";
+    for (int pick = 0; pick < 7; pick++) {
+        int fresh = join(boss, ends[2 * pick] - '0', ends[2 * pick + 1] - '0');
+        left -= fresh;
+        printf("%d", fresh);
+    }
+    printf(" %d %d %d\n", left, find(boss, 0) == find(boss, 4), find(boss, 6) == find(boss, 0));
+    return 0;
+}
+""", expect="1110101 2 1 0"),
 ]

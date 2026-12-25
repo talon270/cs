@@ -12,7 +12,7 @@
 </section>
 <section data-id="r05.stack-state">
 <p><b>The idea.</b> Pop moves <code>top</code> and nothing else. The value stays in the array until a later push overwrites it.</p>
-<p>Trace: push 4, push 9, pop (first = 9), push 6 over the 9, push 2, pop (second = 2). The array is now 4, 6, 2 with <code>top = 1</code>. So <code>top</code> is 1 (printed 1); <code>box[2]</code> still holds the popped 2 (printed 2); <code>first</code> is 9 and <code>second</code> is 2 (printed 9 2). <code>box[1]</code> holds 6, not 9 (printed 6), and the stack holds <code>top + 1</code> = 2 values, not four.</p>
+<p>Trace: push 4, push 9, pop (first = 9), push 6 over the 9, push 2, pop (second = 2). The array is now 4, 6, 2 with <code>top = 1</code>. So <code>top</code> is 1, not 2 (printed 1); <code>box[2]</code> still holds the popped 2 (printed 2); <code>first</code> is 9 and <code>second</code> is 2, not the other way round (printed 9 2). <code>box[1]</code> holds 6, not 9 (printed 6), and the stack holds <code>top + 1</code> = 2 values, not four. Only the statement about <code>box[2]</code> is true.</p>
 </section>
 <section data-id="r05.stack-order">
 <p><b>The idea.</b> A stack can only pop the newest item still on it. An output order is impossible when it needs an older item that has a newer one sitting on top.</p>

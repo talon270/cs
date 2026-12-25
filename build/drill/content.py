@@ -196,7 +196,7 @@ int main(void) {
 }
 """, expect="10101"),
     ]),
-    dict(id="r04", title="Decisions: if, else, switch", src="CSD101 Lec 6", mins="30 + 15", items=[
+    dict(id="r04", title="Decisions: if, else, switch", src="CSD101 Lec 6", mins="35 + 20", items=[
         dict(id="r04.dangling-mcq", see="r04.dangle", t="mcq",
              q="<pre class=\"code\"><code>if (x &gt;= 0)\n    if (x &lt;= 100)\n        printf(\"ABC\\n\");\nelse\n    printf(\"XYZ\\n\");</code></pre>What prints when x is −20?",
              opts=["Nothing", "XYZ", "ABC", "ABC, then XYZ"], a=0,
@@ -300,8 +300,74 @@ int main(void) {
     return 0;
 }
 """, expect="10010"),
+        dict(id="r04.flow-shape", see="r04.flowchart", t="mcq",
+             q="In a flowchart, which shape asks a question and has two arrows out?",
+             opts=["The diamond", "The rectangle", "The slanted box", "The rounded box"], a=0),
+        dict(id="r04.flow-trace", see="r04.flowchart", t="mcq",
+             q="n is 9 when this flowchart starts. What does it print?<!--flow:steps-->",
+             opts=["4", "27", "12", "9"], a=0,
+             proof=dict(code="int n = 9;\nif (n % 2 == 0)\n    n = n / 2;\nelse if (n > 5)\n    n = n - 5;\nelse\n    n = n * 3;\n" + r'printf("%d\n", n);', stdout="4")),
+        dict(id="r04.flow-code", see="r04.flowchart", t="mcq",
+             q="Which code does exactly what this flowchart does?<!--flow:choose-->",
+             opts=["if (p > q) {\n    if (q > 0)\n        k = 1;\n} else if (p > 0)\n    k = 2;",
+                   "if (p > q)\n    if (q > 0)\n        k = 1;\n    else if (p > 0)\n        k = 2;",
+                   "if (p > q && q > 0)\n    k = 1;\nelse if (p > 0)\n    k = 2;",
+                   "if (p > q)\n    k = 1;\nelse\n    k = 2;"], a=0,
+             # The chart and the four options over 25 pairs of values: how often each agrees with the chart.
+             proof=dict(warn="-Wdangling-else, -Wparentheses", stdout="25 16 19 4", code=r"""#include <stdio.h>
+int main(void) {
+    int same[4] = {0};
+    for (int p = -2; p <= 2; p++)
+        for (int q = -2; q <= 2; q++) {
+            int chart = p > q ? (q > 0 ? 1 : 0) : (p > 0 ? 2 : 0), k;
+            k = 0;
+            if (p > q) {
+                if (q > 0)
+                    k = 1;
+            } else if (p > 0)
+                k = 2;
+            same[0] += k == chart;
+            k = 0;
+            if (p > q)
+                if (q > 0)
+                    k = 1;
+                else if (p > 0)
+                    k = 2;
+            same[1] += k == chart;
+            k = 0;
+            if (p > q && q > 0)
+                k = 1;
+            else if (p > 0)
+                k = 2;
+            same[2] += k == chart;
+            k = 0;
+            if (p > q)
+                k = 1;
+            else
+                k = 2;
+            same[3] += k == chart;
+        }
+    printf("%d %d %d %d\n", same[0], same[1], same[2], same[3]);
+    return 0;
+}
+""")),
+        dict(id="r04.flow-write", see="r04.flowchart", t="code",
+             q="Write the C for this flowchart, down to the shape above <b>print fare</b>. The ints <code>age</code>, <code>day</code> and <code>fare</code> already exist.<!--flow:fare-->",
+             a="if (age < 5)\n    fare = 0;\nelse if (age >= 60)\n    fare = 15;\nelse\n    fare = 30;\nif (day == 7)\n    fare = fare + 5;",
+             test=r"""#include <stdio.h>
+static int price(int age, int day) {
+    int fare = -1;
+    {a}
+    return fare;
+}
+int main(void) {
+    printf("%d %d %d %d ", price(4, 1), price(5, 1), price(59, 2), price(60, 6));
+    printf("%d %d %d\n", price(3, 7), price(30, 7), price(72, 7));
+    return 0;
+}
+""", expect="0 30 30 15 5 35 20"),
     ]),
-    dict(id="r05", title="Loops", src="CSD101 Lec 7–8", mins="35 + 15", items=[
+    dict(id="r05", title="Loops", src="CSD101 Lec 7–8", mins="40 + 20", items=[
         dict(id="r05.iterations", see="r05.trace", t="mcq", q="How many times does the body of <code>for (i = 10; i &gt; 0; i -= 3)</code> run?",
              opts=["4", "3", "10", "It never stops"], a=0,
              proof=dict(code="int i, n = 0;\nfor (i = 10; i > 0; i -= 3)\n    n++;\n" + r'printf("%d\n", n);', stdout="4")),
@@ -394,6 +460,48 @@ int main(void) {
     return 0;
 }
 """, expect="00001101\n00000000\n11111111"),
+        dict(id="r05.flow-back", see="r05.flow-loop", t="mcq",
+             q="What in a flowchart tells you that some of its steps repeat?",
+             opts=["An arrow that goes back up to a point already passed", "Two diamonds, one below the other",
+                   "A rectangle with two arrows out", "A diamond whose F arrow has no box on it"], a=0),
+        dict(id="r05.flow-count", see="r05.flow-loop", t="mcq",
+             q="What does this flowchart print?<!--flow:sum-->",
+             opts=["12", "5", "22", "28"], a=0,
+             proof=dict(code="int s = 0, i = 1;\nwhile (i <= 7) {\n    s = s + i;\n    i = i + 3;\n}\n" + r'printf("%d\n", s);', stdout="12")),
+        dict(id="r05.flow-below", see="r05.flow-loop", t="mcq",
+             q="Which code does exactly what this flowchart does, for every value of k?<!--flow:below-->",
+             opts=["do {\n    printf(\"%d \", k);\n    k = k * 3;\n} while (k < 20);",
+                   "while (k < 20) {\n    printf(\"%d \", k);\n    k = k * 3;\n}",
+                   "do {\n    k = k * 3;\n    printf(\"%d \", k);\n} while (k < 20);",
+                   "if (k < 20) {\n    printf(\"%d \", k);\n    k = k * 3;\n}"], a=0,
+             # k = 25 tells the first option from the second and the fourth, k = 2 from the third.
+             proof=dict(stdout="25 | | 75 | |\n2 6 18 | 2 6 18 | 6 18 54 | 2 |", code=r"""for (int start = 25; start > 0; start -= 23) {
+    int k = start;
+    do { printf("%d ", k); k = k * 3; } while (k < 20);
+    printf("| ");
+    k = start;
+    while (k < 20) { printf("%d ", k); k = k * 3; }
+    printf("| ");
+    k = start;
+    do { k = k * 3; printf("%d ", k); } while (k < 20);
+    printf("| ");
+    k = start;
+    if (k < 20) { printf("%d ", k); k = k * 3; }
+    printf("|\n");
+}""")),
+        dict(id="r05.flow-while", see="r05.flow-loop", t="code",
+             q="Write the C for this flowchart, down to the shape above <b>print c</b>. The int <code>n</code> already has a value. Declare <code>c</code> yourself.<!--flow:sevens-->",
+             a="int c = 0;\nwhile (n > 0) {\n    if (n % 10 == 7)\n        c = c + 1;\n    n = n / 10;\n}",
+             test=r"""#include <stdio.h>
+static int sevens(int n) {
+    {a}
+    return c;
+}
+int main(void) {
+    printf("%d %d %d %d %d\n", sevens(7), sevens(1772), sevens(0), sevens(123), sevens(70707));
+    return 0;
+}
+""", expect="1 2 0 0 3"),
     ]),
     dict(id="r06", title="Arrays", src="CSD101 Lec 9–10", mins="35 + 15", items=[
         dict(id="r06.last-index", see="r06.declare", t="mcq", q="<code>int x[10];</code> Which is the last element?",
@@ -483,7 +591,7 @@ int main(void) {
 }
 """, expect="0\n1\n100101\n11111111"),
     ]),
-    dict(id="r07", title="Functions and scope", src="CSD101 Lec 11–12", mins="35 + 15", items=[
+    dict(id="r07", title="Functions and scope", src="CSD101 Lec 11–12", mins="40 + 20", items=[
         dict(id="r07.prototype-why", see="r07.proto", t="mcq", q="When does a C file need a prototype such as <code>int sum(int, int);</code>?",
              opts=["When a call to sum comes before sum's definition in the file", "Always, for every function", "Only for functions that return void", "Only for functions with parameters"], a=0,
              proof=dict(code="#include <stdio.h>\nint main(void) {\n    printf(\"%d\\n\", sum(2, 3));\n    return 0;\n}\nint sum(int a, int b) { return a + b; }\n", error="implicit declaration of function")),
@@ -567,6 +675,51 @@ int main(void) {
     return 0;
 }
 """, expect="3"),
+        dict(id="r07.topdown-first", see="r07.topdown", t="mcq",
+             q="In top-down design, what do you write first?",
+             opts=["main, as calls to functions that do not exist yet", "The smallest function, then the ones that call it",
+                   "Every variable that the program will need", "The whole program inside main, to split up later"], a=0),
+        dict(id="r07.stub-out", see="r07.topdown", t="out",
+             q="The finished <code>discount</code> will take 10 off a total under 200, and 50 off any other. Now it is still a stub. What does the program print?",
+             code=r"""#include <stdio.h>
+
+int pay(int total);
+int discount(int total);
+
+int main(void)
+{
+    printf("%d %d\n", pay(80), pay(300));
+    return 0;
+}
+
+int pay(int total)
+{
+    return total - discount(total);
+}
+
+int discount(int total)
+{
+    return total > 0 ? 10 : 0;
+}""", a="70 290"),
+        dict(id="r07.day-of-year", see="r07.topdown", t="code",
+             q="<code>int days_in(int m, int y)</code> exists and gives the number of days in month m of year y. Use it to write <code>int day_of_year(int d, int m, int y)</code>, which returns 1 for 1 January and 32 for 1 February.",
+             a="int day_of_year(int d, int m, int y)\n{\n    int total = d;\n    for (int i = 1; i < m; i++)\n        total += days_in(i, y);\n    return total;\n}",
+             test=r"""#include <stdio.h>
+static int is_leap(int y) {
+    return (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+}
+static int days_in(int m, int y) {
+    if (m == 2)
+        return is_leap(y) ? 29 : 28;
+    return m == 4 || m == 6 || m == 9 || m == 11 ? 30 : 31;
+}
+{a}
+int main(void) {
+    printf("%d %d %d ", day_of_year(1, 1, 2025), day_of_year(1, 2, 2025), day_of_year(1, 3, 2025));
+    printf("%d %d %d\n", day_of_year(1, 3, 2024), day_of_year(31, 12, 2025), day_of_year(31, 12, 2024));
+    return 0;
+}
+""", expect="1 32 60 61 365 366"),
     ]),
     dict(id="r08", title="Pointers", src="CSD101 Lec 13–14", mins="40 + 15", items=[
         dict(id="r08.decl-trap", see="r08.vars", t="mcq", q="<code>int* p, q;</code> What is <code>q</code>?",
@@ -660,7 +813,7 @@ int main(void) {
 }
 """, expect="3 -4"),
     ]),
-    dict(id="r09", title="Searching and sorting", src="CSD101 Lec 15–16", mins="35 + 15", items=[
+    dict(id="r09", title="Searching and sorting", src="CSD101 Lec 15–16", mins="42 + 20", items=[
         dict(id="r09.binary-needs", see="r09.binary", t="mcq", q="Binary search only works when the array is …",
              opts=["sorted", "of even length", "free of repeated values", "declared global"], a=0),
         dict(id="r09.binary-steps", see="r09.binary", t="mcq", q="In a sorted array of 1,000 ints, at most how many elements does binary search look at?",
@@ -746,6 +899,59 @@ int main(void) {
     return 0;
 }
 """, expect="-6 1 2 4 5 8 1 2 3"),
+        dict(id="r09.error-kind", see="r09.testing", t="mcq",
+             q="A program compiles with no warning, runs to the end, and prints an average of 2.00 where 2.50 is right. What kind of error is it?",
+             opts=["A logic error: only a test finds it", "A compile error", "A run-time error", "No error: 2.00 is 2.50 rounded"], a=0),
+        dict(id="r09.test-edge", see="r09.testing", t="mcq",
+             q="A binary search uses <code>while (lo &lt; hi)</code> by mistake, in place of <code>lo &lt;= hi</code>. The array <code>a</code> is 2 5 9. Which test shows the bug?",
+             opts=["`bin_search(a, 3, 2)` should be 0", "`bin_search(a, 3, 5)` should be 1", "`bin_search(a, 3, 7)` should be -1",
+                   "`bin_search(a, 0, 5)` should be -1"], a=0,
+             proof=dict(stdout="-1 1 -1 -1", code=r"""#include <stdio.h>
+static int bin_search(const int a[], int n, int key) {
+    int lo = 0, hi = n - 1;
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] == key)
+            return mid;
+        if (a[mid] < key)
+            lo = mid + 1;
+        else
+            hi = mid - 1;
+    }
+    return -1;
+}
+int main(void) {
+    int a[] = {2, 5, 9};
+    printf("%d %d %d %d\n", bin_search(a, 3, 2), bin_search(a, 3, 5), bin_search(a, 3, 7), bin_search(a, 0, 5));
+    return 0;
+}
+""")),
+        dict(id="r09.assert-false", see="r09.testing", t="mcq",
+             q="n is 0 when the program reaches <code>assert(n &gt; 0);</code> What happens?",
+             opts=["It prints the file, the line and `n > 0`, and stops", "It prints a warning and goes on to the next line",
+                   "It sets n to 1 and goes on", "Nothing: `assert` works only inside a debugger"], a=0,
+             proof=dict(ub="Assertion `n > 0' failed", code=r"""#include <assert.h>
+#include <stdio.h>
+int main(int argc, char *argv[]) {
+    int n = argc - 1;
+    (void)argv;
+    assert(n > 0);
+    printf("go\n");
+    return 0;
+}
+""")),
+        dict(id="r09.is-sorted", see="r09.testing", t="code",
+             q="A sort needs a test. Write <code>int is_sorted(const int a[], int n)</code>: 1 if every element is at least as big as the one before it, otherwise 0. An empty array and an array of one element are sorted.",
+             a="int is_sorted(const int a[], int n)\n{\n    for (int i = 1; i < n; i++)\n        if (a[i - 1] > a[i])\n            return 0;\n    return 1;\n}",
+             test=r"""#include <stdio.h>
+{a}
+int main(void) {
+    int up[] = {1, 4, 4, 9}, last[] = {1, 4, 9, 8}, first[] = {5, 1, 2, 3}, one[] = {7};
+    printf("%d %d %d ", is_sorted(up, 4), is_sorted(last, 4), is_sorted(first, 4));
+    printf("%d %d\n", is_sorted(one, 1), is_sorted(one, 0));
+    return 0;
+}
+""", expect="1 0 0 1 1"),
     ]),
     dict(id="r10", title="Strings", src="CSD101 Lec 17", mins="35 + 15", items=[
         dict(id="r10.strcmp-sign", see="r10.cmp", t="mcq", q="What does the C standard promise about the value of <code>strcmp(\"beautiful\", \"how\")</code>?",
@@ -1115,7 +1321,7 @@ int main(void) {
 }
 """, expect="0 12 23"),
     ]),
-    dict(id="r14", title="Files and the command line", src="K&R ch. 7 · CSD101 week 12 plan, no deck", mins="35 + 15", items=[
+    dict(id="r14", title="Files and the command line", src="K&R ch. 7 · CSD101 week 12 plan, no deck", mins="42 + 20", items=[
         dict(id="r14.getc-int", see="r14.fgetc", t="mcq", q="Why must the variable holding <code>fgetc(f)</code>'s result be an <code>int</code>, not a <code>char</code>?",
              opts=["EOF must be a value different from every one of the 256 possible bytes", "fgetc returns a pointer", "A char cannot hold letters", "It need not: a char works the same"], a=0),
         dict(id="r14.mode-w", see="r14.open", t="mcq", q="<code>log.txt</code> has 10 lines. A program runs <code>fopen(\"log.txt\", \"w\")</code>, writes one line and closes it. How many lines does the file have now?",
@@ -1183,5 +1389,75 @@ int main(void) {
              q="Write <code>int main(int argc, char *argv[])</code> that prints the largest of its integer arguments, or <code>no numbers</code> if there are none.",
              a="#include <stdio.h>\n#include <stdlib.h>\n\nint main(int argc, char *argv[])\n{\n    if (argc < 2) {\n        printf(\"no numbers\\n\");\n        return 1;\n    }\n    int max = atoi(argv[1]);\n    for (int i = 2; i < argc; i++)\n        if (atoi(argv[i]) > max)\n            max = atoi(argv[i]);\n    printf(\"%d\\n\", max);\n    return 0;\n}",
              test="{a}\n", expect="12"),
+        dict(id="r14.bin-size", see="r14.binary", t="mcq",
+             q="The int 1000000 is saved twice: with <code>fprintf(f, \"%d\", n)</code> in a text file, and with <code>fwrite(&amp;n, sizeof n, 1, f)</code> in a binary file. How many bytes does each file hold?",
+             opts=["7 as text, 4 as binary", "4 as text, 7 as binary", "4 in both", "7 in both"], a=0,
+             proof=dict(stdout="7 4", code=r"""int n = 1000000, text = 0, bin = 0;
+FILE *f = fopen("n.txt", "w");
+if (f == NULL) return 1;
+fprintf(f, "%d", n);
+fclose(f);
+f = fopen("n.bin", "wb");
+if (f == NULL) return 1;
+fwrite(&n, sizeof n, 1, f);
+fclose(f);
+f = fopen("n.txt", "rb");
+if (f == NULL) return 1;
+while (fgetc(f) != EOF) text++;
+fclose(f);
+f = fopen("n.bin", "rb");
+if (f == NULL) return 1;
+while (fgetc(f) != EOF) bin++;
+fclose(f);
+printf("%d %d\n", text, bin);""")),
+        dict(id="r14.fread-count", see="r14.binary", t="out",
+             code=r"""int a[5] = {1, 2, 3, 4, 5}, buf[2];
+FILE *f = fopen("five.bin", "wb");
+if (f == NULL) return 1;
+fwrite(a, sizeof a[0], 5, f);
+fclose(f);
+
+f = fopen("five.bin", "rb");
+if (f == NULL) return 1;
+size_t got;
+while ((got = fread(buf, sizeof buf[0], 2, f)) > 0)
+    printf("%zu ", got);
+fclose(f);
+printf("last %d\n", buf[0]);""", a="2 2 1 last 5"),
+        dict(id="r14.seek-record", see="r14.binary", t="out",
+             code=r"""int a[4] = {10, 20, 30, 40}, x = 0, y = 0;
+FILE *f = fopen("four.bin", "wb");
+if (f == NULL) return 1;
+fwrite(a, sizeof a[0], 4, f);
+fclose(f);
+
+f = fopen("four.bin", "rb");
+if (f == NULL) return 1;
+fseek(f, 2 * (long)sizeof x, SEEK_SET);
+size_t one = fread(&x, sizeof x, 1, f);
+size_t two = fread(&y, sizeof y, 1, f);
+fclose(f);
+printf("%zu %zu %d %d\n", one, two, x, y);""", a="1 1 30 40"),
+        dict(id="r14.load-records", see="r14.binary", t="code",
+             q="<code>struct item { char code[8]; int qty; };</code> is defined. Write <code>int load(const char *name, struct item v[], int max)</code>: read up to <code>max</code> records from the binary file <code>name</code> into <code>v</code>, and return how many were read. Return 0 if the file does not open. Close the file.",
+             a="int load(const char *name, struct item v[], int max)\n{\n    FILE *f = fopen(name, \"rb\");\n    if (f == NULL)\n        return 0;\n    int n = 0;\n    while (n < max && fread(&v[n], sizeof v[n], 1, f) == 1)\n        n++;\n    fclose(f);\n    return n;\n}",
+             test=r"""#include <stdio.h>
+struct item { char code[8]; int qty; };
+{a}
+int main(void) {
+    struct item out[3] = {{"nut", 40}, {"bolt", 25}, {"cog", 6}}, in[5] = {{"", 0}};
+    FILE *f = fopen("stock.bin", "wb");
+    if (f == NULL) return 1;
+    fwrite(out, sizeof out[0], 3, f);
+    fclose(f);
+    int n = load("stock.bin", in, 5);
+    printf("%d %s %d %s %d %d\n", n, in[0].code, in[0].qty, in[2].code, in[2].qty, in[3].qty);
+    struct item few[3] = {{"", 0}};
+    n = load("stock.bin", few, 2);
+    printf("%d %s %d\n", n, few[1].code, few[2].qty);
+    printf("%d\n", load("missing.bin", in, 5));
+    return 0;
+}
+""", expect="3 nut 40 cog 6 0\n2 bolt 0\n0"),
     ]),
 ]

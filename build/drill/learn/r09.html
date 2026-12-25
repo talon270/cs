@@ -1,5 +1,5 @@
 <div class="lesson-map"><b>What you need first:</b> rounds 5–7 (loops, arrays, functions). Searching and sorting are the first <b>algorithms</b> in the course: fixed recipes you should be able to write from memory and trace by hand. Exams ask for both — the code, and the state of the array after pass 2.
-<ol><li>Linear search</li><li>Binary search</li><li>Tracing binary search, with the deck's example</li><li>Selection sort</li><li>Bubble sort, and stopping early</li><li>Insertion sort</li><li>Comparing them</li><li>Two bugs in the deck's bubble sort</li></ol></div>
+<ol><li>Linear search</li><li>Binary search</li><li>Tracing binary search, with the deck's example</li><li>Selection sort</li><li>Bubble sort, and stopping early</li><li>Insertion sort</li><li>Comparing them</li><li>Two bugs in the deck's bubble sort</li><li>Testing and debugging</li></ol></div>
 
 <h3>1. Linear search</h3>
 <!--plate:r09.linear-->
@@ -222,3 +222,92 @@ printf("\n");</code></pre><pre class="out"><code>1 2 3 4 5 6</code></pre>
 
 <h3 data-id="r09.bubble-bugs">8. Two bugs in the deck's bubble sort</h3>
 <div class="warn"><b>The deck's bubble sort does not compile as printed, and reads one number too few.</b> It declares <code>int i, j, data[100], n;</code> and then swaps through <code>t</code>, which is never declared: <i>'t' undeclared</i>. And its input loop runs <code>for (i = 0; i &lt; n-1; i++) scanf(…)</code>, which reads n − 1 values, so the last element is whatever garbage was in <code>data[n-1]</code>. The sorting loop itself — <code>j &lt; n-i-1</code> — is correct.</div>
+
+<h3 data-id="r09.testing">9. Testing and debugging</h3>
+<p>The course outline ends on debugging and testing. A program can fail in three ways, and you find each one differently.</p>
+<table><tr><th>Kind of error</th><th>What you see</th><th>What finds it</th></tr>
+<tr><td>Compile error</td><td>no program at all</td><td>the compiler’s first message, which names the line</td></tr>
+<tr><td>Run-time error</td><td>a crash, or a loop that never ends</td><td>for a bad memory access, AddressSanitizer names the line (round 6)</td></tr>
+<tr><td>Logic error</td><td>a wrong answer, and no message</td><td>only a test</td></tr></table>
+<p>A <b>test</b> is an input together with the answer you worked out <i>before</i> you ran the program. Choose inputs at the edges, because loops go wrong there. For a search: the first element, the last, one in the middle, a value that is absent, an array of one, and an empty array. This binary search has a bug. The loop searches for each element in turn and reports only the wrong answers:</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int bin_search(const int a[], int n, int key)
+{
+    int lo = 0, hi = n - 1;
+    while (lo &lt; hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] == key)
+            return mid;
+        if (a[mid] &lt; key)
+            lo = mid + 1;
+        else
+            hi = mid - 1;
+    }
+    return -1;
+}
+
+int main(void)
+{
+    int a[] = {3, 8, 15, 22, 40};
+    for (int i = 0; i &lt; 5; i++) {
+        int got = bin_search(a, 5, a[i]);
+        if (got != i)
+            printf("key %d: want %d, got %d\n", a[i], i, got);
+    }
+    return 0;
+}</code></pre><pre class="out"><code>key 8: want 1, got -1
+key 40: want 4, got -1</code></pre>
+<p>It finds 3, 15 and 22, so one test with the key 15 would have passed. <b>Debugging</b> is the next job: finding the line.</p>
+<ol><li>Take the smallest test that fails. Here that is key 8.</li><li>Print the variables that steer the loop, once per pass.</li><li>Trace the same input by hand (idea 3). The first line that differs from your trace shows where the bug acts.</li><li>Change one thing. Then run <b>every</b> test again, because a fix can break a case that worked.</li></ol>
+<pre class="code"><code>int a[] = {3, 8, 15, 22, 40}, key = 8;
+int lo = 0, hi = 4;
+while (lo &lt; hi) {
+    int mid = lo + (hi - lo) / 2;
+    printf("lo %d, hi %d, mid %d\n", lo, hi, mid);
+    if (a[mid] == key)
+        break;
+    if (a[mid] &lt; key)
+        lo = mid + 1;
+    else
+        hi = mid - 1;
+}
+printf("stopped with lo %d, hi %d\n", lo, hi);</code></pre><pre class="out"><code>lo 0, hi 4, mid 2
+lo 0, hi 1, mid 0
+stopped with lo 1, hi 1</code></pre>
+<p>lo and hi are both 1, so one element is still unchecked, and it is the 8. The loop must also run when they are equal: <code>lo &lt;= hi</code>.</p>
+<p><code>assert(x)</code>, from <code>&lt;assert.h&gt;</code>, keeps the tests in the program. When x is true, it does nothing. When x is false, it prints the file, the line and the expression x, and stops the program.</p>
+<pre class="code"><code>#include &lt;assert.h&gt;
+#include &lt;stdio.h&gt;
+
+int bin_search(const int a[], int n, int key)
+{
+    int lo = 0, hi = n - 1;
+    while (lo &lt;= hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] == key)
+            return mid;
+        if (a[mid] &lt; key)
+            lo = mid + 1;
+        else
+            hi = mid - 1;
+    }
+    return -1;
+}
+
+int main(void)
+{
+    int a[] = {3, 8, 15, 22, 40};
+    assert(bin_search(a, 5, 3) == 0);
+    assert(bin_search(a, 5, 8) == 1);
+    assert(bin_search(a, 5, 40) == 4);
+    assert(bin_search(a, 5, 9) == -1);
+    assert(bin_search(a, 1, 3) == 0);
+    assert(bin_search(a, 0, 3) == -1);
+    printf("all tests passed\n");
+    return 0;
+}</code></pre><pre class="out"><code>all tests passed</code></pre>
+<p>A <b>debugger</b> does the printing for you. Compile with <code>gcc -g prog.c -o prog</code> and start <code>gdb ./prog</code>. Then <code>break main</code> and <code>run</code> stop the program at main, <code>next</code> runs one line, and <code>print lo</code> shows a variable.</p>
+<details class="check"><summary>All six tests pass. Is the function proved correct?</summary><p>No. Tests can show that a bug is there, not that none is left. Good edge cases make a hidden bug less likely, and that is all they do.</p></details>
+<h4 class="part">The rule</h4>
+<p>Work out the answer before you run. Test the edges: empty, one element, first, last, absent. After every fix, run every test again.</p>

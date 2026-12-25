@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import sys
 from pathlib import Path
@@ -208,6 +209,22 @@ def csd101_section() -> str:
 </section>"""
 
 
+def docket_css() -> str:
+    """The Docket look: its four fonts as data: URIs, so the page still fetches
+    nothing, then skin_docket.css. A character no subset holds falls to the
+    system's own font, as every character on this page did before."""
+    here = Path(__file__).resolve().parent
+    faces = [("Archivo Black", 400, "archivo-black-400.woff2")] + [
+        ("JetBrains Mono", w, f"jetbrains-mono-{w}.woff") for w in (400, 500, 700)]
+    out = []
+    for family, weight, name in faces:
+        data = base64.b64encode((here / "drill" / "fonts" / name).read_bytes()).decode("ascii")
+        kind = name.rsplit(".", 1)[1]
+        out.append(f'@font-face {{ font-family: "{family}"; font-weight: {weight}; font-display: block; '
+                   f'src: url(data:font/{kind};base64,{data}) format("{kind}") }}')
+    return "\n".join(out) + "\n" + (here / "skin_docket.css").read_text(encoding="utf-8")
+
+
 def main() -> None:
     stages = content_c.STAGES
     for st, plain in zip(stages, B.STAGE_C, strict=True):
@@ -298,8 +315,8 @@ def main() -> None:
         title="Cheet — C, floor to kernel",
         slug="c",
         key="studyTools.c.v1",
-        light="cirrus",
-        dark="abyss",
+        light="docket-light",
+        dark="docket-dark",
         mark_a="C",
         mark_b="heet",
         mark_sub="roadmap · reference · challenges",
@@ -313,6 +330,7 @@ def main() -> None:
         prereq=json.dumps(content_prereq.for_page(
             "c", content_prereq.topics_map(content_c.STAGES)), separators=(",", ":")),
         stepdata=shell.stepdata_block(STEPS, "c"),
+        extra_css=docket_css(),
     )
 
     out = shell.CS / "c.html"

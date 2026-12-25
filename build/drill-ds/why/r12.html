@@ -16,7 +16,7 @@
 </section>
 <section data-id="r12.hash-basics">
 <p><b>The idea.</b> A collision is two keys in one slot. It can happen in a roomy table, it is certain in a crowded one, and a hash function never gives one key two slots.</p>
-<p>7 and 11 both leave slot 3 under mod 4: the first statement is true. 21 keys cannot fit 20 slots one each, so one slot holds two (the count in the check reached 2). 6 and 26 share slot 6 in a table of 10 slots and 2 keys, so spare slots do not prevent a collision. A good hash function is deterministic: <code>slot_of(47)</code> gave 10 both times, and a function that moved a key between lookups would lose it. In C, <code>-17 % 6</code> is −5, so a negative key gives a negative remainder.</p>
+<p>7 and 11 both leave slot 3 under mod 4: the first statement is true. 21 keys cannot fit 20 slots one each, so one slot holds two (the count in the check reached 2). 6 and 26 share slot 6 in a table of 10 slots and 2 keys, so spare slots do not prevent a collision. A good hash function is deterministic: <code>slot_of(47)</code> gave 10 both times, and a function that moved a key between lookups would lose it. In C, <code>-17 % 6</code> is −5, so a negative key can give a negative remainder. It does not always: <code>-18 % 6</code> is 0, because 18 is a multiple of 6. That is why the statement says <i>can be</i>.</p>
 </section>
 <section data-id="r12.probe-claims">
 <p><b>The idea.</b> Work each scheme through the keys in order, then test each statement against the table it makes.</p>
@@ -24,11 +24,11 @@
 </section>
 <section data-id="r12.chain-claims">
 <p><b>The idea.</b> Chaining costs by the length of one chain, so insert at the front never walks, a miss walks one chain, and a resize touches every key.</p>
-<p>A front insert changes the head only: inserting 71 into a bucket holding 53 and four others made 71 the head with 53 behind it, whatever the length. A search for 20 in 4 buckets held by 8 keys walked 5 keys, all of bucket 0, and none of the other 3. Doubling 5 buckets to 10 moves 17 from slot 2 to slot 7, while 33 stays in slot 3: the work is to compute every slot again, and some keys end where they began. The longest chain is not n / M: 6 keys in 3 buckets all landed in one, a chain of 6 where n / M is 2. A load factor above 1 stores every key: 6 keys in 3 buckets gave L = 2.00 with nothing refused.</p>
+<p>A front insert changes the head only: inserting 71 into a bucket holding 53 and four others made 71 the head with 53 behind it, whatever the length. A search for 20 in 4 buckets held by 8 keys walked 5 keys, all of bucket 0, and none of the other 3. Doubling 5 buckets to 10 moves 17 from slot 2 to slot 7, while 33 stays in slot 3: the work is to compute every slot again, and some keys end where they began. The longest chain is not n / M: 6 keys in 3 buckets all landed in one, a chain of 6 where n / M is 2. A load factor above 1 means more keys than buckets, so at least two keys share one: 6 keys in 3 buckets gave L = 2.00, all stored, with a longest chain of 4.</p>
 </section>
 <section data-id="r12.delete-claims">
 <p><b>The idea.</b> A search goes on until the key or an EMPTY cell, so a deleted cell must not look EMPTY, and may look free to an insert.</p>
-<p>19, 26, 40 and 12 all have home 5, so they take cells 5, 6, 0 and 1. Delete 26, in cell 6. Mark it EMPTY: the search for 40 reads cell 5, then cell 6, stops, and reports absent. Mark it a tombstone: the search reads 5, 6, 0 and finds 40 in cell 0. It does not stop at the tombstone. An insert of 54 (home 5) finds 5 taken and the tombstone in 6, and may take 6.</p>
+<p>19, 26, 40 and 12 all have home 5, so they take cells 5, 6, 0 and 1. Delete 26, in cell 6. Mark it EMPTY: the search for 40 reads cell 5, then cell 6, stops, and reports absent. Mark it a tombstone: the search reads 5, 6, 0 and finds 40 in cell 0. It does not stop at the tombstone. An insert of 54 (home 5) finds 5 taken and the tombstone in 6, and may take 6: a tombstone tells a search to go on, not an insert to stay out. Only the first statement is true.</p>
 </section>
 <section data-id="r12.chain-trace">
 <p><b>The idea.</b> Work out each key's remainder, and put the key at the head of that bucket's list.</p>

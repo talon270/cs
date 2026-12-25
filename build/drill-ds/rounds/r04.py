@@ -5,6 +5,7 @@ ROUND 04 · DS DRILL · circular and doubly linked lists (CSD102 Lec 7)
   · inserting and deleting at the ends of a ring, and why only delete-rear walks
   · a doubly node: prev and next, one more pointer for two-way travel
   · inserting after a node, unlinking a node, the ends, and the four wiring bugs
+  · the elimination game (Josephus) on a ring: a practice paper asks it, no slide does
 
 Written fresh on the lecture's ideas and the exam's question shapes, never copied
 from either (PLAN-ds-drill.md A3). Cards use struct cell / struct seg with the
@@ -295,6 +296,57 @@ int main(void) {
 }"""
 
 
+JOS_TRACE = """#include <stdio.h>
+
+struct cell {
+    int v;
+    struct cell *next;
+};
+
+int main(void) {
+    struct cell seat[6];
+    for (int idx = 0; idx < 6; idx++) {
+        seat[idx].v = idx + 1;
+        seat[idx].next = &seat[(idx + 1) % 6];
+    }
+    struct cell *pred = &seat[5];
+    while (pred->next != pred) {
+        pred = pred->next;
+        printf("%d ", pred->next->v);
+        pred->next = pred->next->next;
+    }
+    printf("wins %d\\n", pred->v);
+    return 0;
+}
+"""
+
+JOS_FIX = """#include <stdio.h>
+
+struct cell {
+    int v;
+    struct cell *next;
+};
+
+int main(void) {
+    struct cell seat[6];
+    int hop = 4;
+    for (int idx = 0; idx < 6; idx++) {
+        seat[idx].v = 10 * (idx + 1);
+        seat[idx].next = &seat[(idx + 1) % 6];
+    }
+    struct cell *pred = &seat[5];
+    while (pred != pred->next) {
+        for (int moved = 0; moved < hop; moved++)
+            pred = pred->next;
+        printf("%d ", pred->next->v);
+        pred->next = pred->next->next;
+    }
+    printf("wins %d\\n", pred->v);
+    return 0;
+}
+"""
+
+
 ITEMS = [
     # ---- choose one, or choose all ------------------------------------
     dict(id="r04.ring-facts", see="r04.ring", t="multi",
@@ -534,4 +586,43 @@ int main(void) {
     return 0;
 }
 """, expect="110101"),
+    dict(id="r04.jos-trace", see="r04.josephus", t="out", code=JOS_TRACE, a="2 4 6 3 1 wins 5"),
+    dict(id="r04.jos-count", see="r04.josephus", t="fixline", code=JOS_FIX,
+         q="Six players hold the values 10 to 60. Counting starts at 10, and every 4th player leaves, so 40 must leave first. "
+           "The program should print <code>40 20 10 30 60 wins 50</code>. One line is wrong.",
+         bad=_ln(JOS_FIX, "moved < hop"), fix="for (int moved = 1; moved < hop; moved++)",
+         alt=["for (int moved = 0; moved < hop - 1; moved++)"],
+         expect="40 20 10 30 60 wins 50", broken=dict(stdout="50 40 60 20 30 wins 10")),
+    dict(id="r04.jos-last", see="r04.josephus", t="code",
+         q="<code>rear</code> is the last node of a circular list with at least one node. Counting starts at the front, and every k-th node leaves "
+           "until one is left (k ≥ 1). Write the body of <code>last_left</code>: return the value of the node that is left. "
+           "The nodes are not from <code>malloc</code>, so do not free them.",
+         a="struct cell *pred = rear;\nwhile (pred->next != pred) {\n    for (int moved = 1; moved < k; moved++)\n        pred = pred->next;\n"
+           "    pred->next = pred->next->next;\n}\nreturn pred->v;",
+         test=r"""#include <stdio.h>
+
+struct cell {
+    int v;
+    struct cell *next;
+};
+
+int last_left(struct cell *rear, int k) {
+    {a}
+}
+
+static int play(int count, int k) {
+    struct cell seat[10];
+    for (int idx = 0; idx < count; idx++) {
+        seat[idx].v = idx + 1;
+        seat[idx].next = &seat[(idx + 1) % count];
+    }
+    return last_left(&seat[count - 1], k);
+}
+
+int main(void) {
+    printf("%d %d %d ", play(5, 3), play(7, 1), play(10, 2));
+    printf("%d %d %d\n", play(1, 4), play(2, 2), play(4, 9));
+    return 0;
+}
+""", expect="4 7 5 1 1 3"),
 ]

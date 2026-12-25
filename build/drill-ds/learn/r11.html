@@ -200,7 +200,7 @@ cutoff 8: 3 calls</code></pre>
 <tr><td>Stable</td><td>yes, if the merge takes the left value on a tie</td></tr></table>
 <details class="check"><summary>Merge sort sorts 16 values with cutoff 4. How many ranges go to insertion sort?</summary><p>4: the 16 values split into 8 + 8, then 4 + 4 + 4 + 4. Each range of 4 is at the cutoff, so 4 calls sort by insertion and 3 calls split: 7 calls in all.</p></details>
 <h3 data-id="r11.pivot">5. The pivot and the median of three</h3>
-<p>Quick sort needs a <b>pivot</b>: a value that the partition will put in its final place, with smaller values before it and larger values after. The simplest pivot is the first value of the range. A better one is the <b>median of three</b>: the median of the first, the middle and the last value, which is a cheap guess at the median of the whole range. The chosen value is swapped to the front, so the partition always starts from <code>vals[start]</code>.</p>
+<p>Quick sort needs a <b>pivot</b>: a value that the partition will put in its final place, with smaller values before it and larger values after. The simplest pivot is the first value of the range. A better one is the <b>median of three</b>. The <b>median</b> of three values is the middle one once the three are in order. Take the median of the first, the middle and the last value, which is a cheap guess at the median of the whole range. The chosen value is swapped to the front, so the partition always starts from <code>vals[start]</code>.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 int med_idx(const int *vals, int start, int stop) {
@@ -264,8 +264,13 @@ int main(void) {
 lft 4, rgt 7
 lft 6, rgt 5
 pivot 52 lands at 5: 25 17 12 31 40 52 70 66 84</code></pre>
-<p>Each printed line is the state just before a swap decision. The first has <code>lft</code> on 84 (the first value not below 52) and <code>rgt</code> on 12 (the first value from the right not above 52); they swap. The loop ends with the pointers crossed, and every value left of the pivot is smaller, every value right of it larger. The two sides are <b>not</b> sorted inside: partition only separates them.</p>
-<div class="warn"><b>The pivot goes to <code>rgt</code>, not <code>lft</code>.</b> When the loops end, <code>lft</code> has run one past <code>rgt</code> and may point at a larger value; swapping the pivot there puts a large value at the front. Also keep <code>lft &lt;= rgt</code> in both inner loops, or a pointer can run past the other and past the range.</div>
+<p>Each printed line is the state just before a swap decision. One row per line:</p>
+<table><tr><th>Line</th><th><code>lft</code> stops on</th><th><code>rgt</code> stops on</th><th>Decision</th><th>Array afterwards</th></tr>
+<tr><td><code>lft 2, rgt 8</code></td><td>84, the first value not below 52</td><td>12, the first from the right not above 52</td><td>2 ≤ 8: swap, then <code>lft</code> 3, <code>rgt</code> 7</td><td>52 17 12 31 66 25 70 40 84</td></tr>
+<tr><td><code>lft 4, rgt 7</code></td><td>66 (it passed 31)</td><td>40 (it stays: 40 is not above 52)</td><td>4 ≤ 7: swap, then <code>lft</code> 5, <code>rgt</code> 6</td><td>52 17 12 31 40 25 70 66 84</td></tr>
+<tr><td><code>lft 6, rgt 5</code></td><td>70 (it passed 25)</td><td>25 (it passed 70)</td><td>6 &gt; 5: the pointers crossed, no swap; the loop ends</td><td>unchanged</td></tr></table>
+<p>Then the pivot swaps with <code>run[5]</code>, the 25. Every value left of the pivot is smaller, every value right of it larger. The two sides are <b>not</b> sorted inside: partition only separates them.</p>
+<div class="warn"><b>The pivot goes to <code>rgt</code>, not <code>lft</code>.</b> When the loops end, <code>lft</code> has run past <code>rgt</code> and may point at a larger value; swapping the pivot there puts a large value at the front. Also keep <code>lft &lt;= rgt</code> in both inner loops, or a pointer can run past the other and past the range.</div>
 <details class="check"><summary>After the partition above, which index holds the pivot, and what is in the right side?</summary><p>Index 5 holds 52. The right side, indices 6 to 8, holds 70, 66 and 84: all larger, in no particular order.</p></details>
 <h3 data-id="r11.quick">7. Quick sort: recurse on both sides</h3>
 <p>After the partition the pivot is in its final place, so quick sort sorts <b>the two sides and not the pivot</b>: <code>[start, p)</code> and <code>[p + 1, stop)</code>. The base case is again a range of fewer than two values. There is nothing to combine.</p>
@@ -451,6 +456,15 @@ int main(void) {
     return 0;
 }</code></pre><pre class="out"><code>smaller [0, 3), equal [3, 5], larger (5, 7)
 2 4 1 6 6 6 9</code></pre>
+<p>The trace, one row per value looked at. <code>at</code> is the index looked at; the last three columns show the state after the step.</p>
+<table><tr><th><code>at</code></th><th>Value</th><th>Action</th><th>Array afterwards</th><th><code>small_end</code></th><th><code>large_end</code></th></tr>
+<tr><td>0</td><td>6</td><td>equal: <code>at</code> moves on</td><td>6 2 6 9 1 6 4</td><td>0</td><td>6</td></tr>
+<tr><td>1</td><td>2</td><td>smaller: swap with index 0, both move on</td><td>2 6 6 9 1 6 4</td><td>1</td><td>6</td></tr>
+<tr><td>2</td><td>6</td><td>equal: <code>at</code> moves on</td><td>2 6 6 9 1 6 4</td><td>1</td><td>6</td></tr>
+<tr><td>3</td><td>9</td><td>larger: swap with index 6; <code>at</code> stays</td><td>2 6 6 4 1 6 9</td><td>1</td><td>5</td></tr>
+<tr><td>3</td><td>4</td><td>smaller: swap with index 1, both move on</td><td>2 4 6 6 1 6 9</td><td>2</td><td>5</td></tr>
+<tr><td>4</td><td>1</td><td>smaller: swap with index 2, both move on</td><td>2 4 1 6 6 6 9</td><td>3</td><td>5</td></tr>
+<tr><td>5</td><td>6</td><td>equal: <code>at</code> becomes 6, past <code>large_end</code>, so the loop ends</td><td>2 4 1 6 6 6 9</td><td>3</td><td>5</td></tr></table>
 <div class="warn"><b>After a swap with <code>large_end</code>, do not advance <code>at</code>.</b> The value that came from the right has not been compared yet. Advancing skips it, and it can be left in the wrong region.</div>
 <details class="check"><summary>The pivot is 5 and the array holds no 5. What are <code>small_end</code> and <code>large_end</code> at the end?</summary><p>The equal region is empty: <code>large_end</code> is <code>small_end - 1</code>. For example, with 3 smaller values and 2 larger ones, small_end is 3 and large_end is 2.</p></details>
 <h3 data-id="r11.choose">10. Merge or quick: which to use</h3>
@@ -459,7 +473,7 @@ int main(void) {
 <tr><td>Extra memory</td><td>O(n) array</td><td>O(log n) stack on average, O(n) worst</td></tr>
 <tr><td>Stable</td><td>yes, with the left-first tie rule</td><td>no</td></tr>
 <tr><td>Order of the input</td><td>does not matter</td><td>matters: the worst case is a specific order</td></tr>
-<tr><td>Fast in practice</td><td>slower: copies through an array</td><td>usually faster: in place, friendly to the cache</td></tr></table>
+<tr><td>Fast in practice</td><td>slower: copies through an array</td><td>usually faster: in place, and it reads cells in order, which the <b>cache</b> (a small, fast copy of recently used memory) serves quickly</td></tr></table>
 <p>The rules the lecture ends on:</p>
 <ul><li>A <b>hard worst-case guarantee</b> (real-time work): merge sort, or heap sort.</li><li><b>Tight memory</b> and average speed: quick sort.</li><li><b>Stability needed</b>: merge sort.</li><li>General-purpose code: quick sort, usually as a hybrid. <b>Introsort</b> starts as quick sort and switches to heap sort if the recursion gets too deep.</li></ul>
 <p>Quick sort's instability comes from the partition's long swaps, like selection sort's in round 10. The cell sorts five records around the first key, 5, and prints their tags.</p>
@@ -494,5 +508,5 @@ int main(void) {
     return 0;
 }</code></pre><pre class="out"><code>cdpba</code></pre>
 <p>The records <code>a</code> and <code>b</code> both have key 8, with a before b going in. They come out b before a: the swap of 8a with 1d sent a to the far end, behind b. Merge sort, which only compares fronts and copies, cannot do that.</p>
-<div class="warn"><b>Heap sort appears in the slides only as a name</b> (a comparison row and a fallback for quick sort). This drill asks nothing about it.</div>
+<div class="warn"><b>Heap sort appears in the slides only as a name</b> (a comparison row and a fallback for quick sort). Round 14 teaches it from the textbook, since no lecture on disk does.</div>
 <details class="check"><summary>Which sort, merge or quick, makes more comparisons on an already sorted array of 1,000 values, when quick sort takes the first value as pivot?</summary><p>Quick sort, by far: about 500,000 against about 5,000 for merge sort. Quick sort with a median-of-three pivot would be near merge sort's count.</p></details>

@@ -1,0 +1,111 @@
+
+/* ==========================================================================
+   C PAGE · LOOK: Docket (2026-12-25), the look of c-drill.html and ds-drill.html
+   Goes after shell.py's stylesheet, on c.html alone; python.html and r.html share
+   the template and keep their own look. The colours are PALETTES["docket-light"]
+   and ["docket-dark"] in shell.py.
+   · red          the thing you are on, a link, a trap
+   · black        everything else that is set strong
+   · grey number  a section's own number, as large as a Docket column count
+   · 5 px left bar  a card
+   Code and topic names never go to capitals, because C is case-sensitive.
+   ========================================================================== */
+:root {
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --sans: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --disp: "Archivo Black", "Helvetica Neue", Arial, sans-serif;
+  --rail-w: 300px; --hair: color-mix(in srgb, var(--fg) 22%, transparent); --mesh: color-mix(in srgb, var(--fg) 5.5%, transparent);
+}
+* { font-synthesis-weight: none }
+html { scroll-padding-top: 16px }
+body { font-size: 16px; line-height: 1.6; background-color: var(--bg); background-image: linear-gradient(var(--mesh) 1px, transparent 1px), linear-gradient(90deg, var(--mesh) 1px, transparent 1px); background-size: 48px 48px }
+::selection { background: var(--mark); color: #ffffff }
+:focus-visible { outline: 2px solid var(--mark) }
+main a { color: var(--accent) }
+main { max-width: 1500px }
+
+/* the rail */
+.rail { background: var(--bg); border-right: 2px solid var(--fg) }
+.rail-head { border-bottom: 2px solid var(--fg); padding: 22px 18px 16px }
+.mark { font-weight: 400; font-size: 42px; letter-spacing: -.045em; line-height: .86; text-transform: uppercase } .mark span { color: inherit }
+.mark::after { content: "\ae" / ""; font-size: .3em; vertical-align: super; color: var(--mark); margin-left: .15em }
+.mark-sub { font-size: 13px; letter-spacing: .02em; text-transform: none; color: var(--dim); margin-top: 12px }
+.modebar { gap: 0; padding: 0; border-bottom: 1px solid var(--fg); background: var(--sunk) }
+.modebtn { border: 0; border-radius: 0; border-right: 1px solid var(--hair); min-height: 46px; font-size: 13px; letter-spacing: 0; padding: 7px 2px; color: var(--dim) } .modebtn:last-child { border-right: 0 } .modebtn:hover { color: var(--fg); background: var(--surface-2) }
+.modebtn[aria-pressed="true"] { background: none; border-color: var(--hair); color: var(--fg); font-weight: 700; box-shadow: inset 0 -4px 0 var(--mark) }
+.search-wrap { padding: 12px 14px; border-bottom: 1px solid var(--fg) }
+#q { font-size: 15px; min-height: 44px; border: 1px solid var(--fg); border-radius: 0; background: var(--bg) } #q::placeholder { color: var(--dim) } #q:focus { border-color: var(--fg); box-shadow: none; outline: 2px solid var(--mark); outline-offset: 2px }
+.slash { font-size: 13px; color: var(--dim); border-color: var(--hair); border-radius: 0 }
+nav { padding: 0 0 30px; scrollbar-color: var(--dimmer) transparent } nav::-webkit-scrollbar-thumb { border-radius: 0 }
+nav a { padding: 10px 14px; min-height: 44px; box-sizing: border-box; border-radius: 0; border-bottom: 1px solid var(--hair); font-size: 15px; line-height: 1.35; color: var(--fg) } nav a b { font-size: 13.5px; min-width: 38px; color: var(--dim) } nav a:hover { background: var(--surface-2) }
+nav a.on { background: var(--surface-2); color: var(--fg); font-weight: 700; box-shadow: inset 5px 0 0 var(--mark) } nav a.on b { color: var(--accent) }
+.railfoot { border-top: 1px solid var(--fg) } .iconbtn, .ghostbtn, .railbtn { font-size: 14px; border: 1px solid var(--fg); border-radius: 0; color: var(--fg); min-height: 44px; padding: 6px 13px } .iconbtn:hover, .ghostbtn:hover, .railbtn:hover { background: var(--fg); color: var(--bg); border-color: var(--fg) } .covline { font-size: 14px; color: var(--dim) }
+
+/* the opening */
+.hero { padding: 44px 0 36px; border-bottom: 2px solid var(--fg) }
+.hero h1 { font-weight: 400; font-size: clamp(38px, 5.6vw, 74px); letter-spacing: -.045em; line-height: .98 } .hero h1 em { color: var(--mark) }
+.lede { font-size: 17px; line-height: 1.6; max-width: 82ch; color: var(--fg) } .lede code { font-size: .95em; color: inherit }
+.tag, .pill { font-size: 13.5px; letter-spacing: .02em; text-transform: none; border: 1px solid var(--hair); border-radius: 0; padding: 5px 10px; color: var(--dim) } .pill.est { border-color: var(--warn); color: var(--warn) }
+.memstrip { border: 1px solid var(--fg); border-left: 5px solid var(--fg); border-radius: 0; background: var(--surface-2) } .memstrip-title, .region-label { font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--dim) }
+.cell { width: 92px; border-color: var(--fg); background: var(--bg) } .cell:last-child { border-right-color: var(--fg) } .cell .val { font-size: 16px; font-weight: 700 } .cell .val.ptr { color: var(--accent) } .cell .nm { font-size: 14px; color: var(--fg) } .cell .ad { font-size: 13px; color: var(--dim) }
+.arrowline { background: var(--mark); opacity: 1 } .arrowline::after { border-left-color: var(--mark) } .memstrip-cap { font-size: 15px; border-top-color: var(--hair); color: var(--fg) } .memstrip-cap span { color: var(--accent) }
+
+/* a section is a Docket column: its name on the left, its number large on the right */
+section { padding-top: 60px } .sec-head { justify-content: space-between; align-items: flex-end; gap: 20px; border-bottom: 2px solid var(--fg); padding-bottom: 10px; margin-bottom: 16px }
+h2 { font-weight: 400; letter-spacing: -.035em; font-size: clamp(26px, 3.3vw, 38px); line-height: 1.08 }
+.sec-num { order: 1; font-family: var(--disp); font-size: clamp(34px, 5vw, 60px); line-height: .76; letter-spacing: -.06em; color: var(--ghost); border: 0; padding: 0 }
+.rule { display: none } .sec-blurb { font-size: 16px; max-width: 84ch; margin-bottom: 24px } .sec-blurb code { font-size: .95em; color: var(--fg) } .sec-blurb strong { font-weight: 700 }
+h3.sub { font-weight: 400; font-size: 21px; letter-spacing: -.03em; border-top-color: var(--hair) } h3.sub + p { max-width: 84ch }
+
+/* cards */
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 620px), 1fr)) }
+.card, .glositem, .datapanel, .recall, .reentry, .banner, figure.dia { border: 1px solid var(--fg); border-left: 5px solid var(--fg); border-radius: 0; background: var(--surface-2) }
+.card h3, .datapanel h3 { font-family: var(--disp); font-weight: 400; font-size: 18px; letter-spacing: -.02em; line-height: 1.25 } .card p, .card ul, .card li { font-size: 15.5px } .card p, .card ul { color: var(--fg) } .card p strong, .card li strong { font-weight: 700 }
+p code, td code, li code { font-size: .95em; color: var(--fg); background: var(--sunk); border-radius: 0; overflow-wrap: anywhere }
+.card.warn { border-color: var(--fg); border-left-color: var(--mark); background: var(--surface-2) } .card.warn h3 { color: var(--accent) } .card.warn h3::before { content: ""; }
+.takeaway { border-left: 0; border-top: 1px solid var(--hair); padding: 10px 0 0; font-size: 15.5px; font-weight: 700 }
+
+/* code, and what it prints */
+pre { font-size: 15px; line-height: 1.6; border: 1px solid var(--fg); border-radius: 0; background: var(--bg); scrollbar-color: var(--dimmer) transparent } pre::-webkit-scrollbar-thumb { border-radius: 0 } 
+/* A long line wraps: no code box scrolls on its own. */
+.codewrap pre, .card pre, .expect pre, .stepcode li { white-space: pre-wrap; overflow-wrap: anywhere }
+.cm { font-style: normal; color: var(--dim) }
+.copy { font-size: 13px; letter-spacing: 0; text-transform: none; border: 1px solid var(--fg); border-radius: 0; background: var(--bg); color: var(--fg); padding: 5px 10px } .copy::after { content: ""; position: absolute; inset: -9px -4px } .copy:hover { background: var(--fg); color: var(--bg); border-color: var(--fg) }
+.expect { border: 1px solid var(--fg); border-radius: 0 } .expect > b { font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--fg); background: var(--sunk); border-bottom-color: var(--fg) } .expect pre { font-size: 15px; border: 0 } .expect pre.cmd { background: var(--surface-2); border-bottom: 1px solid var(--hair) } .expect pre.cmd:before { color: var(--accent) }
+.expect pre.out, pre.ans { background: var(--term); color: var(--term-ink) } pre.ans { font-size: 15px; border-color: var(--term); border-radius: 0 } .expect .rcline, .expect .vary { font-size: 14.5px; padding: 9px 13px } .expect .vary { background: var(--surface-2) }
+
+/* tables */
+table { font-size: 15px } th { font-size: 14px; letter-spacing: 0; text-transform: none; font-weight: 700; color: var(--fg); border-bottom: 2px solid var(--fg) } td { border-bottom-color: var(--hair); color: var(--fg) } td:first-child { font-size: 15px; font-weight: 700; color: var(--fg) }
+.tablewrap { border: 1px solid var(--fg); border-radius: 0 } table.grid3 { font-size: 15px; background: var(--surface-2) } table.grid3 th { font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--fg); background: var(--sunk); border-bottom-color: var(--fg) } table.grid3 td { border-bottom-color: var(--hair) } table.grid3 pre, table.grid3 pre.msg { font-size: 14.5px } table.grid3 pre:not(.msg) { color: var(--fg) } table.grid3 .cause, table.grid3 .fix { font-size: 15px } .chooser td:first-child { font-size: 15px }
+.syl { font-size: 15.5px } .syl td { border-bottom-color: var(--hair) } .syl td:first-child { font-size: 15px; color: var(--dim) } .syl a { color: var(--accent); border-bottom: 2px solid var(--mark) }
+
+/* the roadmap: a stage is a board column, a finished topic a struck-out task */
+.stage { border: 1px solid var(--fg); border-radius: 0; background: var(--bg); margin-bottom: 40px } .stage-head { background: var(--surface-2); border-bottom: 2px solid var(--fg) } .stage-num { font-size: 14.5px; letter-spacing: 0; text-transform: none; font-weight: 700; color: var(--accent) } .stage-head h3 { font-weight: 400; font-size: 28px; letter-spacing: -.035em; line-height: 1.1 } .stage-goal { font-size: 16px; max-width: 84ch; color: var(--fg) }
+.milestone { border-top-color: var(--fg) } .ms-title { font-size: 17px; font-weight: 700 } .ms-out { font-size: 15.5px } .ms-out b { font-weight: 700; color: var(--fg) }
+.topics { gap: 0 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)) } .topic { font-size: 15.5px; border-radius: 0; border-bottom: 1px solid var(--hair); padding: 10px 6px; min-height: 44px; box-sizing: border-box } .topic:hover, .chal-head:hover, .recall-tick:hover { background: var(--surface-2) }
+.topic input, .chal-head input, .recall-tick input { width: 18px; height: 18px; accent-color: var(--fg) } .topic.done > span, .chal.done .chal-name { color: var(--dim); text-decoration-color: var(--mark); text-decoration-thickness: 2px }
+.seam { background: var(--surface-2); border-top: 1px solid var(--fg); border-bottom: 1px solid var(--fg); border-left: 5px solid var(--mark); font-size: 15.5px } .seam b { font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--accent) }
+.progbar { height: 10px; border: 1px solid var(--fg); border-radius: 0; background: none } .progbar > i { background: var(--mark) } .progcap { font-size: 14.5px }
+
+/* challenges */
+.chal { border: 1px solid var(--fg); border-left: 5px solid var(--fg); border-radius: 0; background: var(--bg) } .chal.done { border-left-color: var(--ghost) } .chal-head { min-height: 52px; box-sizing: border-box; background: var(--surface-2) } .chal-id { font-size: 14px; color: var(--dim) } .chal-name { font-size: 16px; font-weight: 700 } .chal-body { border-top-color: var(--fg); font-size: 16px } .chal-head:hover .chal-name { text-decoration: underline; text-decoration-color: var(--mark); text-decoration-thickness: 2px; text-underline-offset: 3px } .chal.done .chal-head:hover .chal-name { text-decoration: line-through var(--mark) 2px }
+.tier, .unver { font-size: 13px; letter-spacing: .02em; text-transform: none; border-radius: 0; padding: 4px 8px } .tier.first, .tier.warm { background: none; color: var(--dim); border-color: var(--hair) } .tier.core { background: none; color: var(--fg); border-color: var(--fg) } .tier.hard { background: var(--turn); color: #ffffff; border-color: var(--turn); font-weight: 700 }
+details.reveal { border-top: 1px solid var(--hair) } details.reveal > summary { font-size: 15px; letter-spacing: 0; text-transform: none; font-weight: 700; color: var(--fg); min-height: 44px; display: flex; align-items: center; gap: .6em } details.reveal > summary:before { color: var(--mark) } .stepper summary, .invar summary { color: var(--fg) }
+.recall.trace { border-left-color: var(--mark) } .recall-tag { font-size: 14px; letter-spacing: 0; text-transform: none; font-weight: 700; color: var(--fg) } .recall.trace .recall-tag { color: var(--accent) } .recall-q { font-size: 16px } .recall-tick { font-size: 15px; border-radius: 0; min-height: 44px; box-sizing: border-box; align-items: center; color: var(--fg) } .recall-tick input { margin: 0 } .warnline, .seealso { font-size: 15px }
+
+/* the plain-words layer, the route, the glossary, the stepper */
+.plain { border-left: 5px solid var(--fg); border-radius: 0; background: var(--surface-2) } .plain > b:first-child { font-size: 15px; letter-spacing: 0; text-transform: none; font-weight: 700; color: var(--accent) } .plain p { font-size: 16px; max-width: 84ch } .plain p b { font-weight: 700 }
+.path li { font-size: 16px; border: 1px solid var(--fg); border-radius: 0; background: var(--bg); padding: 16px 18px 16px 76px } .path li:before { content: counter(step, decimal-leading-zero) / ""; left: 16px; top: 18px; width: auto; height: auto; border-radius: 0; background: none; color: var(--ghost); font-family: var(--disp); font-weight: 400; font-size: 32px; line-height: 1; letter-spacing: -.06em } .path li .when { font-size: 14px; letter-spacing: 0; text-transform: none }
+.glositem b { font-size: 16px; color: var(--fg) } .glositem p { font-size: 15.5px } a.gl { border-bottom: 1px dotted var(--mark) } .nextup { font-size: 15.5px; border: 1px dashed var(--fg); border-radius: 0; background: none } .nextup a { font-weight: 700 }
+figure.dia figcaption { font-size: 15px; border-top-color: var(--hair); color: var(--fg) } figure.dia figcaption b { font-weight: 700 }
+.stepcode { border: 1px solid var(--fg); border-radius: 0; background: var(--bg) } .stepcode ol { font-size: 14.5px } .stepcode li:before { opacity: 1 } .stepcode li.at { background: var(--turn); color: #ffffff } .stepcode li.at:before { color: #ffffff; opacity: 1 } .stepcode li.at .cm { color: #ffffff }
+.stepnav button { font-size: 15px; border: 1px solid var(--fg); border-radius: 0; background: none; min-width: 44px; min-height: 44px } .stepnav button:hover:not([disabled]) { background: var(--fg); color: var(--bg); border-color: var(--fg) } .stepcount, .stepvars, .stepfn { font-size: 14px } .stepvars td { border-bottom-color: var(--hair) } .stepvars td:first-child { font-size: 14px } .stepvars tr.chg td { background: var(--sunk) } .stepvars tr.chg td:first-child { color: var(--accent) } .stepempty, .stepnote { font-size: 14.5px }
+.re-head b { font-size: 18px } .re-lede, .re-list { font-size: 15.5px } .re-why, .re-note { font-size: 14.5px } .banner { border-left-color: var(--mark); font-size: 15.5px } .empty { font-size: 16px }
+.totop { width: 46px; height: 46px; border-radius: 0; border: 1px solid var(--fg); background: var(--bg); color: var(--fg); font-size: 18px } .totop:hover { background: var(--fg); color: var(--bg); border-color: var(--fg) }
+
+@media (max-width: 880px) {
+  /* main was as wide as its longest line of code, so the page ran off a phone sideways */
+  main { width: 100%; box-sizing: border-box } .grid, .grid.two { grid-template-columns: minmax(0, 1fr) } .regions { min-width: 0; flex-wrap: wrap } .arrowline { flex-basis: 100% } .cell { width: 84px }
+  body { font-size: 15.5px } .rail { position: static; border-right: 0; border-bottom: 2px solid var(--fg) } .rail-head { padding: 14px 18px } .mark { font-size: 32px } nav a { padding-inline: 18px }
+  .hero { padding-top: 30px } section { padding-top: 46px } .chal-head { flex-wrap: wrap } .chal-name { flex: 1 1 60% } .card, .recall, .datapanel { padding: 14px } pre { font-size: 14px } .path li { padding-left: 62px } .path li:before { left: 12px; font-size: 27px }
+}

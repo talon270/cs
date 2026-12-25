@@ -1,0 +1,764 @@
+<div class="lesson-map"><b>What you need first:</b> round 7 (the BST rule, insert, and why sorted input makes a BST tall) and round 6's height. <b>No lecture on disk teaches this round.</b> The CSD102 outline lists AVL trees in week 8, and the slides only name them, so this round teaches the textbook algorithm. Every output below was run, but the course may draw or name things differently; when it does, trust the course. An <b>AVL tree</b> is a BST that repairs its own shape after every insert, so its height stays near log n whatever order the keys arrive in.
+<ol><li>Why a BST needs balancing</li><li>Height and the balance factor</li><li>Single rotations</li><li>Double rotations</li><li>Insert, then repair on the way up</li><li>Which of the four cases</li><li>Delete, then repair on the way up</li><li>How tall an AVL tree can get</li><li>What it costs</li></ol></div>
+
+<h3 data-id="r13.why">1. Why a BST needs balancing</h3>
+<p>A BST's search, insert and delete each walk one path, so each costs O(h), where h is the height. The height depends only on the order the keys arrive in. The same seven keys give height 2 in a mixed order and height 6 in sorted order, which is a linked list with extra pointers.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+struct node { int key; int ht; struct node *lc, *rc; };
+
+struct node pool[1100];
+int used = 0;
+
+int ht(struct node *t) {
+    return t == NULL ? -1 : t-&gt;ht;
+}
+
+void fix_ht(struct node *t) {
+    int left = ht(t-&gt;lc), right = ht(t-&gt;rc);
+    t-&gt;ht = 1 + (left &gt; right ? left : right);
+}
+
+int tilt(struct node *t) {
+    return ht(t-&gt;lc) - ht(t-&gt;rc);
+}
+
+struct node *bst_add(struct node *t, int key) {
+    if (t == NULL) {
+        struct node *made = &amp;pool[used++];
+        made-&gt;key = key;
+        made-&gt;ht = 0;
+        made-&gt;lc = NULL;
+        made-&gt;rc = NULL;
+        return made;
+    }
+    if (key &lt; t-&gt;key)
+        t-&gt;lc = bst_add(t-&gt;lc, key);
+    else if (key &gt; t-&gt;key)
+        t-&gt;rc = bst_add(t-&gt;rc, key);
+    fix_ht(t);
+    return t;
+}
+
+int main(void) {
+    int mixed[] = {40, 20, 60, 10, 30, 50, 70};
+    struct node *bushy = NULL, *chain = NULL;
+    for (int at = 0; at &lt; 7; at++)
+        bushy = bst_add(bushy, mixed[at]);
+    for (int key = 10; key &lt;= 70; key += 10)
+        chain = bst_add(chain, key);
+    printf("mixed order: height %d\n", bushy-&gt;ht);
+    printf("sorted order: height %d\n", chain-&gt;ht);
+    return 0;
+}</code></pre><pre class="out"><code>mixed order: height 2
+sorted order: height 6</code></pre><p>An <b>AVL tree</b> (Adelson-Velsky and Landis, 1962) adds one rule to the BST rule and enforces it after every insert. The repair costs O(1) per level, so the height, and with it every operation, stays O(log n).</p>
+<details class="check"><summary>Keys arrive in decreasing order, 70 down to 10, into a plain BST. What is its height?</summary><p>6. Every new key is the smallest so far, so it goes left of the last one: a chain of seven nodes leaning left.</p></details>
+
+<h3 data-id="r13.factor">2. Height and the balance factor</h3>
+<p>The <b>height</b> of a node is the number of edges on the longest path down to a leaf: a leaf has height 0, and the empty tree −1, as in rounds 6 and 7. The <b>balance factor</b> of a node is <b>height(left subtree) − height(right subtree)</b>. The <b>AVL rule</b>: every node has a balance factor of <b>−1, 0 or 1</b>. A node with +2 or −2 is <b>unbalanced</b>, and the tree must be repaired there.</p>
+<p>An AVL tree stores each node's height in the node (<code>ht</code> here), so the balance factor is one subtraction, not a walk of the subtree.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+struct node { int key; int ht; struct node *lc, *rc; };
+
+struct node pool[1100];
+int used = 0;
+
+int ht(struct node *t) {
+    return t == NULL ? -1 : t-&gt;ht;
+}
+
+void fix_ht(struct node *t) {
+    int left = ht(t-&gt;lc), right = ht(t-&gt;rc);
+    t-&gt;ht = 1 + (left &gt; right ? left : right);
+}
+
+int tilt(struct node *t) {
+    return ht(t-&gt;lc) - ht(t-&gt;rc);
+}
+
+struct node *bst_add(struct node *t, int key) {
+    if (t == NULL) {
+        struct node *made = &amp;pool[used++];
+        made-&gt;key = key;
+        made-&gt;ht = 0;
+        made-&gt;lc = NULL;
+        made-&gt;rc = NULL;
+        return made;
+    }
+    if (key &lt; t-&gt;key)
+        t-&gt;lc = bst_add(t-&gt;lc, key);
+    else if (key &gt; t-&gt;key)
+        t-&gt;rc = bst_add(t-&gt;rc, key);
+    fix_ht(t);
+    return t;
+}
+
+void factors(struct node *here) {
+    if (here == NULL)
+        return;
+    printf("%d:%d ", here-&gt;key, tilt(here));
+    factors(here-&gt;lc);
+    factors(here-&gt;rc);
+}
+
+int main(void) {
+    int keys[] = {46, 23, 69, 12, 35, 8};
+    struct node *root = NULL;
+    for (int at = 0; at &lt; 6; at++)
+        root = bst_add(root, keys[at]);
+    factors(root);
+    printf("\n");
+    return 0;
+}</code></pre><pre class="out"><code>46:2 23:1 12:1 8:0 35:0 69:0</code></pre><p>Read it as key:factor in pre-order. 46 has a left subtree of height 2 (23, 12, 8) and a right one of height 0 (69): factor 2, unbalanced. 23 has 1 on the left and 0 on the right: factor 1, fine. A leaf is always 0.</p>
+<div class="warn"><b>The rule holds at every node, not only at the root.</b> A root with factor 0 can sit above a node with factor 2: give the root two long, thin subtrees of the same height. Check each node.</div>
+<details class="check"><summary>A node has no left child and a right child that is a leaf. What is its balance factor?</summary><p>−1 − 0 = −1. The empty left subtree has height −1, the leaf has height 0. It is allowed.</p></details>
+
+<h3 data-id="r13.rotate">3. Single rotations</h3>
+<p>A <b>rotation</b> changes the shape of a subtree and keeps the BST rule. A <b>right rotation</b> at <code>top</code> lifts its left child <code>up</code> into its place: <code>top</code> becomes the right child of <code>up</code>, and <code>up</code>'s old right subtree, whose keys lie between <code>up</code> and <code>top</code>, moves across to be <code>top</code>'s left subtree. A <b>left rotation</b> is the mirror. Three pointers change (two inside the subtree, and the parent's link, which the caller stores from the return value), so a rotation is O(1).</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+struct node { int key; int ht; struct node *lc, *rc; };
+
+struct node pool[1100];
+int used = 0;
+
+int ht(struct node *t) {
+    return t == NULL ? -1 : t-&gt;ht;
+}
+
+void fix_ht(struct node *t) {
+    int left = ht(t-&gt;lc), right = ht(t-&gt;rc);
+    t-&gt;ht = 1 + (left &gt; right ? left : right);
+}
+
+int tilt(struct node *t) {
+    return ht(t-&gt;lc) - ht(t-&gt;rc);
+}
+
+struct node *turn_right(struct node *top) {
+    struct node *up = top-&gt;lc;
+    top-&gt;lc = up-&gt;rc;
+    up-&gt;rc = top;
+    fix_ht(top);
+    fix_ht(up);
+    return up;
+}
+
+struct node *turn_left(struct node *top) {
+    struct node *up = top-&gt;rc;
+    top-&gt;rc = up-&gt;lc;
+    up-&gt;lc = top;
+    fix_ht(top);
+    fix_ht(up);
+    return up;
+}
+
+void show(struct node *here) {
+    if (here == NULL)
+        return;
+    printf("%d ", here-&gt;key);
+    show(here-&gt;lc);
+    show(here-&gt;rc);
+}
+
+void walk(struct node *here) {
+    if (here == NULL)
+        return;
+    walk(here-&gt;lc);
+    printf("%d ", here-&gt;key);
+    walk(here-&gt;rc);
+}
+
+int main(void) {
+    struct node a = {7, 0, NULL, NULL}, b = {19, 0, NULL, NULL}, c = {34, 0, NULL, NULL};
+    struct node d = {15, 1, &amp;a, &amp;b};
+    struct node e = {28, 2, &amp;d, &amp;c};
+    struct node *root = &amp;e;
+    show(root);
+    printf("| ");
+    walk(root);
+    printf("\n");
+    root = turn_right(root);
+    show(root);
+    printf("| ");
+    walk(root);
+    printf("\nroot %d, height %d\n", root-&gt;key, root-&gt;ht);
+    return 0;
+}</code></pre><pre class="out"><code>28 15 7 19 34 | 7 15 19 28 34
+15 7 28 19 34 | 7 15 19 28 34
+root 15, height 2</code></pre><p>The pre-order changed, 28 15 7 19 34 to 15 7 28 19 34; the in-order did not. 19 moved from the right of 15 to the left of 28, and it still sits between them. The heights must be fixed <b>bottom up</b>: <code>top</code> first, because it is now below <code>up</code>, and <code>up</code>'s height is computed from <code>top</code>'s.</p>
+<div class="warn"><b>A right rotation needs a left child.</b> <code>turn_right</code> reads <code>top-&gt;lc-&gt;rc</code>; called on a node with no left child, it reads through NULL. The rotation that is legal at a node is the one toward its taller side's opposite: a node heavy on the left turns right.</div>
+<details class="check"><summary>In a left rotation at <code>top</code>, which subtree changes parent?</summary><p>The left subtree of <code>top</code>'s right child. Its keys are above <code>top</code> and below the lifted node, so it becomes <code>top</code>'s right subtree.</p></details>
+
+<h3 data-id="r13.double">4. Double rotations</h3>
+<p>A single right rotation fixes a node that is heavy on the left when its left child also leans left (or is level). When the left child leans <b>right</b>, a zig-zag, a single rotation only moves the problem to the other side. The fix is a <b>double rotation</b>: rotate the child left first, which turns the zig-zag into a straight line, then rotate the node right. The middle key ends on top.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+struct node { int key; int ht; struct node *lc, *rc; };
+
+struct node pool[1100];
+int used = 0;
+
+int ht(struct node *t) {
+    return t == NULL ? -1 : t-&gt;ht;
+}
+
+void fix_ht(struct node *t) {
+    int left = ht(t-&gt;lc), right = ht(t-&gt;rc);
+    t-&gt;ht = 1 + (left &gt; right ? left : right);
+}
+
+int tilt(struct node *t) {
+    return ht(t-&gt;lc) - ht(t-&gt;rc);
+}
+
+struct node *turn_right(struct node *top) {
+    struct node *up = top-&gt;lc;
+    top-&gt;lc = up-&gt;rc;
+    up-&gt;rc = top;
+    fix_ht(top);
+    fix_ht(up);
+    return up;
+}
+
+struct node *turn_left(struct node *top) {
+    struct node *up = top-&gt;rc;
+    top-&gt;rc = up-&gt;lc;
+    up-&gt;lc = top;
+    fix_ht(top);
+    fix_ht(up);
+    return up;
+}
+
+void show(struct node *here) {
+    if (here == NULL)
+        return;
+    printf("%d ", here-&gt;key);
+    show(here-&gt;lc);
+    show(here-&gt;rc);
+}
+
+int main(void) {
+    struct node low = {30, 0, NULL, NULL};
+    struct node mid = {10, 1, NULL, &amp;low};
+    struct node top = {50, 2, &amp;mid, NULL};
+    struct node *once = turn_right(&amp;top);
+    show(once);
+    printf("factor %d\n", tilt(once));
+
+    struct node low2 = {30, 0, NULL, NULL};
+    struct node mid2 = {10, 1, NULL, &amp;low2};
+    struct node top2 = {50, 2, &amp;mid2, NULL};
+    top2.lc = turn_left(top2.lc);
+    struct node *twice = turn_right(&amp;top2);
+    show(twice);
+    printf("factor %d\n", tilt(twice));
+    return 0;
+}</code></pre><pre class="out"><code>10 50 30 factor -2
+30 10 50 factor 0</code></pre><p>One right rotation at 50 made 10 the root with factor −2: still unbalanced, now leaning the other way. The left rotation at 10, then the right rotation at 50, put 30, the middle key, on top with factor 0. The mirror case, a node heavy on the right whose right child leans left, rotates the child right, then the node left.</p>
+<details class="check"><summary>The keys 20, 60, 40 are inserted into an empty AVL tree. Which key ends at the root, and by which rotations?</summary><p>40. 20 is heavy on the right (−2) and its right child 60 leans left (+1): rotate 60 right, then 20 left. The middle key, 40, rises to the root.</p></details>
+
+<h3 data-id="r13.insert">5. Insert, then repair on the way up</h3>
+<p><b>Insert</b> is the BST insert of round 7, plus one step on the way back up the recursion: at each node of the path, recompute its height and, if its balance factor is +2 or −2, repair it with a rotation. The recursive form returns the root of each subtree, so a rotation's new root is stored by the caller with <code>t-&gt;lc = avl_add(t-&gt;lc, key)</code>, as round 7 stores a new leaf.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+struct node { int key; int ht; struct node *lc, *rc; };
+
+struct node pool[1100];
+int used = 0;
+
+int ht(struct node *t) {
+    return t == NULL ? -1 : t-&gt;ht;
+}
+
+void fix_ht(struct node *t) {
+    int left = ht(t-&gt;lc), right = ht(t-&gt;rc);
+    t-&gt;ht = 1 + (left &gt; right ? left : right);
+}
+
+int tilt(struct node *t) {
+    return ht(t-&gt;lc) - ht(t-&gt;rc);
+}
+
+struct node *turn_right(struct node *top) {
+    struct node *up = top-&gt;lc;
+    top-&gt;lc = up-&gt;rc;
+    up-&gt;rc = top;
+    fix_ht(top);
+    fix_ht(up);
+    return up;
+}
+
+struct node *turn_left(struct node *top) {
+    struct node *up = top-&gt;rc;
+    top-&gt;rc = up-&gt;lc;
+    up-&gt;lc = top;
+    fix_ht(top);
+    fix_ht(up);
+    return up;
+}
+
+struct node *rebalance(struct node *t) {
+    fix_ht(t);
+    if (tilt(t) &gt; 1) {
+        if (tilt(t-&gt;lc) &lt; 0)
+            t-&gt;lc = turn_left(t-&gt;lc);
+        return turn_right(t);
+    }
+    if (tilt(t) &lt; -1) {
+        if (tilt(t-&gt;rc) &gt; 0)
+            t-&gt;rc = turn_right(t-&gt;rc);
+        return turn_left(t);
+    }
+    return t;
+}
+
+struct node *fresh(int key) {
+    struct node *made = &amp;pool[used++];
+    made-&gt;key = key;
+    made-&gt;ht = 0;
+    made-&gt;lc = NULL;
+    made-&gt;rc = NULL;
+    return made;
+}
+
+struct node *avl_add(struct node *t, int key) {
+    if (t == NULL)
+        return fresh(key);
+    if (key &lt; t-&gt;key)
+        t-&gt;lc = avl_add(t-&gt;lc, key);
+    else if (key &gt; t-&gt;key)
+        t-&gt;rc = avl_add(t-&gt;rc, key);
+    else
+        return t;
+    return rebalance(t);
+}
+
+void show(struct node *here) {
+    if (here == NULL)
+        return;
+    printf("%d ", here-&gt;key);
+    show(here-&gt;lc);
+    show(here-&gt;rc);
+}
+
+int main(void) {
+    int keys[] = {9, 18, 27, 36, 45, 54, 63};
+    struct node *root = NULL;
+    for (int at = 0; at &lt; 7; at++) {
+        root = avl_add(root, keys[at]);
+        printf("+%d: ", keys[at]);
+        show(root);
+        printf("(height %d)\n", root-&gt;ht);
+    }
+    return 0;
+}</code></pre><pre class="out"><code>+9: 9 (height 0)
++18: 9 18 (height 1)
++27: 18 9 27 (height 1)
++36: 18 9 27 36 (height 2)
++45: 18 9 36 27 45 (height 2)
++54: 36 18 9 27 45 54 (height 2)
++63: 36 18 9 27 54 45 63 (height 2)</code></pre><p>Seven keys in sorted order, the worst case for a plain BST, give a perfect tree of height 2. Each insert that broke the rule was repaired at the <b>lowest</b> unbalanced node on the path: after +27 at 9, after +45 at 27, after +54 at 18 (the root), after +63 at 45.</p>
+<div class="warn"><b>One insert needs at most one repair.</b> The repair (a single or a double rotation) gives the subtree back the height it had before the insert, so no node above it changes height, and nothing above it can be unbalanced. A delete is different: it can shrink a subtree, and a repair can shrink it again, so a delete may rotate at several levels on the way up (section 7).</div>
+<details class="check"><summary>After +36 in the run above, no rotation happened. Why?</summary><p>36 went right of 27. 27 had factor −1, 18 had factor −1: both still in −1 to 1, so no node on the path broke the rule.</p></details>
+
+<h3 data-id="r13.which">6. Which of the four cases</h3>
+<p>At the unbalanced node, two signs decide the repair: the node's balance factor, and that of its child on the heavy side. The names say the path from the node to the new key.</p>
+<table><tr><th>Case</th><th>Node</th><th>Child on the heavy side</th><th>Repair</th></tr>
+<tr><td>Left-left</td><td>+2</td><td>left child +1 or 0</td><td>right rotation at the node</td></tr>
+<tr><td>Left-right</td><td>+2</td><td>left child −1</td><td>left rotation at the child, then right rotation at the node</td></tr>
+<tr><td>Right-right</td><td>−2</td><td>right child −1 or 0</td><td>left rotation at the node</td></tr>
+<tr><td>Right-left</td><td>−2</td><td>right child +1</td><td>right rotation at the child, then left rotation at the node</td></tr></table>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+struct node { int key; int ht; struct node *lc, *rc; };
+
+struct node pool[1100];
+int used = 0;
+
+int ht(struct node *t) {
+    return t == NULL ? -1 : t-&gt;ht;
+}
+
+void fix_ht(struct node *t) {
+    int left = ht(t-&gt;lc), right = ht(t-&gt;rc);
+    t-&gt;ht = 1 + (left &gt; right ? left : right);
+}
+
+int tilt(struct node *t) {
+    return ht(t-&gt;lc) - ht(t-&gt;rc);
+}
+
+struct node *turn_right(struct node *top) {
+    struct node *up = top-&gt;lc;
+    top-&gt;lc = up-&gt;rc;
+    up-&gt;rc = top;
+    fix_ht(top);
+    fix_ht(up);
+    return up;
+}
+
+struct node *turn_left(struct node *top) {
+    struct node *up = top-&gt;rc;
+    top-&gt;rc = up-&gt;lc;
+    up-&gt;lc = top;
+    fix_ht(top);
+    fix_ht(up);
+    return up;
+}
+
+struct node *rebalance(struct node *t) {
+    fix_ht(t);
+    if (tilt(t) &gt; 1) {
+        if (tilt(t-&gt;lc) &lt; 0)
+            t-&gt;lc = turn_left(t-&gt;lc);
+        return turn_right(t);
+    }
+    if (tilt(t) &lt; -1) {
+        if (tilt(t-&gt;rc) &gt; 0)
+            t-&gt;rc = turn_right(t-&gt;rc);
+        return turn_left(t);
+    }
+    return t;
+}
+
+struct node *fresh(int key) {
+    struct node *made = &amp;pool[used++];
+    made-&gt;key = key;
+    made-&gt;ht = 0;
+    made-&gt;lc = NULL;
+    made-&gt;rc = NULL;
+    return made;
+}
+
+struct node *avl_add(struct node *t, int key) {
+    if (t == NULL)
+        return fresh(key);
+    if (key &lt; t-&gt;key)
+        t-&gt;lc = avl_add(t-&gt;lc, key);
+    else if (key &gt; t-&gt;key)
+        t-&gt;rc = avl_add(t-&gt;rc, key);
+    else
+        return t;
+    return rebalance(t);
+}
+
+void show(struct node *here) {
+    if (here == NULL)
+        return;
+    printf("%d ", here-&gt;key);
+    show(here-&gt;lc);
+    show(here-&gt;rc);
+}
+
+int main(void) {
+    int cases[4][3] = {{30, 20, 10}, {30, 10, 20}, {10, 20, 30}, {10, 30, 20}};
+    const char *name[4] = {"left-left", "left-right", "right-right", "right-left"};
+    for (int pick = 0; pick &lt; 4; pick++) {
+        struct node *root = NULL;
+        for (int at = 0; at &lt; 3; at++)
+            root = avl_add(root, cases[pick][at]);
+        printf("%-11s ", name[pick]);
+        show(root);
+        printf("\n");
+    }
+    return 0;
+}</code></pre><pre class="out"><code>left-left   20 10 30
+left-right  20 10 30
+right-right 20 10 30
+right-left  20 10 30</code></pre><p>All four end as the same tree, 20 with 10 and 30 below it. Only the work differs: one rotation for the straight cases, two for the zig-zags.</p>
+<div class="warn"><b>The sign test on the child is where code goes wrong.</b> Testing the child with the wrong sign sends a straight case to a double rotation, which calls a rotation on a node that has no child on that side and reads through NULL; or it sends a zig-zag to a single rotation, which leaves the node unbalanced the other way.</div>
+<details class="check"><summary>A node has factor −2 and its right child has factor +1. Which repair?</summary><p>Right-left: rotate the right child right, then the node left.</p></details>
+
+<h3 data-id="r13.delete">7. Delete, then repair on the way up</h3>
+<p><b>Delete</b> is the BST delete of round 7 (a leaf goes, a node with one child is replaced by it, a node with two children takes the smallest key of its right subtree), plus the same step on the way back up the recursion: recompute each node's height and repair it if its balance factor is +2 or −2. The repair is the one of section 6, with <b>one new case</b>: the child on the heavy side can have factor <b>0</b>. An insert never makes that happen. A delete can, and then a <b>single</b> rotation is right: a double rotation would leave the node still tilted.</p>
+<table><tr><th>Node</th><th>Child on the heavy side</th><th>Repair</th></tr>
+<tr><td>+2</td><td>left child +1 or <b>0</b></td><td>right rotation at the node</td></tr>
+<tr><td>+2</td><td>left child −1</td><td>left rotation at the child, then right rotation at the node</td></tr>
+<tr><td>−2</td><td>right child −1 or <b>0</b></td><td>left rotation at the node</td></tr>
+<tr><td>−2</td><td>right child +1</td><td>right rotation at the child, then left rotation at the node</td></tr></table>
+<p>Do not read a tilt from the key you deleted; read it from the stored heights of the nodes on the path, from the bottom up. The same <code>rebalance</code> as for insert does it, so a delete is the insert code with a different step on the way down.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+struct node { int key; int ht; struct node *lc, *rc; };
+
+struct node pool[40];
+int used = 0, turns = 0;
+
+int ht(struct node *t) {
+    return t == NULL ? -1 : t-&gt;ht;
+}
+
+void fix_ht(struct node *t) {
+    int left = ht(t-&gt;lc), right = ht(t-&gt;rc);
+    t-&gt;ht = 1 + (left &gt; right ? left : right);
+}
+
+int tilt(struct node *t) {
+    return ht(t-&gt;lc) - ht(t-&gt;rc);
+}
+
+struct node *turn_right(struct node *top) {
+    struct node *up = top-&gt;lc;
+    top-&gt;lc = up-&gt;rc;
+    up-&gt;rc = top;
+    fix_ht(top);
+    fix_ht(up);
+    turns++;
+    return up;
+}
+
+struct node *turn_left(struct node *top) {
+    struct node *up = top-&gt;rc;
+    top-&gt;rc = up-&gt;lc;
+    up-&gt;lc = top;
+    fix_ht(top);
+    fix_ht(up);
+    turns++;
+    return up;
+}
+
+struct node *rebalance(struct node *t) {
+    fix_ht(t);
+    if (tilt(t) &gt; 1) {
+        if (tilt(t-&gt;lc) &lt; 0)
+            t-&gt;lc = turn_left(t-&gt;lc);
+        return turn_right(t);
+    }
+    if (tilt(t) &lt; -1) {
+        if (tilt(t-&gt;rc) &gt; 0)
+            t-&gt;rc = turn_right(t-&gt;rc);
+        return turn_left(t);
+    }
+    return t;
+}
+
+struct node *fresh(int key) {
+    struct node *made = &amp;pool[used++];
+    made-&gt;key = key;
+    made-&gt;ht = 0;
+    made-&gt;lc = NULL;
+    made-&gt;rc = NULL;
+    return made;
+}
+
+struct node *plain_add(struct node *t, int key) {
+    if (t == NULL)
+        return fresh(key);
+    if (key &lt; t-&gt;key)
+        t-&gt;lc = plain_add(t-&gt;lc, key);
+    else
+        t-&gt;rc = plain_add(t-&gt;rc, key);
+    fix_ht(t);
+    return t;
+}
+
+struct node *avl_add(struct node *t, int key) {
+    if (t == NULL)
+        return fresh(key);
+    if (key &lt; t-&gt;key)
+        t-&gt;lc = avl_add(t-&gt;lc, key);
+    else if (key &gt; t-&gt;key)
+        t-&gt;rc = avl_add(t-&gt;rc, key);
+    else
+        return t;
+    return rebalance(t);
+}
+
+struct node *avl_del(struct node *t, int key) {
+    if (t == NULL)
+        return NULL;
+    if (key &lt; t-&gt;key)
+        t-&gt;lc = avl_del(t-&gt;lc, key);
+    else if (key &gt; t-&gt;key)
+        t-&gt;rc = avl_del(t-&gt;rc, key);
+    else {
+        if (t-&gt;lc == NULL)
+            return t-&gt;rc;
+        if (t-&gt;rc == NULL)
+            return t-&gt;lc;
+        struct node *heir = t-&gt;rc;
+        while (heir-&gt;lc != NULL)
+            heir = heir-&gt;lc;
+        t-&gt;key = heir-&gt;key;
+        t-&gt;rc = avl_del(t-&gt;rc, heir-&gt;key);
+    }
+    return rebalance(t);
+}
+
+void show(struct node *here) {
+    if (here == NULL)
+        return;
+    printf("%d ", here-&gt;key);
+    show(here-&gt;lc);
+    show(here-&gt;rc);
+}
+
+int main(void) {
+    int five[] = {86, 96, 53, 18, 49};
+    struct node *root = NULL;
+    for (int at = 0; at &lt; 5; at++)
+        root = avl_add(root, five[at]);
+    printf("before: ");
+    show(root);
+    printf("(height %d)\n", root-&gt;ht);
+    turns = 0;
+    root = avl_del(root, 86);
+    printf("-86:    ");
+    show(root);
+    printf("(height %d, rotations: %d)\n", root-&gt;ht, turns);
+
+    int thin[] = {28, 19, 13, 10, 7, 16, 25, 22, 37, 34, 31, 40};
+    used = 0;
+    root = NULL;
+    for (int at = 0; at &lt; 12; at++)
+        root = plain_add(root, thin[at]);
+    printf("before: ");
+    show(root);
+    printf("(height %d)\n", root-&gt;ht);
+    turns = 0;
+    root = avl_del(root, 40);
+    printf("-40:    ");
+    show(root);
+    printf("(height %d, rotations: %d)\n", root-&gt;ht, turns);
+    return 0;
+}</code></pre><pre class="out"><code>before: 86 49 18 53 96 (height 2)
+-86:    49 18 96 53 (height 2, rotations: 1)
+before: 28 19 13 10 7 16 25 22 37 34 31 40 (height 4)
+-40:    19 13 10 7 16 28 25 22 34 31 37 (height 3, rotations: 2)</code></pre><p>The first delete takes the root, 86. Its heir is 96, so the root becomes 96 with 49 (holding 18 and 53) on its left and nothing on its right: factor +2. The left child, 49, has two children of height 0, so its factor is <b>0</b>, and one right rotation at the root repairs it. The height stays 2. The second tree is the thinnest AVL tree of height 4 (12 nodes). Deleting 40 leaves 37 with a left child only. 37 tilts +2; its left child 34 has factor +1, so one right rotation at 37 lifts 34 into its place. That subtree shrinks from height 2 to 1. Now the root, 28, has a left subtree of height 3 and a right one of height 1: it tilts +2. Its left child 19 has factor +1, so one right rotation at 28 lifts 19 to the root. The first repair <b>shrank</b> a subtree, and the shrink travelled up.</p>
+<div class="warn"><b>A delete may repair at every level.</b> An insert needs one repair at most, because the repair restores the subtree's old height. A delete's repair may leave the subtree <b>one shorter</b> than it was (not when the heavy child has factor 0: the height stays), and the parent then sees a tilt, so the repairs can run up the whole path: O(log n) rotations, each O(1). The tree stays within −1 to 1 at every node.</div>
+<details class="check"><summary>A node has factor +2 and its left child has factor 0. Which repair, and does the subtree get shorter?</summary><p>One right rotation at the node. The subtree keeps its height, so nothing above it changes.</p></details>
+
+<h3 data-id="r13.height">8. How tall an AVL tree can get</h3>
+<p>Turn the question round: what is the <b>fewest</b> nodes an AVL tree of height h can have? Its root needs one subtree of height h − 1, and the rule lets the other be as short as h − 2. Each subtree is itself as small as it can be, so <b>N(h) = 1 + N(h − 1) + N(h − 2)</b>, with N(0) = 1 and N(−1) = 0. The numbers grow like the Fibonacci numbers, so they grow exponentially, and the height is logarithmic in n.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+#include &lt;math.h&gt;
+
+int main(void) {
+    int fewest[12];
+    fewest[0] = 1;
+    fewest[1] = 2;
+    for (int h = 2; h &lt; 12; h++)
+        fewest[h] = 1 + fewest[h - 1] + fewest[h - 2];
+    for (int h = 0; h &lt; 12; h += 2)
+        printf("height %2d: at least %3d nodes; log2 of that %.2f\n", h, fewest[h], log2(fewest[h]));
+    return 0;
+}</code></pre><pre class="out"><code>height  0: at least   1 nodes; log2 of that 0.00
+height  2: at least   4 nodes; log2 of that 2.00
+height  4: at least  12 nodes; log2 of that 3.58
+height  6: at least  33 nodes; log2 of that 5.04
+height  8: at least  88 nodes; log2 of that 6.46
+height 10: at least 232 nodes; log2 of that 7.86</code></pre><p>An AVL tree of height 10 has at least 232 nodes, and log₂ 232 is about 7.9, so even the thinnest tree of height 10 is only about 1.3 times as tall as the best possible for its nodes. The textbook bound is <b>h &lt; 1.44 log₂(n + 2)</b>: an AVL tree is never much more than 44% taller than a perfect tree with the same keys.</p>
+<div class="warn"><b>Fewest nodes, not most.</b> The most nodes a tree of height h can have is 2<sup>h+1</sup> − 1, the perfect tree, which is also an AVL tree (every factor is 0). The fewest-nodes count is what bounds the height: 7 nodes cannot make an AVL tree of height 4, because height 4 needs at least 12.</div>
+<details class="check"><summary>What is the tallest AVL tree you can build from 7 nodes?</summary><p>Height 3. N(3) = 7, so 7 nodes reach height 3, and height 4 needs N(4) = 12.</p></details>
+
+<h3 data-id="r13.cost">9. What it costs</h3>
+<p>The repair is O(1) per level and the height is O(log n), so every operation is O(log n) in the worst case, not only on average.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+struct node { int key; int ht; struct node *lc, *rc; };
+
+struct node pool[1100];
+int used = 0;
+
+int ht(struct node *t) {
+    return t == NULL ? -1 : t-&gt;ht;
+}
+
+void fix_ht(struct node *t) {
+    int left = ht(t-&gt;lc), right = ht(t-&gt;rc);
+    t-&gt;ht = 1 + (left &gt; right ? left : right);
+}
+
+int tilt(struct node *t) {
+    return ht(t-&gt;lc) - ht(t-&gt;rc);
+}
+
+struct node *turn_right(struct node *top) {
+    struct node *up = top-&gt;lc;
+    top-&gt;lc = up-&gt;rc;
+    up-&gt;rc = top;
+    fix_ht(top);
+    fix_ht(up);
+    return up;
+}
+
+struct node *turn_left(struct node *top) {
+    struct node *up = top-&gt;rc;
+    top-&gt;rc = up-&gt;lc;
+    up-&gt;lc = top;
+    fix_ht(top);
+    fix_ht(up);
+    return up;
+}
+
+struct node *rebalance(struct node *t) {
+    fix_ht(t);
+    if (tilt(t) &gt; 1) {
+        if (tilt(t-&gt;lc) &lt; 0)
+            t-&gt;lc = turn_left(t-&gt;lc);
+        return turn_right(t);
+    }
+    if (tilt(t) &lt; -1) {
+        if (tilt(t-&gt;rc) &gt; 0)
+            t-&gt;rc = turn_right(t-&gt;rc);
+        return turn_left(t);
+    }
+    return t;
+}
+
+struct node *fresh(int key) {
+    struct node *made = &amp;pool[used++];
+    made-&gt;key = key;
+    made-&gt;ht = 0;
+    made-&gt;lc = NULL;
+    made-&gt;rc = NULL;
+    return made;
+}
+
+struct node *avl_add(struct node *t, int key) {
+    if (t == NULL)
+        return fresh(key);
+    if (key &lt; t-&gt;key)
+        t-&gt;lc = avl_add(t-&gt;lc, key);
+    else if (key &gt; t-&gt;key)
+        t-&gt;rc = avl_add(t-&gt;rc, key);
+    else
+        return t;
+    return rebalance(t);
+}
+
+struct node *plain_add(struct node *t, int key) {
+    if (t == NULL) {
+        struct node *made = &amp;pool[used++];
+        made-&gt;key = key;
+        made-&gt;ht = 0;
+        made-&gt;lc = NULL;
+        made-&gt;rc = NULL;
+        return made;
+    }
+    if (key &lt; t-&gt;key)
+        t-&gt;lc = plain_add(t-&gt;lc, key);
+    else if (key &gt; t-&gt;key)
+        t-&gt;rc = plain_add(t-&gt;rc, key);
+    fix_ht(t);
+    return t;
+}
+
+int main(void) {
+    struct node *avl = NULL;
+    for (int key = 1; key &lt;= 500; key++)
+        avl = avl_add(avl, key);
+    struct node *plain = NULL;
+    for (int key = 1; key &lt;= 500; key++)
+        plain = plain_add(plain, key);
+    printf("500 sorted keys: AVL height %d, plain BST height %d\n", avl-&gt;ht, plain-&gt;ht);
+    return 0;
+}</code></pre><pre class="out"><code>500 sorted keys: AVL height 8, plain BST height 499</code></pre><table><tr><th>Operation</th><th>Plain BST</th><th>AVL tree</th></tr>
+<tr><td>Search</td><td>O(h): O(log n) on mixed input, O(n) on sorted input</td><td>O(log n) always</td></tr>
+<tr><td>Insert</td><td>O(h)</td><td>O(log n): the walk down, heights on the way up, at most one repair</td></tr>
+<tr><td>Delete</td><td>O(h)</td><td>O(log n), with possibly one repair per level</td></tr>
+<tr><td>Memory per node</td><td>key and two pointers</td><td>the same, plus a stored height</td></tr></table>
+<p>The price is the stored height and the code on the way up. A plain BST is simpler and as fast when the keys arrive in a random order; an AVL tree is the one to pick when the order is not under your control.</p>
+<details class="check"><summary>Why must an AVL tree store heights rather than compute them?</summary><p>Computing a height walks the whole subtree, O(n). Insert needs the factor at every node on the path, so it would cost far more than O(log n). A stored height is updated in O(1) from the two children's.</p></details>

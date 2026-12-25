@@ -5,11 +5,12 @@ B5, D4). A paper here lists card ids by section; build_drill.py turns each card 
 a question with its text, code, explanation and answer, so a paper asks nothing that
 drill_ds.py has not proved under gcc and clang.
 
-  · M1   60 minutes, 30 marks, rounds 1-7: the Quiz 3 practice papers' shape
+  · M1   60 minutes, 30 marks, rounds 1-7 and 13-15 (one AVL, one heap and one
+         dynamic-programming question): the Quiz 3 practice papers' shape
          (CSD102/digest/papers-quiz.md, section 1). Quiz 1 and 2 ask one option
          plus a sentence of reason; a reason cannot be marked by the page, so M1
          takes Quiz 3's choose-all section A instead.
-  · M2   120 minutes, 45 marks, rounds 1-12: the end-semester practice papers'
+  · M2   120 minutes, 45 marks, rounds 1-15: the end-semester practice papers'
          shape (papers-endsem.md), with a code bank: the programs sit before the
          questions under four-digit snippet numbers.
 
@@ -41,20 +42,20 @@ seen in Review. It is the exam's shape and marking, not a prediction of your mar
 
 from __future__ import annotations
 
-_M1_ROUNDS = ["r01", "r02", "r03", "r04", "r05", "r06", "r07"]
+_M1_ROUNDS = ["r01", "r02", "r03", "r04", "r05", "r06", "r07", "r13", "r14", "r15"]
 
 MOCKS = [
     {
         "id": "m1", "title": "Quiz", "mins": 60, "marks": 30, "rounds": _M1_ROUNDS,
-        "model": "a paper in the shape of the CSD102 Quiz 3 practice papers, on rounds 1-7",
+        "model": "a paper in the shape of the CSD102 Quiz 3 practice papers, on rounds 1-7 and 13-15",
         "sections": [
             ("A", "choose all that apply, 1.5 marks each, all boxes exact or 0", 1.5,
              ["r01.exactly-n", "r02.walks", "r03.pop-bodies", "r04.unlink-half",
-              "r05.cq-facts", "r06.orders-true", "r07.rule-true", "r07.erase-effects"]),
+              "r05.cq-facts", "r06.orders-true", "r07.rule-true", "r13.del-claims"]),
             ("B", "the output, or the error and its line, 2 marks each", 2,
-             ["r03.drop-head", "r05.cq-trace", "r02.dot-on-pointer", "r04.pop-to-empty"]),
+             ["r03.drop-head", "r14.sort-passes", "r02.dot-on-pointer", "r04.pop-to-empty"]),
             ("C", "short code, 1 mark each, marked by running it", 1,
-             ["r02.count-cells", "r02.sum-cells", "r01.halvings", "r04.unlink"]),
+             ["r02.count-cells", "r15.code-ways", "r01.halvings", "r04.unlink"]),
             ("D", "one wrong line: 1 mark for the line, 1 for the line corrected", 2,
              ["r03.fix-put-at", "r07.fix-find-side"]),
             ("E", "one box per output line, 1 mark each", 2,
@@ -64,17 +65,17 @@ MOCKS = [
     {
         "id": "m2", "title": "End-semester", "mins": 120, "marks": 45, "bank": True,
         "rounds": _M1_ROUNDS + ["r08", "r09", "r10", "r11", "r12"],
-        "model": "a paper in the shape of the three CSD102 end-semester practice papers, on rounds 1-12",
+        "model": "a paper in the shape of the three CSD102 end-semester practice papers, on rounds 1-15",
         "sections": [
             ("A", "choose one, 1 mark each", 1,
              ["r04.walk-count", "r05.postfix-val", "r06.rebuild-post", "r07.preorder-valid",
               "r08.degree-list", "r09.prim-third", "r10.flag-passes", "r11.pivot-median",
-              "r12.slot-linear", "r12.true-stmt"]),
+              "r12.slot-linear", "r13.del-flat"]),
             ("B", "choose all that apply, 1.5 marks each, all boxes exact or 0", 1.5,
              ["r04.ring-facts", "r06.shape", "r07.walk-claims", "r08.dfs-claims",
-              "r09.dijkstra-claims", "r10.bubble-trace", "r11.partition-trace", "r12.probe-claims"]),
+              "r09.dijkstra-claims", "r14.heap-facts", "r11.partition-trace", "r12.probe-claims"]),
             ("C", "one wrong line: 1 mark for the line, 1 for the line corrected", 2,
-             ["r05.cq-wrap", "r07.fix-range-count", "r09.fix-relax", "r11.fix-cutoff"]),
+             ["r05.cq-wrap", "r07.fix-range-count", "r09.fix-relax", "r15.fix-memo-store"]),
             ("D", "the output, or the error and its line, 2 marks each", 2,
              ["r06.pre-guard", "r08.bfs-levels"]),
             ("E", "short code, 1 mark each, marked by running it", 1,

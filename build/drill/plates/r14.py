@@ -34,7 +34,8 @@ from machines import (NL, START_NOTE, T, Plate, Proof, belt, card, chest, chest_
 
 LESSON = Path(__file__).resolve().parent.parent / "learn" / "r14.html"
 CELLS = [html.unescape(c) for c in re.findall(r'<pre class="code"><code>(.*?)</code></pre>',
-                                               LESSON.read_text(encoding="utf-8"), re.S)]
+                                               # Idea 9, binary files, has no plate: its cells come after these nine.
+                                               LESSON.read_text(encoding="utf-8").split('<h3 data-id="r14.binary">')[0], re.S)]
 if len(CELLS) != 9:
     raise ValueError(f"learn/r14.html holds {len(CELLS)} code cells, not the 9 these plates read")
 

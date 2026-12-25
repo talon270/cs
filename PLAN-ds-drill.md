@@ -16,6 +16,18 @@ I did not read any lecture end to end, and I did not run the page's `mocks.py` o
 shell's item renderer on a new item kind. **Nothing below is implemented — this is
 the plan.**
 
+**Status 2026-12-25 (W23, choose-all cards and paper covers):** 14 choose-all cards reworked, so "tick three" no longer wins, and the mock covers name their real rounds. Still 297 cards, no id changed. See W23.
+
+**Status 2026-12-25 (W22, exam gaps): 15 rounds, 297 cards.** Four ideas teach what `CSD102/digest/gaps.md` lists as asked by the practice end-semester papers and shown on no slide: `r04.josephus` (G7), `r06.pre-loop` (G1), `r06.post-loop` (G2, with in-order) and `r09.find` (G14), with 12 cards. Each sits at the end of its round, so no idea number, card id or saved place moved. The mocks do not ask the new cards.
+
+**Status 2026-12-14 (teach everything):** all 1,671 lesson code lines have a reading, every round opens with a "C you will see" strip linked to the C drill, and a cold review fixed five false lesson claims; `--content` and `--page` pass. See `PLAN-teach-everything.md`.
+
+**Status 2026-12-14 (audit fixes):** `AUDIT-c-ds-drills.md` A1, A4 and A9 fixed. `r12.hash-basics` option 4 now reads "can be negative": `-18 % 6` is 0, so the old "is negative" was false. The r12 lesson and the card's explanation are corrected to match. `r14.sort-facts` option 4 says "swaps", and the proof counter is now `swaps`. `index.html` is rebuilt to 285 cards. No card id, answer set or count changed.
+
+**Status 2026-12-14, 02:20 (W4): 15 rounds, 285 cards, the mocks ask r13 to r15, AVL deletion drilled.** r13 gained the lesson idea `r13.delete` (section 7; heights and cost are now 8 and 9) and four cards: `r13.del-flat`, `r13.del-claims`, `r13.del-trace`, `r13.code-chop-min`. Each mock swaps three cards for one each from r13, r14 and r15, of the same shape and marks, so M1 stays 19 questions, 30 marks, 60 min and M2 35 questions, 45 marks, 120 min; the 54 cards are still asked once. M1 swapped `r07.erase-effects`, `r05.cq-trace`, `r02.sum-cells` for `r13.del-claims`, `r14.sort-passes`, `r15.code-ways`; M2 swapped `r12.true-stmt`, `r10.bubble-trace`, `r11.fix-cutoff` for `r13.del-flat`, `r14.heap-facts`, `r15.fix-memo-store`. No shipped card id changed. `ds-drill.html` is 285 cards: 62 choose one, 42 choose all, 77 output or error (18 compile, 24 run-time), 44 fix one line, 60 write the code. **Not done after W4:** `site/ds-drill.html` and `index.html` still show the old counts until a rebuild and deploy, which need a yes; a sitting in progress loses the saved answers of the six swapped questions; nothing is committed. The W1 status follows unchanged.
+
+**Status 2026-12-14, 01:20 (W1): 15 rounds, Gate 2 passed again.** W1 appended r13 (AVL trees), r14 (heaps, heap sort, priority queues) and r15 (dynamic programming), 50 cards, taught from the textbook because no lecture on disk covers them (see W1 result). `ds-drill.html` is now 1,415,526 bytes, sha256 `9a0e0d68…`: 15 rounds and 281 cards, 61 choose one, 41 choose all, 76 output or error (18 compile, 24 run-time), 44 fix one line, 59 write the code. The mocks still ask only r01 to r12. **Not done after W1:** `site/ds-drill.html` is the old page until a rebuild and deploy, which need a yes; AVL deletion is not drilled (W4 added it); nothing is committed. The W20 status follows unchanged.
+
 **Status 2026-12-13, 19:35 (W20): built, Gate 2 passed.** `ds-drill.html` (1,278,128 bytes at W19's runs; rebuilt 18:57 to 1,279,565 bytes, sha256 `fce825ed…`, after W20's link fix) holds 12 rounds (Lec 4 to 17) and 231 cards: 49 choose one, 32 choose all, 64 output or error (15 compile, 21 run-time), 38 fix one line, 48 write the code. M1 (19 questions, 30 marks, 60 min) and M2 (35 questions, 45 marks, 120 min) are built from 54 of those cards, none asked twice. The README section, the `md/STATE-projects.md` row and the index card are in, and every number they print matches the build. Passing: `sched.test.js`, `guard.test.js`, `test_drill_ds.py`, `verify_drill.py --course ds --content`, `--mocks`, `--ideas`, `--cc`, `--page`, and `--course c --page`; 0 console errors on both pages over 1,376 views; no sideways overflow and no self-scrolling box. **Not done:** `c-drill.html` was not rebuilt, so it lacks the 3 inert CSS lines that `shell.html` now holds (see W20 result). No r13: no Lec 16, no AVL, heap sort or dynamic-programming slide has arrived. W15 to W18 left no result in this file. Nothing is committed.
 
 **Your goal (stated 2026-12-13):** take CSD102 from January (end-semester in May), with
@@ -132,7 +144,7 @@ cross-list as `CSD102/CSD1002`. The page's banner is **DS DRILL** and its course
 | D4 | Mock papers | M1 (60 min, 30 marks, Quiz shape) and M2 (120 min, 45 marks, End-sem shape, a code bank) | Same engine as the C drill's M1 and M2; marked the way the papers mark. |
 | D5 | Deadline | **Course from January, end-semester May (stated 2026-12-13). Build in lecture order, so each round is ready before its lecture** | Replaces the exam-weight order; the exam-weight order served a deadline that is now 5 months out. |
 | D6 | Public or private repo | Treat `talon270/cs` as public until you say it is not | A3. |
-| D7 | Look of the DS page | **Built 2026-12-13 (W13).** Blush cream `#f9e9e4` paper with plum `#8a2f7a`; Monolith dark with lilac `#c9a0dc` for accent and hard shadow. White panels, 3 px black borders and hard shadows as the C drill. Plum text on white reads 7.59:1; plum on paper 6.43:1; plum on `--accent-soft` `#f2d9ef` 5.76:1; ink on paper 16.01:1; muted `#4a3d3d` on paper 8.79:1. Dark: black on lilac 9.55:1; lilac on panel `#0e1218` 8.53:1; lilac on `--accent-soft` `#2a1f33` 7.11:1; muted on black 7.24:1. All pass 4.5:1. C is yellow cream with blue, Java blue-grey with rust, Linux mint with teal; plum on blush is free. Files: `build/drill-ds/palette-ds.css`, `palette-ds-dark.css`. | `memory.md`: one pick, a lead. Say so if you want a new look instead. |
+| D7 | Look of the DS page | **Built 2026-12-13 (W13).** Blush cream `#f9e9e4` paper with plum `#8a2f7a`; Monolith dark with lilac `#c9a0dc` for accent and hard shadow. White panels, 3 px black borders and hard shadows as the C drill. Plum text on white reads 7.59:1; plum on paper 6.43:1; plum on `--accent-soft` `#f2d9ef` 5.76:1; ink on paper 16.01:1; muted `#4a3d3d` on paper 8.79:1. Dark: black on lilac 9.55:1; lilac on panel `#0e1218` 8.53:1; lilac on `--accent-soft` `#2a1f33` 7.11:1; muted on black 7.24:1. All pass 4.5:1. C is yellow cream with blue, Java blue-grey with rust, Linux mint with teal; plum on blush is free. Files: `build/drill-ds/palette-ds.css`, `palette-ds-dark.css`. | `memory.md`: one pick, a lead. Say so if you want a new look instead. **Replaced 2026-12-25 (W21)** by the C drill's Docket look: your words were "make all csd101 and 102 related files in this new theme". |
 
 ## Rounds — D2
 
@@ -152,6 +164,9 @@ Order of build is lecture order, so a round is ready before its lecture (D5). Th
 | r10 | 14 | Sorting basics: bubble, selection, insertion, stability, cost |
 | r11 | 15 | Merge sort, quick sort, partition, the recurrence |
 | r12 | 17 | Hashing: hash functions, chaining, open addressing, load factor |
+| r13 | outline wk 8, no lecture | AVL trees: balance factor, the four rotation cases, insert, the height bound (added 2026-12-14, W1) |
+| r14 | outline wk 13, no lecture | Heaps from index 0, sift up and down, bottom-up build, heap sort, priority queues (W1) |
+| r15 | outline, no lecture | Dynamic programming: memo, table, fewest coins, LCS, 0/1 knapsack (W1) |
 
 Lec 1–3 (overview, ADTs, C revision) carry no round: they are the C drill. Lec 3's
 pointer and `malloc` content is the prerequisite the outline names, so r02's lesson
@@ -364,7 +379,7 @@ So the A2 marking holds: one box off scores 0 of 1.5, an exact set scores 1.5, a
   the lectures do not carry). `md/STATE-projects.md` row; index card; the status
   line of this plan. Re-read the C drill's README line that says "the course" so it
   does not claim CSD102.
-- [ ] If a Lec 16 or any slide on AVL, heap sort or dynamic programming arrives: add r13.
+- [x] AVL, heap sort and dynamic programming: r13 to r15, from the outline and the textbook, with no slide (W1, 2026-12-14; § W1 result). If a Lec 16 arrives, check r13 to r15 against it.
 
 **W14 result, B6 and Gate 2, 2026-12-13.** Backups first: `ds-drill.backup-20261213-160543.html` and `c-drill-build.backup-20261213-160543.tar.gz` (of `build/`, 269 entries), plus `md/STATE-projects.backup-20261213-160543.md`. Docs: the README section was already in place before W14 (the DS paragraph, the mock-paper paragraph, and the bolded claims on all-or-nothing marking, the outline's three missing topics, gcc and clang proof, and the lecturer's material); W14 added the `CS/ds-drill` row to `md/STATE-projects.md` and replaced this file's status line. The index card is in `index.html` (`dsdrill`, 231 cards) and `build_index.py`. The C drill's README says "the course" only on lines 83 and 310, both under CSD101; none claims CSD102. Not done: no Lec 16 and no AVL, heap sort or dynamic-programming slide has arrived, so there is no r13.
 
@@ -448,6 +463,34 @@ The `r13.where` failure did not recur: the rerun passed, and 10 solo runs of tha
 
 **Layout read, W20, by script, not by eye** (`ds-drill.html` 640 views, `c-drill.html` 736: every nav view and every tab at 1920, 1366, 390 and 360 px; Light, Dark, and System with the OS on light and on dark): 0 console errors, 0 network requests, 0 sideways overflow, 0 self-scrolling boxes, 0 hit areas under 44 px or overlapping (the verifier's `HIT_AREAS` on its controls plus every link in `#main`). Body backgrounds: DS Light and System-on-light `rgb(249, 233, 228)`, C `rgb(247, 240, 214)`, both Dark and System-on-dark `rgb(0, 0, 0)`. I did not look at screenshots.
 
+**W1 result, 2026-12-14, 01:20: r13 to r15 added, Gate 2 passed.** Backups first, stamp `20261214-004306`: `ds-drill.backup-….html` (the old page, sha256 `47cbabd3…`), `ds-drill-build.backup-….tar.gz` (`build/drill-ds`, `build_drill.py`, `verify_drill.py`, `drill_ds.py`, `index.html`, README, this file, `md/STATE-projects.md`) and `md/STATE-projects.backup-….md`. `shell.html` was not edited; Gate 2 did not need it. The C, Java and Linux pages were not rebuilt, and their sha256 did not change.
+
+**The three rounds are appended, not placed in outline order.** A round id comes from its position, and a shipped id is never renamed, so AVL (outline week 8) is r13, heaps (week 13) r14 and DP (design strategies) r15. `content.py` says so in a comment. No lecture on disk teaches any of them, so each lesson-map says the round is taught from the textbook and that the course's drawing wins where it differs. `learn/r07.html` and `learn/r11.html` now point to Round 13 and Round 14 where they said the drill asks nothing about AVL and heaps.
+
+| Round | Cards | Ideas | Covers |
+|---|---|---|---|
+| r13 AVL trees | 17: 4 mcq, 3 multi, 4 out, 2 fixline, 4 code | 8 | balance factor, single and double turns, insert and repair, which of the four cases, height bound, cost |
+| r14 Heaps | 17 | 7 | array shape, sift up, sift down, build from n/2, heap sort, priority queue, cost; stability proved by a second kit |
+| r15 DP | 16: 4 mcq, 3 multi, 4 out, 2 fixline, 3 code | 8 | overlap, memo, table, the recipe, coins (greedy fails on 1, 13, 14, 20 for 27), LCS, 0/1 knapsack |
+
+Every answer was proved by `build/drill_ds.py` on gcc 16.2.1 and clang 23.1.5 with `-Werror`, plus gcc with sanitizers; the A3 copy check needed renamed variables and changed values on many cards. Each code card's model answer was written so its first comparison and first `+`/`-` matter, so the in-page flip and swap mutants miss. The lesson code cells were compiled and run by a scratch generator, because `verify_drill.py` does not check DS lesson cells; the lesson prose was corrected to the printed values (N(10) = 232, 17 grid paths, LCS of STONE and NOTES = 2).
+
+**Gate 2 runs, W1** (logs in the session scratchpad, one at a time, `TZ=Asia/Kolkata`, against the 01:08 build):
+
+| Run | Printed | Verdict |
+|---|---|---|
+| `node build/drill/sched.test.js` | `sched: all checks passed` | pass |
+| `python3 build/test_drill_ds.py` | `Ran 49 tests`, `OK` | pass |
+| `python3 build/drill-ds/mocks.py` | `mocks: 54 cards, none asked twice` | pass |
+| `node build/drill-ds/guard.test.js` | `storage: 15 Learn tabs, 126 of 126 idea sheets opened; cards, log and studyTools.cdrill.v1 byte-identical: true`, `guard: all checks passed` | pass |
+| `--course ds --content` | `content: 281 items; out 76/76 (18 compile error, 24 run-time error), multi 41/41, fixline 44/44, code 59/59, mcq 61/61; every answer on gcc + clang; copy check against 99353 token runs of 3`, `PASS: 0 failures` | pass |
+| `--course ds --cc` | `cc: in Chrome, 202 programs graded as they should be (94 match, the rest miss)`, `PASS: 0 failures` | pass |
+| `--course ds --page` | `page: all 281 cards answered through the controls across 15 rounds`, `page: 0 console errors, 0 network requests`, `PASS: 0 failures` | pass |
+| scratch schedule guard | old and new page, a seeded profile of 231 cards: cards byte-identical, 0 cards created, unknown key kept, `old and new store the same bytes: True`, Today `78 DUE NOW` on both | pass |
+| scratch layout, r13 to r15 Learn and Quiz | `views 48; console errors 0; faults 0` at 1920, 1366, 390 and 360 px, Light and Dark | pass |
+
+**Not done after W1.** The mocks do not ask r13 to r15; M1 and M2 are unchanged. AVL deletion is not drilled. `site/ds-drill.html` is still the old page (sha256 `47cbabd3…`, 231 cards) until a rebuild and a deploy, each needing a yes. `--course c --content` and `--course c --page` were not re-run, because no shared file changed. Nothing is committed.
+
 ---
 
 ## Gate 2 checklist
@@ -465,10 +508,45 @@ The `r13.where` failure did not recur: the rerun passed, and 10 solo runs of tha
 - [x] No lecture or paper text in the page (A3's check, plus one grep for three
   distinctive snippets). (W19: `--content` copy check against 99,353 token runs of 3, 0 hits; six snippets from Lec 15 and Lec 17, 0 hits in `ds-drill.html`, 1 hit in the source.)
 
+## W21 · The C drill's lessons and look, 2026-12-25
+
+**`teach=True` in `COURSES["ds"]` is the whole switch.** Lesson text, cards, card ids and the key
+`studyTools.dsdrill.v1` did not change. Your place in a lesson is one added field, `read`, so schema 2 stands.
+The two palettes hold the C drill's values. A DS lesson has no parts, machines or rule boxes, so the colour key
+drops its "rule" line where a lesson has none.
+
+**Found and fixed on the way:** at 360 and 390 px the End-semester cover and both marked papers ran up to 60 px
+sideways in the new font. Answer code now wraps and the marks table is tighter (`build/drill/teach.css`, so the C drill
+has it too).
+
+**Checked in Chrome on the build:** `--teach` (15 rounds, 233 stops, 285 cards scheduled once each, no word lost),
+`--theme`, `--ideas`, `--see`, `--mocks`, `--cc` and `--content`: 0 failures. `--core` counts only Chrome's message about
+reloading a `file:` page, as the C drill does. `check_teach.py`, `test_drill_ds.py` and `guard.test.js` pass. Java and
+Linux build byte-identical. Not checked: Firefox, Safari, a real phone, a screen reader.
+
+**Found, older than this:** the paper covers named the wrong rounds. Fixed in W23.
+
+## W23 · Choose-all answers and the paper covers, 2026-12-25
+
+**Right answers per choose-all card now vary: 4 cards have one, 6 have two, 24 three, 6 four and 2 five** (before: 4 had
+two and 38 three; `AUDIT-c-ds-drills.md` A2). An exact set is what the end-semester papers pay for, and a habit of
+ticking three scores 0 on the rest. The 14 cards: `r01.exactly-n`, `r05.stack-state`, `r06.vocab`, `r07.walk-claims`,
+`r08.terms-true`, `r09.mst-facts`, `r09.mixed-claims`, `r10.cost-claims`, `r11.merge-claims`, `r12.chain-claims`,
+`r12.delete-claims`, `r13.avl-claims`, `r13.rotate-claims`, `r13.height-claims`. One or two options per card changed from
+true to false or back, each with its proof and its line in the explanation. Ids, marks and schedules did not change; an
+unfinished sitting of a mock marks its saved ticks against the new options of `r01.exactly-n` and `r07.walk-claims`.
+
+**The covers print the rounds as ranges.** They used the first and last entry of a list that is not in order, so
+End-semester said 1-12 where it covers 1-15, and Quiz said 1-15 where it covers 1-7 and 13-15 (`spanOf` in `shell.html`).
+
+**Checked in Chrome on the 297-card page:** `--content` (every proof on gcc and clang), `--teach`, `--mocks`, `--cc`,
+`--ideas` and `--see` print `PASS: 0 failures`; `--core` counts only Chrome's message about reloading a `file:` page.
+`guard.test.js`, `test_drill_ds.py` and `check_teach.py` pass. `--teach` failed once on its own step for a wrong answer,
+which unticked the only right box of a one-answer card; the page takes no empty answer, so the step now ticks a wrong
+box. Not checked: Firefox, Safari, a real phone, a screen reader.
+
 ## Out of scope
 
-- **AVL, heap sort, priority queues, dynamic programming.** No lecture carries them
-  (A1). They return as r13 if slides arrive.
 - **A sync between `c-drill.html` and `ds-drill.html`.** Two schedules, linked
   lessons (A4).
 - **The Java and Linux drills.** Untouched.

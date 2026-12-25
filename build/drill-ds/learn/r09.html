@@ -1,5 +1,5 @@
 <div class="lesson-map"><b>What you need first:</b> round 8's graphs, with a weight on each edge. A <b>weighted graph</b> gives every edge a cost. Two questions follow, and they look alike but have different answers: which edges connect <i>everything</i> as cheaply as possible (a <b>minimum spanning tree</b>), and which path from <i>one vertex</i> is cheapest to each other vertex (<b>shortest paths</b>). All three algorithms here are <b>greedy</b>: they make the cheapest safe choice now and never undo it.
-<ol><li>Greedy, and the tree it builds</li><li>Kruskal: cheapest edge between two groups</li><li>Prim: grow one tree</li><li>Kruskal or Prim?</li><li>Dijkstra: shortest paths</li><li>Where Dijkstra stops working</li></ol></div>
+<ol><li>Greedy, and the tree it builds</li><li>Kruskal: cheapest edge between two groups</li><li>Prim: grow one tree</li><li>Kruskal or Prim?</li><li>Dijkstra: shortest paths</li><li>Where Dijkstra stops working</li><li>Kruskal with find: one array of parents</li></ol></div>
 
 <h3 data-id="r09.greedy">1. Greedy, and the tree it builds</h3>
 <p>A <b>spanning tree</b> of a connected graph uses all V vertices and just <b>V − 1</b> edges, with no cycle: take away one edge and it falls in two, add one and it has a cycle. A <b>minimum spanning tree</b> (MST) is a spanning tree of least total weight. Every MST of one graph has the same weight, but a graph can have more than one MST when weights repeat. If all weights differ, the MST is unique.</p>
@@ -39,6 +39,8 @@ int main(void) {
     return 0;
 }</code></pre><pre class="out"><code>0-2:2 2-4:3 0-1:4 1-2:5 3-5:6 3-4:7 4-5:9 1-3:10
 6 vertices, 8 edges, a tree would have 5</code></pre>
+<p><b>Reading edges from text.</b> The cards build their graph from one string such as <code>"34:2 13:5"</code>, using <code>sscanf</code>. It reads values out of a string, the way <code>scanf</code> reads from the keyboard. The cards' loop test is <code>while (sscanf(text, " %1d%1d:%d%n", &amp;p, &amp;q, &amp;cost, &amp;used) == 3)</code>. Its body adds the edge, then runs <code>text += used;</code>. The parts of the format:</p>
+<ol><li><code>%1d</code> reads exactly one digit. So <code>34:2</code> gives vertex 3, vertex 4, and after the <code>:</code> the cost 2 from <code>%d</code>.</li><li>A space in the format skips any spaces in the text.</li><li><code>%n</code> stores how many characters <code>sscanf</code> has read so far. The line <code>text += used;</code> adds that count to the pointer <code>text</code>, so the next call starts at the next edge.</li><li><code>sscanf</code> returns how many values it filled. A result of 3 means a whole edge was read; anything else ends the loop.</li><li>Some cards write the edges as plain numbers, <code>"1 4 1 0 3 2"</code>, and use <code>" %d %d %d%n"</code>. Each <code>%d</code> reads one whole number, so each edge is three numbers.</li></ol>
 <div class="warn"><b>Greedy is a claim to prove, not a habit.</b> Taking the cheapest edge works for the MST because of the cut rule. The same instinct fails for other jobs: "go to the nearest unvisited vertex" does not give the cheapest tour. Dijkstra's greed is safe only under one condition, in idea 6.</div>
 <details class="check"><summary>A connected graph has 10 vertices. How many edges has any spanning tree of it?</summary><p>9. A spanning tree always has V − 1 edges.</p></details>
 
@@ -110,7 +112,7 @@ total 22</code></pre>
 <tr><td>1-2:5</td><td>0 and 0</td><td><b>reject</b>: a cycle 0, 1, 2</td><td>unchanged</td></tr>
 <tr><td>3-5:6</td><td>3 and 5</td><td>accept</td><td>0 0 0 3 0 3</td></tr>
 <tr><td>3-4:7</td><td>3 and 0</td><td>accept: the group of 4 takes the label 3</td><td>3 3 3 3 3 3</td></tr></table>
-<p>Five edges are accepted, so it stops before looking at 4-5 and 1-3. The total is 2 + 3 + 4 + 6 + 7 = 22. The sort costs more than the checks: sorting E edges is the large step, and each accept relabels at most V vertices.</p>
+<p>Five edges are accepted, so it stops before looking at 4-5 and 1-3. The total is 2 + 3 + 4 + 6 + 7 = 22. Count the cost in two parts. Sorting E edges takes about E · log₂ E steps. Each accept scans all V labels, so the relabels take up to (V − 1) · V steps, O(V²). For a sparse graph, with E near V, the relabels cost more than the sort. A faster group structure, union–find, cuts that cost: idea 7 builds it.</p>
 <div class="warn"><b>The test is "same group", not "already seen".</b> Rejecting an edge because one end was seen before throws away good edges: vertex 2 is seen by the first edge, and the second edge 2-4 is still needed. Compare labels. A test that accepts when the labels are the same builds no tree at all, and the total stays 0.</div>
 <details class="check"><summary>With the edges sorted, why is the first edge always accepted?</summary><p>At the start every vertex has its own label, so its two ends have different labels. The first edge cannot close a cycle.</p></details>
 
@@ -199,11 +201,11 @@ total 22</code></pre>
 
 <h3 data-id="r09.compare">4. Kruskal or Prim?</h3>
 <table><tr><th></th><th>Kruskal</th><th>Prim</th></tr>
-<tr><td>Grows</td><td>a forest of groups that merge</td><td>one tree from a start vertex</td></tr>
+<tr><td>Grows</td><td>a <b>forest</b> (several trees, one per group); the groups merge</td><td>one tree from a start vertex</td></tr>
 <tr><td>Picks</td><td>the lightest edge in the whole sorted list</td><td>the vertex cheapest to reach from the tree</td></tr>
 <tr><td>Keeps</td><td>a label per vertex</td><td><code>best</code> and <code>via</code> per vertex</td></tr>
 <tr><td>Cost, array version</td><td>the sort, plus at most V − 1 relabels of V cells</td><td>V rounds of a scan of V and an update of V: O(V²)</td></tr>
-<tr><td>Suits</td><td>sparse graphs; the edges as a list</td><td>dense graphs; the matrix</td></tr></table>
+<tr><td>Suits</td><td>sparse graphs, once union–find replaces the relabels; the edges as a list</td><td>dense graphs; the matrix</td></tr></table>
 <p>Both give a tree of the same total weight. They may choose <b>different edges</b> when weights tie: on a 4-cycle 0-1, 1-2, 2-3, 3-0 with every weight 1, Kruskal accepts 0-1, 1-2 and 2-3, while Prim from 0 takes 0-1, 1-2 and 0-3. The weight is the same (3); the edge set is not. When all weights are different the MST is unique, so both algorithms give the same tree.</p>
 <div class="warn"><b>An MST is not a shortest-path tree.</b> The MST minimises the total of all edges. The tree of Dijkstra's paths minimises each vertex's distance from one source. On a triangle with 0-1 (4), 0-2 (5) and 1-2 (3), the MST takes 1-2 and 0-1 for 7; the shortest-path tree from 0 takes 0-1 and 0-2 for 9.</div>
 <details class="check"><summary>A graph has two edges of the same weight. Does it have two different MSTs?</summary><p>Not always. Equal weights allow a second MST, but only when the two edges are interchangeable. A triangle with weights 2, 2 and 5 has one MST: the two 2s, since the 5 is needed by neither.</p></details>
@@ -315,6 +317,60 @@ int main(void) {
 <p>Vertex 1 is finalised at 3 before vertex 2 (at 4) is taken, and the edge 2 to 1 of cost −2 is then ignored, since 1 is final. The true shortest cost is 2. <b>The program prints a wrong answer and does not warn you.</b> Shortest paths with negative edges need another method (Bellman-Ford, named only, not taught in this course).</p>
 <table><tr><th>Question</th><th>Kruskal and Prim</th><th>Dijkstra</th></tr>
 <tr><td>Negative weight allowed?</td><td>Yes: they only compare weights; a tree of weights 3, 4 and −2 picks −2 and 3</td><td><b>No</b>: the result can be wrong</td></tr>
-<tr><td>Graph must be</td><td>connected, or you get a forest per component</td><td>any; unreachable vertices keep BIG</td></tr>
+<tr><td>Graph must be</td><td>connected, or you get a forest (several trees), one tree per component</td><td>any; unreachable vertices keep BIG</td></tr>
 <tr><td>Directed edges</td><td>the MST is for undirected graphs</td><td>yes: it follows the arrows</td></tr></table>
 <details class="check"><summary>Why does adding 10 to every weight leave the MST the same but change Dijkstra's paths?</summary><p>Every spanning tree has V − 1 edges, so the total rises by 10 × (V − 1) for each tree, and the order of the trees stays. A path with more edges pays the 10 more times, so a path with fewer, heavier edges can now win.</p></details>
+
+<h3 data-id="r09.find">7. Kruskal with find: one array of parents</h3>
+<p>The labels of idea 2 answer "same group?" in one step, but every merge rewrites up to V labels. <b>Union–find</b> turns that round. Each vertex stores a <b>boss</b>: another vertex of its group. One vertex per group is its own boss, and it is the <b>root</b> of the group. <code>find</code> climbs from boss to boss until it reaches the root. Two vertices are in the same group exactly when their roots are equal. To merge two groups, write <b>one</b> slot: the boss of one root becomes the other root.</p>
+<p>The lecture names this structure in words and shows no code for it. Two practice end-semester papers print Kruskal with a <code>find</code> and ask which line is wrong. The graph below is the one from idea 2:</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+#define VERTS 6
+
+int ends_a[] = {0, 2, 0, 1, 3, 3, 4, 1};
+int ends_b[] = {2, 4, 1, 2, 5, 4, 5, 3};
+int cost[] = {2, 3, 4, 5, 6, 7, 9, 10};
+
+int find(const int boss[], int at) {
+    while (boss[at] != at)
+        at = boss[at];
+    return at;
+}
+
+int main(void) {
+    int boss[VERTS], taken = 0, total = 0;
+    for (int at = 0; at &lt; VERTS; at++)
+        boss[at] = at;
+    for (int pick = 0; pick &lt; 8 &amp;&amp; taken &lt; VERTS - 1; pick++) {
+        int mine = find(boss, ends_a[pick]), yours = find(boss, ends_b[pick]);
+        printf("%d-%d:%d roots %d %d ", ends_a[pick], ends_b[pick], cost[pick], mine, yours);
+        if (mine == yours) {
+            printf("no   ");
+        } else {
+            boss[yours] = mine;
+            total += cost[pick];
+            taken++;
+            printf("yes  ");
+        }
+        for (int at = 0; at &lt; VERTS; at++)
+            printf("%d", boss[at]);
+        printf("\n");
+    }
+    printf("total %d\n", total);
+    return 0;
+}</code></pre><pre class="out"><code>0-2:2 roots 0 2 yes  010345
+2-4:3 roots 0 4 yes  010305
+0-1:4 roots 0 1 yes  000305
+1-2:5 roots 0 0 no   000305
+3-5:6 roots 3 5 yes  000303
+3-4:7 roots 3 0 yes  300303
+total 22</code></pre>
+<p>The edges, the verdicts and the total are those of idea 2. Look at the last accepted edge, 3-4. The labels there rewrote four slots. Here one slot changes: root 0 gets the boss 3. Vertex 4 still says 0, and <code>find</code> climbs 4, 0, 3.</p>
+<table><tr><th>Work</th><th>Labels (idea 2)</th><th>Bosses</th></tr>
+<tr><td>Same group?</td><td>compare two labels: O(1)</td><td>two climbs, as long as the chains are</td></tr>
+<tr><td>Merge</td><td>scan all V labels: O(V)</td><td>one write: O(1)</td></tr>
+<tr><td>Worst case</td><td>the merges, O(V²) in all</td><td>one long chain, O(V) for a climb</td></tr></table>
+<p>One rule keeps the chains short: hang the root of the <b>smaller</b> group under the root of the larger one. A vertex then moves one step deeper only when its group at least doubles, so no climb is longer than log₂ V steps. With that rule, sorting the edges costs the most, and Kruskal is O(E log E).</p>
+<div class="warn"><b>Three wrong lines to look for.</b> <code>if (boss[at] != at)</code> in place of <code>while</code> makes find climb one step and stop, so two vertices of one group can look like two groups. <code>if (ends_a[pick] != ends_b[pick])</code> compares the vertices and not their roots, so it accepts every edge, cycles included. <code>boss[ends_b[pick]] = mine;</code> moves one vertex and not its root, so the rest of its group can be cut off from it.</div>
+<details class="check"><summary><code>boss</code> is 1 1 1 3 3. Which vertices are in one group with vertex 0?</summary><p>Vertices 1 and 2. find gives 1 for each of 0, 1 and 2, and 3 for each of 3 and 4.</p></details>

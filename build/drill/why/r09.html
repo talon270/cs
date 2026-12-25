@@ -68,3 +68,20 @@
 <ol><li><code>j &lt; n - 1 - i</code>: <code>a[j + 1]</code> stays in bounds, and the sorted tail is skipped.</li><li><code>swapped = 0</code> inside the outer loop, before each pass.</li><li><code>if (!swapped) break;</code> after the inner loop.</li></ol>
 <p>The already-sorted test array takes one pass.</p>
 </section>
+<section data-id="r09.error-kind">
+<p><b>The idea.</b> Ask who noticed. The compiler accepted the program, and it did not crash, so the only sign is a wrong answer: a logic error.</p>
+<p>The likely cause here is integer division (round 3): 5 / 2 is 2, and turning that into a <code>double</code> gives 2.00. You find it because you worked out 2.50 before you ran the program.</p>
+</section>
+<section data-id="r09.test-edge">
+<p><b>The idea.</b> <code>lo &lt; hi</code> stops while one element is still unchecked. A test shows the bug only if the key is that element.</p>
+<ol><li>Key 2: lo = 0, hi = 2, mid = 1. 5 is too big, so hi = 0. Now <code>0 &lt; 0</code> is false and the loop stops. It returns −1, and the right answer is 0.</li><li>Key 5 is the first middle, so it is found at once.</li><li>Key 7 is absent, and the empty array holds nothing. −1 is right for both, with the bug or without it.</li></ol>
+<p>So a test at the edge of the array catches what the middle one misses. Key 9, at the other edge, fails too.</p>
+</section>
+<section data-id="r09.assert-false">
+<p><b>The idea.</b> <code>assert(x)</code> is a claim that x is true. If the claim is false, the program is already wrong, so it stops at once and says where.</p>
+<p>The message goes to stderr, with the file, the line and the expression: <i>Assertion `n &gt; 0' failed</i>. Use it for things that must hold if your code is correct. Do not use it to check what a user typed: that is an <code>if</code> with a message.</p>
+</section>
+<section data-id="r09.is-sorted">
+<p><b>The idea.</b> Compare each element with the one before it. One pair in the wrong order is enough to answer 0; the answer 1 has to wait until the end of the loop.</p>
+<p>Start at i = 1, so that <code>a[i - 1]</code> exists. With n = 0 or 1 the loop does not run, and 1 is right. Use <code>&gt;</code> and not <code>&gt;=</code>, because equal neighbours are in order. The tests put the one wrong pair at the very end, 9 8, and at the very start, 5 1.</p>
+</section>

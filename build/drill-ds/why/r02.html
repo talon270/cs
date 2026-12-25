@@ -5,7 +5,7 @@
 </section>
 <section data-id="r02.after-is-cheap">
 <p><b>The idea.</b> Only the work that needs nodes you already hold is cheap. Inserting after spot touches spot and the new node, and both are in hand.</p>
-<ol><li><code>fresh.link = spot-&gt;link;</code> the new node takes over spot's old successor.</li><li><code>spot-&gt;link = &amp;fresh;</code> spot now points at the new node. The program printed <code>10 20 30</code>.</li></ol>
+<ol><li><code>fresh.link = spot-&gt;link;</code> the new node takes over the node that came after spot.</li><li><code>spot-&gt;link = &amp;fresh;</code> spot now points at the new node. The program printed <code>10 20 30</code>.</li></ol>
 <p><b>Common wrong answer.</b> "Delete the node spot points to." Its predecessor's link must change, and a singly linked list has no way to find the predecessor except by walking from the head: O(n). Inserting before spot and finding the previous node need that same walk.</p>
 </section>
 <section data-id="r02.empty-list">

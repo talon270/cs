@@ -11,7 +11,7 @@
 <table><tr><th>Sort</th><th>Technique</th><th>After step k</th><th>Is that part final?</th></tr>
 <tr><td>Insertion</td><td>insertion</td><td>the first k + 1 values are sorted among themselves</td><td>no: a later, smaller value can still slide in front of them</td></tr>
 <tr><td>Selection</td><td>selection</td><td>the first k values are the k smallest, in order</td><td>yes</td></tr>
-<tr><td>Bubble</td><td>exchanging</td><td>the last k values are the k largest, in order</td><td>yes</td></tr></table>
+<tr><td>Bubble</td><td>exchanging (swapping neighbours)</td><td>the last k values are the k largest, in order</td><td>yes</td></tr></table>
 <div class="warn"><b>Sorted is not the same as final.</b> After step k, insertion sort's sorted part is in order but still moves; the other two sorts never touch their finished part again. That is why selection and bubble can cut their loops short by k each step, and insertion sort cannot.</div>
 <details class="check"><summary>An array of one value: is it sorted?</summary><p>Yes. There is no pair that could be out of order. That is why insertion sort starts its steps at index 1: the first value is a sorted part of size 1, and n values need n − 1 steps.</p></details>
 <h3 data-id="r10.insertion">2. Insertion sort: hold, shift, drop</h3>
@@ -41,7 +41,7 @@ int main(void) {
 18 40 63 25 9
 18 25 40 63 9
 9 18 25 40 63</code></pre>
-<p>Read each row as the invariant. After the first row the first two values are sorted, after the second the first three, and so on. The value 9 is held last and shifts past all four values before it.</p>
+<p>Read each row as the invariant. After the first row the first two values are sorted, after the second the first three, after the third the first four, and after the fourth all five. The value 9 is held last and shifts past all four values before it.</p>
 <p>The loop test has two parts, and <b>their order matters</b>. <code>hole &gt; 0</code> comes first, so that <code>vals[hole - 1]</code> is never read at index −1. The shift test is a strict <code>&gt;</code>: a value that is not larger stops the shifting, so equal values are never passed (idea 7).</p>
 <div class="warn"><b>Drop at <code>hole</code>, not at <code>at</code>.</b> The held value belongs where the shifting stopped. Writing it back to <code>vals[at]</code> puts it where it started, and leaves a stale copy of a shifted value at <code>hole</code>: the array then holds a value twice and loses another.</div>
 <details class="check"><summary>Insertion sort runs on <code>7 9 4</code>. What does it hold in step 2, and how many shifts does it make?</summary><p>Step 1 holds 9: <code>7</code> is not larger than 9, so nothing shifts. Step 2 holds 4: 9 shifts right, 7 shifts right, and 4 drops at index 0. Two shifts. The array is <code>4 7 9</code>.</p></details>
@@ -246,6 +246,7 @@ int main(void) {
     return 0;
 }</code></pre><pre class="out"><code>ecdab
 ecdba</code></pre>
+<p><code>memcpy(one, base, sizeof one)</code> copies <code>sizeof one</code> bytes from <code>base</code> into <code>one</code>. Both sorts then start from the same five records. <code>memcpy</code> comes from <code>&lt;string.h&gt;</code>.</p>
 <p>The records 4a and 4b have equal keys. Insertion sort keeps a before b. Selection sort swaps 4a with the far-away 1e in round 0, which drops a behind b: the equal keys changed order. A swap over a distance can jump a value past equal ones; a shift of neighbours cannot.</p>
 <table><tr><th>Sort</th><th>Stable?</th><th>Because</th></tr>
 <tr><td>Insertion, with a strict <code>&gt;</code> in the shift test</td><td>yes</td><td>a value stops at an equal one and never passes it</td></tr>
@@ -257,7 +258,7 @@ ecdba</code></pre>
 <details class="check"><summary>A stable sort puts the records 3x, 1y, 3z, 1w in key order. In what order are the tags?</summary><p>y, w, x, z. The 1s come first, y before w as they came in, then the 3s, x before z.</p></details>
 <h3 data-id="r10.variants">8. Variants: keep the invariant, change the step</h3>
 <p>The exam asks for variants of these sorts that no slide shows. They are not new ideas. Each keeps the invariant of its sort and changes <b>how one step is done</b>. Start from the invariant, ask what the step must achieve, and write only that.</p>
-<p><b>Binary insertion sort.</b> The sorted part is in order, so the place for the held value can be found by <b>binary search</b> instead of by scanning back. Search the half-open range <code>[lo, hi)</code>, starting with <code>lo = 0</code> and <code>hi = at</code>. Look at the middle: if its key is larger than the held key, the place is at or before it, so <code>hi = mid</code>; otherwise the place is after it, so <code>lo = mid + 1</code>. When <code>lo == hi</code>, <code>lo</code> is the <b>first index whose key is larger</b> than the held one, which is after every equal key, so the sort stays stable. Then shift the values from <code>lo</code> to <code>at - 1</code> one place right and drop the held value at <code>lo</code>.</p>
+<p><b>Binary insertion sort.</b> The sorted part is in order, so the place for the held value can be found by <b>binary search</b> instead of by scanning back. Search the half-open range <code>[lo, hi)</code>: it holds index <code>lo</code> and stops just before <code>hi</code>. Start with <code>lo = 0</code> and <code>hi = at</code>. Look at the middle index, <code>cut</code>: if its key is larger than the held key, the place is at or before it, so <code>hi = cut</code>; otherwise the place is after it, so <code>lo = cut + 1</code>. When <code>lo == hi</code>, <code>lo</code> is the <b>first index whose key is larger</b> than the held one, which is after every equal key, so the sort stays stable. Then shift the values from <code>lo</code> to <code>at - 1</code> one place right and drop the held value at <code>lo</code>.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 int linear_looks, binary_looks;
@@ -288,7 +289,7 @@ int main(void) {
     return 0;
 }</code></pre><pre class="out"><code>binary search: 49 comparisons, scanning back: 120
 first 30, last 90</code></pre>
-<p>The search cuts the comparisons from n(n − 1)/2 to about n · lg n. The <b>shifting is unchanged</b>: the held value still moves past every larger value. So on a reversed input the total work is still O(n²); only the comparison count falls.</p>
+<p>The search cuts the comparisons from n(n − 1)/2 to about n · log₂ n. The <b>shifting is unchanged</b>: the held value still moves past every larger value. So on a reversed input the total work is still O(n²); only the comparison count falls.</p>
 <p><b>Two-ended selection sort.</b> Each round finds <b>both</b> the smallest and the largest value of the unsorted part <code>[near, far]</code>, puts the smallest at <code>near</code> and the largest at <code>far</code>, then moves both ends in by one. It needs about n/2 rounds.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 

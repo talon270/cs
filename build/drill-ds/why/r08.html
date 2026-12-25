@@ -16,7 +16,7 @@
 </section>
 <section data-id="r08.terms-true">
 <p><b>The idea.</b> A tree has n − 1 edges, a complete graph has n(n − 1)/2, and a connected graph with n edges on n vertices has a cycle.</p>
-<p>True: the tree with 12 vertices has 11 edges; the complete graph on 7 vertices has 7 × 6 / 2 = 21; a connected graph with 9 vertices and 9 edges has one edge more than a tree, so it has a cycle. False: each edge adds 2 to the sum of degrees, so the sum is always even. False: a connected graph on 8 vertices needs at least 7 edges, since 6 edges leave it in at least two pieces.</p>
+<p>True: the tree with 12 vertices has 11 edges; the complete graph on 7 vertices has 7 × 6 / 2 = 21; a connected graph with 9 vertices and 9 edges has one edge more than a tree, so it has a cycle. False: each edge adds 2 to the sum of degrees, so the sum is always even. True: a connected graph on 8 vertices has at least 7 edges. Each edge can bring in one new vertex at most, so 6 edges in a chain reach 7 of the 8.</p>
 </section>
 <section data-id="r08.dfs-claims">
 <p><b>The idea.</b> DFS follows list order, which is the reverse of the order of the join calls, and it enters a vertex from the vertex that first reaches it.</p>

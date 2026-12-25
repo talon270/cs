@@ -13,6 +13,7 @@ holds everything that differs.
   · resolve   `src` items from the CSD101 traces, `err` items from the error
               transcripts, both already proven by running them
   · merge     each round's lesson, and one explanation section per item
+  · flow      a <!--flow:id--> in a lesson or a question, drawn by drill/flow.py
   · refuse    a duplicate or malformed id, an item with no explanation, an
               explanation with no item, a trace whose gcc and clang answers
               differ, an mcq whose answer index is out of range
@@ -53,6 +54,7 @@ import content_csd101 as T  # noqa: E402
 import content_csd101_out as TO  # noqa: E402
 import content_errors as E  # noqa: E402
 import readings  # noqa: E402
+from drill import flow  # noqa: E402
 
 # One engine, one table. Everything that differs between the drills is here;
 # shell.html and sched.js are shared, so a fix to one drill fixes both.
@@ -70,7 +72,7 @@ COURSES = {
     # own storage key, so an id never meets one of the C drill's. Its mocks are built from its cards (B5).
     "ds": dict(dir=HERE / "drill-ds", out=CS / "ds-drill.html", lang="DS", banner="DS DRILL",
                eyebrow="CSD102 data structures, in C",
-               key="studyTools.dsdrill.v1", slug="ds-drill", ideas=True, mocks=True, cc=True,
+               key="studyTools.dsdrill.v1", slug="ds-drill", ideas=True, mocks=True, cc=True, teach=True,
                palette=(HERE / "drill-ds" / "palette-ds.css"), palette_dark=(HERE / "drill-ds" / "palette-ds-dark.css")),
 }
 
@@ -623,6 +625,8 @@ def authored(item: dict, tools: dict[str, str], course: str) -> dict:
         raise BuildError(f"{item['id']}: {t} cards and error outcomes are the DS drill's alone")
     keep = ("t", "q", "code", "opts", "a", "stdin", "warn", "args", "fails", "line", "bad", "fix", "alt")
     out = {k: item[k] for k in keep if k in item}
+    if "q" in out:
+        out["q"] = flow.place(out["q"])
     if "opts" in out:
         # An option is plain text with backticks for code (content.py docstring); the page escapes
         # every tag, so a <code> an author typed would show as the literal word. 74 options in
@@ -810,7 +814,7 @@ def assemble(course: str) -> dict:
             order.append(iid)
         if why:
             raise BuildError(f"why/{rid}.html explains items that do not exist: {sorted(why)}")
-        plated = resolve_plates(course, rid, learn.read_text(encoding="utf-8").strip(), placed)
+        plated = resolve_plates(course, rid, flow.place(learn.read_text(encoding="utf-8").strip()), placed)
         notes = table_labels(ideas(readings_html(course, rid, plated), rid, index))
         rounds.append({"id": rid, "title": r["title"], "src": r["src"], "mins": r["mins"],
                        "notes": notes, "items": order, "bare": plated})
@@ -919,10 +923,11 @@ def teach_marks(cfg: dict) -> tuple:
     so its page is the same as before the teacher existed."""
     if not cfg.get("teach"):
         return tuple((f"__TEACH{m}__\n", "") for m in ("CSS", "ROUND", "DONE", "JS"))
-    face = lambda w: (f'@font-face {{ font-family: "Cabin Condensed"; font-weight: {w}; font-style: normal; font-display: block; '
-                      f'src: url(data:font/woff2;base64,{base64.b64encode((FONT_DIR / f"cabin-condensed-{w}.woff2").read_bytes()).decode("ascii")}) format("woff2") }}\n')
+    font = base64.b64encode((FONT_DIR / "archivo-black-400.woff2").read_bytes()).decode("ascii")
+    face = ('@font-face { font-family: "Archivo Black"; font-weight: 400; font-style: normal; font-display: block; '
+            f'src: url(data:font/woff2;base64,{font}) format("woff2") }}\n')
     css = (HERE / "drill" / "teach.css").read_text(encoding="utf-8")
-    return (("__TEACHCSS__\n", "".join(map(face, (500, 700))) + css),
+    return (("__TEACHCSS__\n", face + css),
             ("__TEACHROUND__\n", '      teach(r, $("#pane"));\n'),
             ("__TEACHDONE__\n", "      if (round && round.after) { round.after(st); return; }\n"),
             ("__TEACHJS__\n", (HERE / "drill" / "teach.js").read_text(encoding="utf-8")))

@@ -1,0 +1,307 @@
+<div class="lesson-map"><b>What you need first:</b> round 6 (binary trees, height and level order), round 5 (a queue as an abstract type) and round 10 (selection sort, which heap sort speeds up). <b>No lecture on disk teaches this round.</b> The CSD102 outline lists heap sort and priority queues in week 13, and the slides name heap sort only in a comparison row, so this round teaches the textbook algorithm. Every output below was run, but the course may index from 1 or draw a min-heap; when it does, trust the course. A <b>heap</b> keeps the largest key at the front of an array and pays O(log n) to keep it there after each change.
+<ol><li>A heap: a complete tree in an array</li><li>Insert: sift up</li><li>Remove the largest: sift down</li><li>Build a heap bottom up</li><li>Heap sort</li><li>The priority queue</li><li>What it costs</li></ol></div>
+
+<h3 data-id="r14.shape">1. A heap: a complete tree in an array</h3>
+<p>A <b>max-heap</b> is a binary tree with two rules. <b>Shape</b>: it is <b>complete</b>, every level full except the last, which fills from the left. <b>Order</b>: every key is at least as large as its children, so the largest key is at the root. (A <b>min-heap</b> flips the order: every key is at most its children.) Unlike a BST, the heap says nothing about left against right.</p>
+<p>A complete tree needs no pointers. Store it level by level in an array from index 0, and the links are arithmetic: the children of index i are at <b>2i + 1</b> and <b>2i + 2</b>, and its parent is at <b>(i − 1) / 2</b>, rounded down. A heap of n keys has height ⌊log₂ n⌋.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int main(void) {
+    int heap[] = {93, 68, 81, 27, 54, 75, 12};
+    for (int here = 0; here &lt; 7; here++) {
+        printf("index %d holds %d", here, heap[here]);
+        if (here &gt; 0)
+            printf(", parent %d", heap[(here - 1) / 2]);
+        if (2 * here + 1 &lt; 7)
+            printf(", children %d and %d", heap[2 * here + 1], heap[2 * here + 2]);
+        printf("\n");
+    }
+    return 0;
+}</code></pre><pre class="out"><code>index 0 holds 93, children 68 and 81
+index 1 holds 68, parent 93, children 27 and 54
+index 2 holds 81, parent 93, children 75 and 12
+index 3 holds 27, parent 68
+index 4 holds 54, parent 68
+index 5 holds 75, parent 81
+index 6 holds 12, parent 81</code></pre><p>Every key is below its parent: 68 and 81 under 93, 27 and 54 under 68, 75 and 12 under 81. The array is not sorted (81 comes after 68, 75 after 27), and a heap never needs it to be.</p>
+<div class="warn"><b>Indices from 1 change the arithmetic.</b> Many books leave cell 0 empty: then the children of i are 2i and 2i + 1, and the parent is i / 2. Mixing the two conventions is the classic heap bug; the fix-one-line card in this round is that bug.</div>
+<details class="check"><summary>In a heap stored from index 0, which indices hold the children of index 4?</summary><p>9 and 10: 2·4 + 1 and 2·4 + 2.</p></details>
+
+<h3 data-id="r14.up">2. Insert: sift up</h3>
+<p>To insert, put the new key in the next free cell, which keeps the shape complete. The order rule can now fail on one path only, between the new key and its ancestors. <b>Sift up</b>: while the key is larger than its parent, swap the two. It stops at the root or under a larger parent, after at most ⌊log₂ n⌋ swaps.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+void sift_up(int heap[], int here) {
+    while (here != 0 &amp;&amp; heap[(here - 1) / 2] &lt; heap[here]) {
+        int up = (here - 1) / 2, keep = heap[up];
+        heap[up] = heap[here];
+        heap[here] = keep;
+        here = up;
+    }
+}
+
+void list(const int heap[], int n) {
+    for (int here = 0; here &lt; n; here++)
+        printf("%d ", heap[here]);
+    printf("\n");
+}
+
+int main(void) {
+    int heap[8], n = 0;
+    int keys[] = {35, 72, 18, 64, 90};
+    for (int turn = 0; turn &lt; 5; turn++) {
+        heap[n] = keys[turn];
+        sift_up(heap, n);
+        n++;
+        printf("+%d: ", keys[turn]);
+        list(heap, n);
+    }
+    return 0;
+}</code></pre><pre class="out"><code>+35: 35
++72: 72 35
++18: 72 35 18
++64: 72 64 18 35
++90: 90 72 18 35 64</code></pre><p>+72 lands at index 1 and beats its parent 35. +64 lands at index 3, under 35, and rises one level. +90 lands at index 4, beats 64, then beats 72, and ends at the root after two swaps.</p>
+<details class="check"><summary>The heap is 90 72 18 35 64. Where does a new key 50 end?</summary><p>It goes to index 5, whose parent is index 2, holding 18. 50 &gt; 18, so they swap; the new parent is 90, larger, so it stops at index 2: 90 72 50 35 64 18.</p></details>
+
+<h3 data-id="r14.down">3. Remove the largest: sift down</h3>
+<p>The largest key is at index 0. To remove it, move the <b>last</b> key into index 0 (the shape stays complete, one cell shorter), then <b>sift down</b>: while the key is smaller than its <b>larger</b> child, swap it with that child. Swapping with the larger child is what keeps the rule: the child that rises must beat its sibling, which becomes its child.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+void sift_down(int heap[], int n, int here) {
+    for (;;) {
+        int big = here, left = 2 * here + 1, right = 2 * here + 2;
+        if (left &lt; n &amp;&amp; heap[left] &gt; heap[big])
+            big = left;
+        if (right &lt; n &amp;&amp; heap[right] &gt; heap[big])
+            big = right;
+        if (big == here)
+            return;
+        int keep = heap[here];
+        heap[here] = heap[big];
+        heap[big] = keep;
+        here = big;
+    }
+}
+
+void list(const int heap[], int n) {
+    for (int here = 0; here &lt; n; here++)
+        printf("%d ", heap[here]);
+    printf("\n");
+}
+
+int main(void) {
+    int heap[] = {90, 72, 50, 35, 64, 18};
+    int n = 6;
+    while (n &gt; 3) {
+        int top = heap[0];
+        n--;
+        heap[0] = heap[n];
+        sift_down(heap, n, 0);
+        printf("took %d: ", top);
+        list(heap, n);
+    }
+    return 0;
+}</code></pre><pre class="out"><code>took 90: 72 64 50 35 18
+took 72: 64 35 50 18
+took 64: 50 35 18</code></pre><p>Taking 90 moves 18 to the root; its children are 72 and 50, so it swaps with 72, then with 64, the larger of 35 and 64. Each removal walks one path down, at most ⌊log₂ n⌋ swaps. The keys come out largest first: 90, 72, 64.</p>
+<div class="warn"><b>Compare with the larger child, and only with children that exist.</b> Swapping with the smaller child puts a smaller key above a larger one. A child at index n or beyond is outside the heap: in heap sort that cell holds a key already sorted into place, and reading it pulls it back.</div>
+<details class="check"><summary>Why is the last key moved to the root, and not the larger child of the root?</summary><p>Lifting a child leaves a hole lower down, and the shape stops being complete. Moving the last key keeps the shape; sift down then repairs the order.</p></details>
+
+<h3 data-id="r14.build">4. Build a heap bottom up</h3>
+<p>Inserting n keys one at a time costs O(n log n). <b>Bottom up</b> is faster: the leaves are already heaps of one key, so sift down every node that has a child, from the last one, index <b>n / 2 − 1</b>, back to the root. When a node is sifted, both of its subtrees are already heaps.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+void sift_down(int heap[], int n, int here) {
+    for (;;) {
+        int big = here, left = 2 * here + 1, right = 2 * here + 2;
+        if (left &lt; n &amp;&amp; heap[left] &gt; heap[big])
+            big = left;
+        if (right &lt; n &amp;&amp; heap[right] &gt; heap[big])
+            big = right;
+        if (big == here)
+            return;
+        int keep = heap[here];
+        heap[here] = heap[big];
+        heap[big] = keep;
+        here = big;
+    }
+}
+
+void list(const int heap[], int n) {
+    for (int here = 0; here &lt; n; here++)
+        printf("%d ", heap[here]);
+    printf("\n");
+}
+
+int main(void) {
+    int heap[] = {21, 47, 13, 66, 38, 92, 55, 30};
+    int n = 8;
+    for (int here = n / 2 - 1; here &gt;= 0; here--) {
+        sift_down(heap, n, here);
+        printf("sifted %d: ", here);
+        list(heap, n);
+    }
+    return 0;
+}</code></pre><pre class="out"><code>sifted 3: 21 47 13 66 38 92 55 30
+sifted 2: 21 47 92 66 38 13 55 30
+sifted 1: 21 66 92 47 38 13 55 30
+sifted 0: 92 66 55 47 38 13 21 30</code></pre><p>Index 3 (66) already beats its child 30. Index 2 (13) swaps with 92. Index 1 (47) swaps with 66. Index 0 (21) sinks two levels, past 92, then past 55. Most nodes sit near the bottom and sink only a level or two, which is why the total work is <b>O(n)</b>, not O(n log n): about n/4 nodes sink at most 1 level, n/8 at most 2, n/16 at most 3, and the root at most log₂ n. Take a full heap of n = 1,023 keys. Its 512 leaves sink 0 levels. The rest sink at most 256 × 1 + 128 × 2 + 64 × 3 + 32 × 4 + 16 × 5 + 8 × 6 + 4 × 7 + 2 × 8 + 1 × 9 = 1,013 levels, which is below n.</p>
+<details class="check"><summary>For a heap of 11 keys, which index is sifted first?</summary><p>11 / 2 − 1 = 4. Index 4 has children 9 and 10; index 5's first child would be 11, outside the array.</p></details>
+
+<h3 data-id="r14.sort">5. Heap sort</h3>
+<p><b>Heap sort</b> sorts an array in place. Build a max-heap. Then, for <code>end</code> from n − 1 down to 1: swap index 0, the largest key left, into cell <code>end</code>, and sift down the heap of the <code>end</code> cells in front of it. Like selection sort (round 10), each pass moves one extreme key to its final cell; here the largest goes to the back. Each "find the largest" costs O(log n) instead of O(n).</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+void sift_down(int heap[], int n, int here) {
+    for (;;) {
+        int big = here, left = 2 * here + 1, right = 2 * here + 2;
+        if (left &lt; n &amp;&amp; heap[left] &gt; heap[big])
+            big = left;
+        if (right &lt; n &amp;&amp; heap[right] &gt; heap[big])
+            big = right;
+        if (big == here)
+            return;
+        int keep = heap[here];
+        heap[here] = heap[big];
+        heap[big] = keep;
+        here = big;
+    }
+}
+
+void list(const int heap[], int n) {
+    for (int here = 0; here &lt; n; here++)
+        printf("%d ", heap[here]);
+    printf("\n");
+}
+
+int main(void) {
+    int heap[] = {44, 19, 72, 36, 58, 11};
+    int n = 6;
+    for (int here = n / 2 - 1; here &gt;= 0; here--)
+        sift_down(heap, n, here);
+    printf("heap:  ");
+    list(heap, n);
+    for (int end = n - 1; end &gt; 0; end--) {
+        int keep = heap[0];
+        heap[0] = heap[end];
+        heap[end] = keep;
+        sift_down(heap, end, 0);
+        printf("end %d: ", end);
+        list(heap, n);
+    }
+    return 0;
+}</code></pre><pre class="out"><code>heap:  72 58 44 36 19 11
+end 5: 58 36 44 11 19 72
+end 4: 44 36 19 11 58 72
+end 3: 36 11 19 44 58 72
+end 2: 19 11 36 44 58 72
+end 1: 11 19 36 44 58 72</code></pre><p>After each pass the last cells hold the largest keys in order: 72, then 58 72, then 44 58 72. The sift is given <code>end</code>, not n, so it never reaches the sorted tail.</p>
+<div class="warn"><b>Heap sort is not stable.</b> The first swap sends the root to the back past every key between, so two equal keys can trade places. Sort records by one key and an earlier order can be lost; merge sort (round 11) keeps it.</div>
+<details class="check"><summary>A max-heap sorts into increasing order. What would a min-heap give with the same steps?</summary><p>Decreasing order: the smallest key goes to the back first.</p></details>
+
+<h3 data-id="r14.queue">6. The priority queue</h3>
+<p>A <b>priority queue</b> is an abstract type with two main operations: <b>insert</b> a key, and <b>remove the largest</b> (or the most urgent). Round 5's queue removes the oldest; this one removes the highest priority. A max-heap does both in O(log n), and <b>peek</b>, reading the largest without removing it, is one read of index 0.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+void sift_up(int heap[], int here) {
+    while (here != 0 &amp;&amp; heap[(here - 1) / 2] &lt; heap[here]) {
+        int up = (here - 1) / 2, keep = heap[up];
+        heap[up] = heap[here];
+        heap[here] = keep;
+        here = up;
+    }
+}
+
+void sift_down(int heap[], int n, int here) {
+    for (;;) {
+        int big = here, left = 2 * here + 1, right = 2 * here + 2;
+        if (left &lt; n &amp;&amp; heap[left] &gt; heap[big])
+            big = left;
+        if (right &lt; n &amp;&amp; heap[right] &gt; heap[big])
+            big = right;
+        if (big == here)
+            return;
+        int keep = heap[here];
+        heap[here] = heap[big];
+        heap[big] = keep;
+        here = big;
+    }
+}
+
+int main(void) {
+    int heap[8], n = 0;
+    int jobs[] = {3, 8, 5, 1, 9};
+    for (int turn = 0; turn &lt; 5; turn++) {
+        heap[n] = jobs[turn];
+        sift_up(heap, n);
+        n++;
+    }
+    printf("peek: %d\n", heap[0]);
+    printf("served:");
+    while (n &gt; 0) {
+        printf(" %d", heap[0]);
+        n--;
+        heap[0] = heap[n];
+        sift_down(heap, n, 0);
+    }
+    printf("\n");
+    return 0;
+}</code></pre><pre class="out"><code>peek: 9
+served: 9 8 5 3 1</code></pre><table><tr><th>A priority queue as</th><th>Insert</th><th>Remove the largest</th></tr>
+<tr><td>Unsorted array</td><td>O(1): put it at the end</td><td>O(n): search for it</td></tr>
+<tr><td>Sorted array</td><td>O(n): shift to make room</td><td>O(1): take the last</td></tr>
+<tr><td>Max-heap</td><td>O(log n): sift up</td><td>O(log n): sift down</td></tr></table>
+<p>Uses: a scheduler that runs the most urgent job next; Dijkstra's algorithm (round 9), which repeatedly takes the closest unfinished vertex; and merging k sorted lists.</p>
+<details class="check"><summary>Which operation is not cheap on a max-heap: find the smallest key, or find the largest?</summary><p>The smallest. It is at some leaf, and about half the keys are leaves, so finding it reads O(n) cells. The largest is at index 0.</p></details>
+
+<h3 data-id="r14.cost">7. What it costs</h3>
+<table><tr><th>Operation</th><th>Cost</th><th>Why</th></tr>
+<tr><td>Peek at the largest</td><td>O(1)</td><td>index 0</td></tr>
+<tr><td>Insert, remove the largest</td><td>O(log n)</td><td>one path, height ⌊log₂ n⌋</td></tr>
+<tr><td>Build bottom up</td><td>O(n)</td><td>most nodes sink only a level or two</td></tr>
+<tr><td>Heap sort</td><td>O(n log n) always, O(1) extra memory</td><td>n removals; sorts in place; not stable</td></tr></table>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int swaps = 0;
+
+void sift_down(int heap[], int n, int here) {
+    for (;;) {
+        int big = here, left = 2 * here + 1, right = 2 * here + 2;
+        if (left &lt; n &amp;&amp; heap[left] &gt; heap[big])
+            big = left;
+        if (right &lt; n &amp;&amp; heap[right] &gt; heap[big])
+            big = right;
+        if (big == here)
+            return;
+        int keep = heap[here];
+        swaps++;
+        heap[here] = heap[big];
+        heap[big] = keep;
+        here = big;
+    }
+}
+
+int main(void) {
+    int heap[1024];
+    for (int n = 128; n &lt;= 1024; n *= 2) {
+        for (int here = 0; here &lt; n; here++)
+            heap[here] = here;
+        swaps = 0;
+        for (int here = n / 2 - 1; here &gt;= 0; here--)
+            sift_down(heap, n, here);
+        int built = swaps;
+        for (int end = n - 1; end &gt; 0; end--) {
+            int keep = heap[0];
+            heap[0] = heap[end];
+            heap[end] = keep;
+            sift_down(heap, end, 0);
+        }
+        printf("n %4d: build %4d swaps, whole sort %5d swaps\n", n, built, swaps);
+    }
+    return 0;
+}</code></pre><pre class="out"><code>n  128: build  122 swaps, whole sort   723 swaps
+n  256: build  249 swaps, whole sort  1717 swaps
+n  512: build  504 swaps, whole sort  3953 swaps
+n 1024: build 1015 swaps, whole sort  8945 swaps</code></pre><p>On sorted input, the build's swaps grow in step with n (doubling n about doubles them, and they stay below n), while the whole sort grows a little faster than n, as n log n does. Heap sort's worst case is O(n log n), like merge sort's, without merge sort's extra array; quick sort is usually faster in practice, and heap sort is the fallback some libraries switch to when quick sort's recursion gets too deep.</p>
+<details class="check"><summary>Heap sort and merge sort are both O(n log n) in the worst case. Name one reason to pick each.</summary><p>Heap sort: it needs no extra array. Merge sort: it is stable.</p></details>

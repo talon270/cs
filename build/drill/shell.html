@@ -1546,7 +1546,15 @@ __TEACHDONE__
   const PICK = { mcq: "radio", multi: "checkbox" }, LETTER = "ABCDEFGH";
   // A choice box stores the ticked indices, ascending, joined by commas; a line box the line's number.
   const picks = v => String(v || "").split(",").filter(x => x !== "").map(Number).sort((x, y) => x - y);
-  const spanOf = p => { const rs = roundsOf(p); return rs.length > 1 ? `${rs[0].n}–${rs[rs.length - 1].n}` : String(rs[0].n); };
+  // The rounds of a paper as ranges: 1–7 and 13–15. The list need not be in order.
+  const spanOf = p => {
+    const runs = [];
+    for (const n of roundsOf(p).map(r => +r.n).sort((x, y) => x - y)) {
+      if (runs.length && n === runs[runs.length - 1][1] + 1) runs[runs.length - 1][1] = n;
+      else runs.push([n, n]);
+    }
+    return runs.map(([lo, hi]) => lo === hi ? String(lo) : `${lo}–${hi}`).join(" and ");
+  };
   const learnedOf = p => roundsOf(p).filter(r => r.items.every(id => state.cards[id])).length;
   const ideaNo = id => `${roundById(D.ideas[id].round).n}.${D.ideas[id].n}`;
   // One way to point at an idea, everywhere (B4): a card's feedback, the stubborn list, a

@@ -10,7 +10,7 @@ box[++top] = 20;
 box[++top] = 30;
 int got = box[top--];
 printf("popped %d, top is now %d, peek %d\n", got, top, box[top]);</code></pre><pre class="out"><code>popped 30, top is now 1, peek 20</code></pre>
-<ol><li><b>Overflow</b> is a push onto a full stack; <b>underflow</b> is a pop or peek on an empty one. The code must test <code>top</code> first: neither is an error C reports, and a write past <code>box[MAX - 1]</code> or a read at <code>box[-1]</code> is undefined behaviour.</li><li>Pop does not erase. After the pop above, <code>box[2]</code> still holds 30; only <code>top</code> moved. A later push overwrites it.</li><li><code>box[top++] = v</code> is the classic slip: with <code>top == -1</code> it writes to index −1 first.</li><li>Push, pop, peek, empty test and full test are all O(1).</li></ol>
+<ol><li>The drill cards write the size as <code>enum { MAX = 5, NONE = -1 };</code>. An <code>enum</code> names whole-number constants, like <code>#define</code>, but the compiler knows them as values of a type, not as pasted text. So <code>MAX</code> means 5 and <code>NONE</code> means -1.</li><li><b>Overflow</b> is a push onto a full stack; <b>underflow</b> is a pop or peek on an empty one. The code must test <code>top</code> first: neither is an error C reports, and a write past <code>box[MAX - 1]</code> or a read at <code>box[-1]</code> is undefined behaviour.</li><li>Pop does not erase. After the pop above, <code>box[2]</code> still holds 30; only <code>top</code> moved. A later push overwrites it.</li><li><code>box[top++] = v</code> is the classic slip: with <code>top == -1</code> it writes to index −1 first.</li><li>Push, pop, peek, empty test and full test are all O(1).</li></ol>
 
 <h3 data-id="r05.stack-linked">2. A stack on a linked list</h3>
 <p>The list version has no capacity. The <b>head</b> of the list is the top: push makes a node that points at the old top and becomes the top; pop saves the top, moves <code>top</code> to the next node, frees the old one and returns its value. Both are O(1), because both work at the head. <code>top == NULL</code> means empty, and there is no full test other than <code>malloc</code> returning <code>NULL</code>.</p>
@@ -49,7 +49,7 @@ for (const char *ch = e; *ch != '\0'; ch++) {
     }
 }
 printf("mismatch: %d, left open: %d\n", !ok, top + 1);</code></pre><pre class="out"><code>mismatch: 0, left open: 1</code></pre>
-<ol><li>Every pair matched, yet the text is <b>not</b> balanced: one <code>{</code> was never closed. A check that stops at "no mismatch" calls it balanced. The final <code>top == -1</code> test catches it.</li><li>The same shape serves the call stack: each call pushes a frame, each return pops it, and runaway recursion is a stack overflow.</li></ol>
+<ol><li>Every pair matched, yet the text is <b>not</b> balanced: one <code>{</code> was never closed. A check that stops at "no mismatch" calls it balanced. The final <code>top == -1</code> test catches it.</li><li>The same shape serves the call stack: each call pushes a <b>frame</b> (the memory one function call uses for its locals), each return pops it, and runaway recursion is a stack overflow.</li></ol>
 
 <h3 data-id="r05.postfix">4. Postfix: evaluating it and converting to it</h3>
 <p>In <b>infix</b> (<code>a+b</code>) the operator sits between its operands and needs precedence and brackets. In <b>postfix</b> (<code>ab+</code>) it follows them, so no brackets and no precedence are needed at evaluation. <b>Evaluate</b> with one stack of numbers: push an operand; on an operator pop <b>twice</b>, the first pop is the <b>right</b> operand and the second the left, compute <code>left op right</code>, and push the result. The answer is what is left.</p>
@@ -66,7 +66,16 @@ for (const char *ch = e; *ch != '\0'; ch++) {
     }
 }
 printf("%d\n", box[top]);</code></pre><pre class="out"><code>11</code></pre>
-<p><b>Convert</b> infix to postfix with a stack of <b>operators</b>. Operands go straight to the output. A <code>(</code> is pushed. A <code>)</code> pops to the output until the <code>(</code>, which is discarded. For any other operator, first pop to the output every operator on top that has <b>higher or equal</b> precedence, then push it. At the end, pop everything.</p>
+<p>The stack after each character, bottom first:</p>
+<table><tr><th>Character</th><th>Action</th><th>Stack</th></tr>
+<tr><td>7</td><td>push 7</td><td>7</td></tr>
+<tr><td>4</td><td>push 4</td><td>7 4</td></tr>
+<tr><td>+</td><td>pop 4 (right), pop 7 (left), push 7 + 4</td><td>11</td></tr>
+<tr><td>3</td><td>push 3</td><td>11 3</td></tr>
+<tr><td>2</td><td>push 2</td><td>11 3 2</td></tr>
+<tr><td>-</td><td>pop 2 (right), pop 3 (left), push 3 − 2</td><td>11 1</td></tr>
+<tr><td>*</td><td>pop 1 (right), pop 11 (left), push 11 × 1</td><td>11</td></tr></table>
+<p><b>Convert</b> infix to postfix with a stack of <b>operators</b>. Operands go straight to the output. A <code>(</code> is pushed. A <code>)</code> pops to the output until the <code>(</code>, which is discarded. For any other operator, first pop to the output every operator on top that has <b>higher or equal</b> precedence, then push it. A <code>(</code> on the stack stops that popping. At the end, pop everything. The cell below has no brackets; a bracket example follows it.</p>
 <pre class="code"><code>const char *in = "a-b*c-d";
 char hold[8];
 int top = -1;
@@ -83,7 +92,18 @@ for (const char *ch = in; *ch != '\0'; ch++) {
 while (top &gt;= 0)
     putchar(hold[top--]);
 putchar('\n');</code></pre><pre class="out"><code>abc*-d-</code></pre>
-<ol><li>The tie rule is what makes <code>a-b-c</code> read as <code>(a-b)-c</code>. Pop on <b>equal</b> precedence and you get <code>ab-c-</code>; pop only on strictly higher and you get <code>abc--</code>, which means <code>a-(b-c)</code>.</li><li>That rule fits left-associative operators. A right-associative <code>^</code> needs the opposite tie: <code>a^b^c</code> must become <code>abc^^</code>, but "pop on equal" gives <code>ab^c^</code>.</li><li>Postfix has the operands in the same order as infix; only the operators move.</li></ol>
+<p>The trace, one row per character. <code>*</code> has precedence 2; <code>-</code> has 1.</p>
+<table><tr><th>Character</th><th>Action</th><th>Operator stack, bottom first</th><th>Output so far</th></tr>
+<tr><td>a</td><td>operand: to the output</td><td>(empty)</td><td>a</td></tr>
+<tr><td>-</td><td>stack empty: push</td><td>-</td><td>a</td></tr>
+<tr><td>b</td><td>operand</td><td>-</td><td>ab</td></tr>
+<tr><td>*</td><td><code>-</code> is lower, so no pop: push</td><td>- *</td><td>ab</td></tr>
+<tr><td>c</td><td>operand</td><td>- *</td><td>abc</td></tr>
+<tr><td>-</td><td>pop <code>*</code> (higher), pop <code>-</code> (equal), then push</td><td>-</td><td>abc*-</td></tr>
+<tr><td>d</td><td>operand</td><td>-</td><td>abc*-d</td></tr>
+<tr><td>end</td><td>pop everything</td><td>(empty)</td><td>abc*-d-</td></tr></table>
+<p>With brackets, take <code>(a-b)*c</code>. <code>(</code> is pushed. <code>a</code> goes out. <code>-</code> meets the <code>(</code>, so nothing pops, and it is pushed: stack <code>( -</code>. <code>b</code> goes out: <code>ab</code>. <code>)</code> pops <code>-</code> to the output and discards the <code>(</code>: <code>ab-</code>, stack empty. <code>*</code> is pushed. <code>c</code> goes out: <code>ab-c</code>. At the end <code>*</code> pops: <code>ab-c*</code>. The bracket made the <code>-</code> come out before the <code>*</code>.</p>
+<ol><li>The tie rule is what makes <code>a-b-c</code> read as <code>(a-b)-c</code>. Pop on <b>equal</b> precedence and you get <code>ab-c-</code>; pop only on strictly higher and you get <code>abc--</code>, which means <code>a-(b-c)</code>.</li><li>That rule fits <b>left-associative</b> operators: a chain of them groups from the left, so <code>a-b-c</code> means <code>(a-b)-c</code>. A <b>right-associative</b> operator groups from the right. Such a <code>^</code> needs the opposite tie: <code>a^b^c</code> must become <code>abc^^</code>, but "pop on equal" gives <code>ab^c^</code>.</li><li>Postfix has the operands in the same order as infix; only the operators move.</li></ol>
 
 <h3 data-id="r05.queue">5. A queue on an array: front, rear and false overflow</h3>
 <p>A <b>queue</b> is first in, first out. <b>Enqueue</b> adds at the <b>rear</b>; <b>dequeue</b> removes at the <b>front</b>. On an array it needs two indexes: <code>front</code> and <code>rear</code>, both -1 when empty. The first enqueue sets <code>front = 0</code>; every enqueue then does <code>rear++</code> and writes there. A dequeue reads at <code>front</code> and does <code>front++</code>. In the <b>linear</b> queue, enqueue fails when <code>rear == MAX - 1</code>.</p>
@@ -96,8 +116,8 @@ for (int lap = 0; lap &lt; 4; lap++) {
 }
 front += 2;
 (void)slots;
-printf("refused: %d, free slots: %d\n", rear == 3, front);</code></pre><pre class="out"><code>refused: 1, free slots: 2</code></pre>
-<ol><li>This is <b>false overflow</b>: after two dequeues, slots 0 and 1 are free, but <code>rear</code> is at the last index, so the queue says full. Dequeue only moves <code>front</code>; nothing gives the space back.</li><li>To count how many enqueues still work after a run of operations, track <code>rear</code> only: the answer is <code>MAX - 1 - rear</code>, whatever the dequeues did.</li><li>Dequeue on an empty queue is underflow: test <code>front == -1</code> (and, in the linear form, <code>front &gt; rear</code>) first.</li></ol>
+printf("refused: %d, items held: %d, lost slots: %d\n", rear == 3, rear - front + 1, front);</code></pre><pre class="out"><code>refused: 1, items held: 2, lost slots: 2</code></pre>
+<ol><li>This is <b>false overflow</b>: after two dequeues, slots 0 and 1 are free, but <code>rear</code> is at the last index, so the queue says full. Dequeue only moves <code>front</code>; nothing gives the space back. <code>front</code> is an index, now 2; in a linear queue it also counts the lost slots before it. The items held are <code>rear - front + 1</code>, here 3 − 2 + 1 = 2.</li><li>To count how many enqueues still work after a run of operations, track <code>rear</code> only: the answer is <code>MAX - 1 - rear</code>, whatever the dequeues did.</li><li>Dequeue on an empty queue is underflow: test <code>front == -1</code> (and, in the linear form, <code>front &gt; rear</code>) first.</li></ol>
 
 <h3 data-id="r05.queue-circ">6. The circular queue</h3>
 <p>The cure for false overflow is to let <code>rear</code> <b>wrap</b> past the last slot to slot 0: <code>rear = (rear + 1) % MAX</code>. <code>front</code> wraps the same way. The array is now a ring, and every free slot is reachable. The queue is <b>full</b> when advancing <code>rear</code> would land on <code>front</code>: <code>(rear + 1) % MAX == front</code>. The first enqueue sets <code>front = 0</code>, and removing the last item resets both to -1.</p>
@@ -153,4 +173,4 @@ printf("served total %d, rear is %s\n", served, rear == NULL ? "NULL" : "danglin
 <tr><td>Linear array queue</td><td>O(1)</td><td>O(1)</td><td>Fixed, and slots before <code>front</code> are lost</td><td>False overflow</td></tr>
 <tr><td>Circular array queue</td><td>O(1)</td><td>O(1)</td><td>Fixed at <code>MAX</code>, all usable</td><td>Modulo arithmetic and the full test</td></tr>
 <tr><td>Linked queue</td><td>O(1)</td><td>O(1)</td><td>Until <code>malloc</code> fails</td><td>Two pointers to keep in step, one pointer per node</td></tr></table>
-<p>Every operation in every row is O(1): the choice is never about speed. It is about whether the capacity is known (array) or not (list), and about what goes wrong at the edges: overflow, false overflow, a dangling <code>rear</code>, a pop on empty. Both structures also restrict you on purpose: a stack has no way to reach the item under the top, and a queue none to reach the middle. That restriction is what the exam's "which order can come out" questions test.</p>
+<p>Every operation in every row is O(1): the choice is never about speed. It is about whether the capacity is known (array) or not (list), and about what goes wrong at the edges: overflow, false overflow, a dangling <code>rear</code> (a pointer to memory that was freed, round 4 idea 2), a pop on empty. Both structures also restrict you on purpose: a stack has no way to reach the item under the top, and a queue none to reach the middle. That restriction is what the exam's "which order can come out" questions test.</p>

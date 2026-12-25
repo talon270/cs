@@ -77,3 +77,21 @@
 <p><b>The idea.</b> Turn the rule into one condition. The value of a condition is 1 or 0, so it can be stored straight into <code>leap</code> — no if needed.</p>
 <p><code>(year % 4 == 0 &amp;&amp; year % 100 != 0) || year % 400 == 0</code>. Test values: 2024 → 1, 2023 → 0, 1900 → 0, 2000 → 1, 2100 → 0.</p>
 </section>
+<section data-id="r04.flow-shape">
+<p><b>The idea.</b> Each shape has one job. The diamond is the only one that asks a question, so it is the only one with two arrows out: T and F.</p>
+<p>A rectangle computes or stores, a slanted box reads or prints, and a rounded box is Start or Stop. In C the diamond becomes the condition of an <code>if</code>, or of a loop (round 5).</p>
+</section>
+<section data-id="r04.flow-trace">
+<p><b>The idea.</b> Follow one arrow at a time, and use the value n has now.</p>
+<ol><li>n is 9. <code>9 % 2</code> is 1, not 0: take F.</li><li>9 &gt; 5 is true: take T, and n = 9 − 5 = 4.</li><li>That box leads straight to print n. It prints <b>4</b>.</li></ol>
+<p>The chart asks each question once. No arrow goes back up, so the new n, 4, is never tested for being even. 27 comes from taking the last F arrow by mistake.</p>
+</section>
+<section data-id="r04.flow-code">
+<p><b>The idea.</b> Each inner diamond hangs from one arrow of the outer one. Braces keep it there.</p>
+<ol><li>The T arrow of <code>p &gt; q</code> leads to <code>q &gt; 0</code>, whose F arrow has no box: an <code>if</code> with no <code>else</code>, inside braces.</li><li>The F arrow of <code>p &gt; q</code> leads to <code>p &gt; 0</code>: that is the <code>else if</code>.</li></ol>
+<p>Without the braces, the <code>else</code> joins <code>q &gt; 0</code>, whatever the indentation shows. With <code>p &gt; q &amp;&amp; q &gt; 0</code>, a case such as p = 2, q = −1 falls through to the else and sets k = 2, but the chart sets nothing. The last option drops both inner questions. All four were run on 25 pairs of values, and only the first agreed with the chart every time.</p>
+</section>
+<section data-id="r04.flow-write">
+<p><b>The idea.</b> Look for the place where the paths meet. Everything above that point is one ladder, and everything below it is new.</p>
+<p>The three fare boxes meet above <code>day == 7</code>. So the day question is a separate <code>if</code> after the ladder, not one more <code>else if</code>. Its F arrow has no box, so it has no <code>else</code>. The tests try the ages 4, 5, 59 and 60, on both sides of each limit, and then day 7 with each kind of fare.</p>
+</section>

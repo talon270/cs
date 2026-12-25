@@ -1477,7 +1477,9 @@ def page(course: str) -> None:
                 # Keys 1-5 toggle by on-screen position. A miss is the right set with one box flipped.
                 opts = pg.locator(".opt")
                 js = [int(opts.nth(k).get_attribute("data-j")) for k in range(opts.count())]
-                pick = set(it["a"]) if right else set(it["a"]) ^ {it["a"][0]}
+                # A card with one right box gets a wrong one ticked too: the page takes no empty answer.
+                spare = next((n for n in range(len(it["opts"])) if n not in it["a"]), None)
+                pick = set(it["a"]) if right else set(it["a"]) ^ {it["a"][0] if len(it["a"]) > 1 else spare}
                 for j in sorted(pick):
                     pg.keyboard.press(str(js.index(j) + 1))
                 pg.keyboard.press("Enter")
@@ -2279,22 +2281,24 @@ def page(course: str) -> None:
             ctx.close()
             print(f"teach: {len(rounds)} rounds, {stops} stops ({right} answered right), {len(items)} cards scheduled once each, no word lost")
 
-            # A lever pressed by key moves its machine and leaves the open card alone.
-            ctx, pg = new_page(width=1366, height=768, motion="reduce")
-            learn(pg, "r01")
-            sec = pg.locator('#pane section[data-idea="r01.byte"]')
-            while sec.locator(".turn:visible [data-t=skip]:visible").count():
-                sec.locator(".turn:visible [data-t=skip]:visible").first.click()
-            lever = sec.locator(".lever").first
-            was = lever.get_attribute("aria-checked")
-            lever.focus()
-            pg.keyboard.press("Enter")
-            if lever.get_attribute("aria-checked") == was or sec.locator("#nextQ").count() or store(pg)["cards"]:
-                fail("teach: Enter on a lever did not move it, or reached the open card")
-            ctx.close()
+            # A lever pressed by key moves its machine and leaves the open card alone. Only the C course has machines.
+            if course == "c":
+                ctx, pg = new_page(width=1366, height=768, motion="reduce")
+                learn(pg, "r01")
+                sec = pg.locator('#pane section[data-idea="r01.byte"]')
+                while sec.locator(".turn:visible [data-t=skip]:visible").count():
+                    sec.locator(".turn:visible [data-t=skip]:visible").first.click()
+                lever = sec.locator(".lever").first
+                was = lever.get_attribute("aria-checked")
+                lever.focus()
+                pg.keyboard.press("Enter")
+                if lever.get_attribute("aria-checked") == was or sec.locator("#nextQ").count() or store(pg)["cards"]:
+                    fail("teach: Enter on a lever did not move it, or reached the open card")
+                ctx.close()
 
             # (c) a profile from before the teacher, and one with a broken read record
-            for label, extra in (("no read", {}), ("a list", {"read": [1]}), ("junk", {"read": {"r01.byte": "x", "r01.hex": 99, "r01.char": -4}})):
+            r1_ideas = [i for i in index if i.startswith(r1["id"] + ".")]
+            for label, extra in (("no read", {}), ("a list", {"read": [1]}), ("junk", {"read": dict(zip(r1_ideas, ("x", 99, -4)))})):
                 ctx, pg = new_page(width=1366, height=768, motion="reduce")
                 cid = r1["items"][0]
                 old = {"v": 2, "cards": {cid: {"reps": 2, "ease": 2.5, "interval": 6, "due": t + 3, "lapses": 1, "last": t - 3}}, "rounds": {},
@@ -2332,7 +2336,7 @@ def page(course: str) -> None:
                             for name, bw, bh, what in pg.evaluate(HIT_AREAS, "#pane .btn:not([disabled]), #pane button.goto, #pane textarea, #toRounds")[0]:
                                 fail(f"{where}: {name!r} {bw} x {bh}px: {what}")
                     ctx.close()
-            print("teach: 14 rounds closed and fully open at 1920, 1366, 390 and 360px: contrast, fit and targets checked")
+            print(f"teach: {len(rounds)} rounds closed and fully open at 1920, 1366, 390 and 360px: contrast, fit and targets checked")
 
         # 16 · code checks (PLAN-c-drill-exam.md B5). In Chrome: Playwright's own Chromium
         #      kills the tab on any WebAssembly trap, and a wrong answer can trap (B1).

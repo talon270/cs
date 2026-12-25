@@ -35,7 +35,7 @@ sum 10, edges 5</code></pre>
 <details class="check"><summary>A graph on 9 vertices is connected and has 8 edges. Can it have a cycle?</summary><p>No. A connected graph on n vertices has at least n − 1 edges, and with exactly n − 1 it is a tree, so it has no cycle. Every edge added after the 8th closes a cycle.</p></details>
 
 <h3 data-id="r08.matrix">2. The adjacency matrix</h3>
-<p>The <b>adjacency matrix</b> is a V × V array: <code>grid[row][col]</code> is 1 when there is an edge from <code>row</code> to <code>col</code>, else 0. For an undirected graph the edge is stored <b>twice</b>, in both cells, so the matrix equals its own transpose. A simple graph has a 0 diagonal.</p>
+<p>The <b>adjacency matrix</b> is a V × V array: <code>grid[row][col]</code> is 1 when there is an edge from <code>row</code> to <code>col</code>, else 0. For an undirected graph the edge is stored <b>twice</b>, in both cells, so the matrix equals its own <b>transpose</b>: <code>grid[p][q] == grid[q][p]</code> for every pair. A simple graph has a 0 diagonal.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 #define VERTS 5
@@ -169,7 +169,7 @@ int main(void) {
 <details class="check"><summary>A directed graph has 13 vertices and 21 edges. How many list nodes? And the same count of edges, undirected?</summary><p>21 nodes when directed, one per edge. 42 when undirected, two per edge. The heads are 13 in both cases and are not list nodes.</p></details>
 
 <h3 data-id="r08.bfs">5. Breadth-first search</h3>
-<p><b>BFS</b> visits a vertex, then every vertex one edge away, then every vertex two edges away, and so on. It keeps a <b>queue</b>: take a vertex from the front, and put each neighbour not seen before at the back. The rule that makes it work is to <b>mark a vertex when you put it in the queue</b>, not when you take it out. Mark late and a vertex that two queued vertices both reach goes in the queue twice.</p>
+<p><b>BFS</b> visits a vertex, then every vertex one edge away, then every vertex two edges away, one distance at a time until no vertex is left. It keeps a <b>queue</b>: take a vertex from the front, and put each neighbour not seen before at the back. The rule that makes it work is to <b>mark a vertex when you put it in the queue</b>, not when you take it out. Mark late and a vertex that two queued vertices both reach goes in the queue twice.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 #define VERTS 7
@@ -275,7 +275,21 @@ int main(void) {
     return 0;
 }</code></pre><pre class="out"><code>0 2 4 5 3 1
 peak 4 active calls</code></pre>
-<p>Same graph, same lists as the BFS cell, a different order: <code>0 2 4 5 3 1</code>. At 0 the list is <code>2 1</code>, so 2 is tried first, and the walk goes 0, 2, 4, 5 before it has to come back. When 5 has no unmarked neighbour the call returns to 4, then to 2, which tries 3, and 3 tries 1. <b>The peak of 4 active calls is the longest chain of waiting calls</b>, here 0, 2, 4, 5; a chain 0, 2, 3, 1 is just as long.</p>
+<p>Same graph, same lists as the BFS cell, a different order: <code>0 2 4 5 3 1</code>. Each list has its newest edge first, so the lists are 0: <code>2 1</code>, 1: <code>3 0</code>, 2: <code>4 3 0</code>, 3: <code>2 1</code>, 4: <code>5 2</code>, 5: <code>4</code>. A call prints its vertex when it starts. Each row is one neighbour tried.</p>
+<table><tr><th>Step</th><th>Call at</th><th>Tries</th><th>Result</th><th>Calls waiting, start first</th></tr>
+<tr><td>1</td><td>0</td><td>2</td><td>unmarked: call <code>dfs(2)</code>, print 2</td><td>0 2</td></tr>
+<tr><td>2</td><td>2</td><td>4</td><td>unmarked: call, print 4</td><td>0 2 4</td></tr>
+<tr><td>3</td><td>4</td><td>5</td><td>unmarked: call, print 5</td><td>0 2 4 5</td></tr>
+<tr><td>4</td><td>5</td><td>4</td><td>marked; the list ends, so return to 4</td><td>0 2 4</td></tr>
+<tr><td>5</td><td>4</td><td>2</td><td>marked; the list ends, so return to 2</td><td>0 2</td></tr>
+<tr><td>6</td><td>2</td><td>3</td><td>unmarked: call, print 3</td><td>0 2 3</td></tr>
+<tr><td>7</td><td>3</td><td>2</td><td>marked: try the next</td><td>0 2 3</td></tr>
+<tr><td>8</td><td>3</td><td>1</td><td>unmarked: call, print 1</td><td>0 2 3 1</td></tr>
+<tr><td>9</td><td>1</td><td>3, then 0</td><td>both marked; return to 3</td><td>0 2 3</td></tr>
+<tr><td>10</td><td>3</td><td>(list ends)</td><td>return to 2</td><td>0 2</td></tr>
+<tr><td>11</td><td>2</td><td>0</td><td>marked; the list ends, so return to 0</td><td>0</td></tr>
+<tr><td>12</td><td>0</td><td>1</td><td>marked; the list ends, so the walk is done</td><td>(none)</td></tr></table>
+<p><b>The peak of 4 active calls is the longest chain of waiting calls</b>, here 0, 2, 4, 5; a chain 0, 2, 3, 1 is just as long.</p>
 <p>Without recursion, use an array as a stack: look at the vertex on top; if it has an unmarked neighbour, mark it, print it and push it; if not, pop. It takes the same neighbour order, so it prints the same walk.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
