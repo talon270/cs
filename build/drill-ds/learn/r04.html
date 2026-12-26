@@ -36,30 +36,48 @@ printf("\n");</code></pre><pre class="out"><code>4 9 1</code></pre>
 
 <h3 data-id="r04.ring-ops">3. Inserting and deleting at the ends of a ring</h3>
 <p>Inserting at the <b>front</b> and at the <b>rear</b> are the same two pointer writes: point the new node at the old front, then point <code>rear-&gt;next</code> at the new node. The only difference is the last step: for a rear insert the new node also becomes <code>rear</code>. Read the order carefully: writing <code>rear-&gt;next</code> first overwrites the only copy of the old front's address, and the new node ends up pointing at itself. Deleting the front is one write. Deleting the <b>rear</b> is the one operation that must walk: <code>rear</code> has no pointer back, so you walk from the front to the node before it.</p>
-<pre class="code"><code>struct cell { int v; struct cell *next; };
-struct cell x = {.v = 2}, y = {.v = 3}, f = {.v = 1}, g = {.v = 4};
-x.next = &amp;y; y.next = &amp;x;
-struct cell *rear = &amp;y;                  /* two nodes */
-struct cell *first = rear-&gt;next;
-f.next = first;                          /* front insert: first saved, ... */
-rear-&gt;next = &amp;f;                         /* ... then link the old tail to f */
-first = rear-&gt;next;
-g.next = first;                          /* rear insert: same writes ... */
-rear-&gt;next = &amp;g;
-rear = &amp;g;                               /* ... rear moves on */
-struct cell *gone = rear-&gt;next;          /* head delete: one write */
-rear-&gt;next = gone-&gt;next;
-struct cell *pred = rear-&gt;next;          /* tail delete: find its predecessor */
-int hops = 0;
-while (pred-&gt;next != rear) {
-    pred = pred-&gt;next;
-    hops++;
+<p>The cell prints the ring after every operation. <code>show</code> is the one-lap walk of idea 2.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+struct cell { int v; struct cell *next; };
+
+static void show(const char *what, struct cell *rear) {
+    printf("%-13s", what);
+    struct cell *it = rear-&gt;next;
+    do {
+        printf("%d ", it-&gt;v);
+        it = it-&gt;next;
+    } while (it != rear-&gt;next);
+    printf("(rear %d)\n", rear-&gt;v);
 }
-first = rear-&gt;next;
-pred-&gt;next = first;
-rear = pred;
-printf("rear %d, front %d, hops %d\n", rear-&gt;v, rear-&gt;next-&gt;v, hops);</code></pre><pre class="out"><code>rear 3, front 2, hops 1</code></pre>
-<ol><li>Front insert, rear insert and front delete cost O(1). Rear delete costs O(n): n − 2 hops to find the predecessor, here 1 for 3 nodes after the front delete.</li><li>The singleton is the special case of every operation: inserting into <code>NULL</code> makes the node point at itself, and deleting the only node leaves <code>rear = NULL</code>. A delete that finds <code>rear-&gt;next == rear</code> must set <code>rear</code> to <code>NULL</code>, not splice.</li></ol>
+
+int main(void) {
+    struct cell x = {.v = 2}, y = {.v = 3}, f = {.v = 1}, g = {.v = 4};
+    x.next = &amp;y; y.next = &amp;x;
+    struct cell *rear = &amp;y;
+    show("start", rear);
+    f.next = rear-&gt;next;                 /* front insert */
+    rear-&gt;next = &amp;f;
+    show("front insert", rear);
+    g.next = rear-&gt;next;                 /* rear insert: the same two writes ... */
+    rear-&gt;next = &amp;g;
+    rear = &amp;g;                           /* ... then rear moves on */
+    show("rear insert", rear);
+    rear-&gt;next = rear-&gt;next-&gt;next;       /* front delete */
+    show("front delete", rear);
+    struct cell *pred = rear-&gt;next;      /* rear delete: walk to the node before it */
+    while (pred-&gt;next != rear)
+        pred = pred-&gt;next;
+    pred-&gt;next = rear-&gt;next;
+    rear = pred;
+    show("rear delete", rear);
+    return 0;
+}</code></pre><pre class="out"><code>start        2 3 (rear 3)
+front insert 1 2 3 (rear 3)
+rear insert  1 2 3 4 (rear 4)
+front delete 2 3 4 (rear 4)
+rear delete  2 3 (rear 3)</code></pre>
+<ol><li>Front insert, rear insert and front delete cost O(1). Rear delete costs O(n): n − 2 hops to find the predecessor, here 1 hop, from 2 to 3, when the ring holds 2, 3 and 4.</li><li>The singleton is the special case of every operation: inserting into <code>NULL</code> makes the node point at itself, and deleting the only node leaves <code>rear = NULL</code>. A delete that finds <code>rear-&gt;next == rear</code> must set <code>rear</code> to <code>NULL</code>, not splice.</li></ol>
 
 <h3 data-id="r04.dnode">4. A doubly linked node</h3>
 <p>A doubly linked node holds the payload and <b>two</b> pointers: <code>prev</code> to the node before it and <code>next</code> to the node after it. The first node's <code>prev</code> is <code>NULL</code> and the last node's <code>next</code> is <code>NULL</code>. The price is one extra pointer per node; the payoff is that you can walk both ways and remove a node you already hold without finding its predecessor.</p>

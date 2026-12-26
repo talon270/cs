@@ -199,7 +199,7 @@ Four ideas added on 2026-12-25 teach what the practice end-semester papers ask a
 slide shows in code: the Josephus game on a ring, pre-order, in-order and post-order
 with your own stack, and Kruskal with `find`.
 Its lessons work and look as the C drill's do (since 2026-12-25): one scrolling page, each
-output hidden until you predict it, 242 stops over 15 rounds, and each idea's cards at its
+output hidden until you predict it, 244 stops over 15 rounds, and each idea's cards at its
 end. The two pages share the look, so the name at the top tells them apart, not a colour.
 `PLAN-ds-drill.md` has the plan and what shipped.
 
@@ -846,7 +846,7 @@ cannot read one it prints a dash and explains why, never a fabricated 0%.
 **A lesson that skips a step teaches only the student who already knew it.** The C
 and DS drills assume no prior knowledge. Under each code cell, a "Line by line" list
 reads every line in words and says why it is there: 1,067 lines in the C drill and
-1,725 in the DS drill. A lesson that uses C taught somewhere else opens with a "C you will see in this round"
+1,749 in the DS drill. A lesson that uses C taught somewhere else opens with a "C you will see in this round"
 strip: all 15 DS rounds and 9 of the 14 C rounds. The strip gives a one-line reminder
 for each such construct, with a link to the C drill idea that teaches it. `build/check_teach.py`
 runs inside `verify_drill.py --content`. It fails the build when a code line has no

@@ -214,6 +214,13 @@ int main(void) {
 
 <h3 data-id="r06.rebuild">8. Rebuilding a tree from two orders</h3>
 <p>One traversal rarely fixes a tree, but <b>pre-order with in-order</b> does. The first key of the pre-order is the root. Find it in the in-order: everything to its left is the left subtree, everything to its right the right subtree. The count of keys on the left says how far the left subtree reaches in the pre-order. Then repeat on each side. <b>Post-order with in-order</b> works the same way, with the root taken from the end.</p>
+<p>Do it by hand first, on the two strings that the code below uses. The root is the first letter of the pre-order part.</p>
+<table><tr><th>Pre-order part</th><th>In-order part</th><th>Root</th><th>Left of it</th><th>Right of it</th></tr>
+<tr><td>MCXHAWQ</td><td>XCAHMWQ</td><td>M</td><td>XCAH</td><td>WQ</td></tr>
+<tr><td>CXHA</td><td>XCAH</td><td>C</td><td>X</td><td>AH</td></tr>
+<tr><td>HA</td><td>AH</td><td>H</td><td>A</td><td>none</td></tr>
+<tr><td>WQ</td><td>WQ</td><td>W</td><td>none</td><td>Q</td></tr></table>
+<p>In the first row, 4 letters lie left of M. So the next 4 letters of the pre-order, CXHA, are the left subtree, and the rest, WQ, is the right subtree. That 4 is <code>cut</code> in the code. A part of one letter is a leaf.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 #include &lt;stdlib.h&gt;
 
@@ -387,6 +394,16 @@ int main(void) {
     mid_loop(&amp;m);
     return 0;
 }</code></pre><pre class="out"><code>X C A H M W Q</code></pre>
+<p>The trace. The top of the pile is on the right.</p>
+<table><tr><th>What the loop does</th><th>Pile afterwards</th><th>Printed so far</th></tr>
+<tr><td>go left: push M, C, X</td><td>M C X</td><td>(nothing)</td></tr>
+<tr><td>take X, print it; no right child</td><td>M C</td><td>X</td></tr>
+<tr><td>take C, print it; go right: push H, A</td><td>M H A</td><td>X C</td></tr>
+<tr><td>take A, print it; no right child</td><td>M H</td><td>X C A</td></tr>
+<tr><td>take H, print it; no right child</td><td>M</td><td>X C A H</td></tr>
+<tr><td>take M, print it; go right: push W</td><td>W</td><td>X C A H M</td></tr>
+<tr><td>take W, print it; go right: push Q</td><td>Q</td><td>X C A H M W</td></tr>
+<tr><td>take Q, print it; no right child</td><td>empty</td><td>X C A H M W Q</td></tr></table>
 <p><b>Post-order</b> prints a node after both sides. So the loop meets the same node on top of the pile twice: once when its left side is finished, and once more when its right side is finished. It must know which time this is. Keep <code>done</code>, the node printed most recently. If the top node has a right child and that child is not <code>done</code>, the right side is still to do: go there, and leave the node on the pile. Otherwise print it and take it off.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
@@ -421,6 +438,20 @@ int main(void) {
     post_loop(&amp;m);
     return 0;
 }</code></pre><pre class="out"><code>X A H C Q W M</code></pre>
+<p>The trace. Each row looks at the node on top of the pile.</p>
+<table><tr><th>Top</th><th><code>done</code></th><th>What the loop does</th><th>Pile afterwards</th></tr>
+<tr><td>(start)</td><td>none</td><td>go left: push M, C, X</td><td>M C X</td></tr>
+<tr><td>X</td><td>none</td><td>no right child: print X</td><td>M C</td></tr>
+<tr><td>C</td><td>X</td><td>right child H is not done: go there, push H, A</td><td>M C H A</td></tr>
+<tr><td>A</td><td>X</td><td>no right child: print A</td><td>M C H</td></tr>
+<tr><td>H</td><td>A</td><td>no right child: print H</td><td>M C</td></tr>
+<tr><td>C</td><td>H</td><td>right child H is done: print C</td><td>M</td></tr>
+<tr><td>M</td><td>C</td><td>right child W is not done: go there, push W</td><td>M W</td></tr>
+<tr><td>W</td><td>C</td><td>right child Q is not done: go there, push Q</td><td>M W Q</td></tr>
+<tr><td>Q</td><td>C</td><td>no right child: print Q</td><td>M W</td></tr>
+<tr><td>W</td><td>Q</td><td>right child Q is done: print W</td><td>M</td></tr>
+<tr><td>M</td><td>W</td><td>right child W is done: print M</td><td>empty</td></tr></table>
+<p>C, M and W have a right child, so each of them comes to the top twice.</p>
 <table><tr><th>Order</th><th>A node comes off the pile</th><th>What the loop must remember</th></tr>
 <tr><td>Pre-order</td><td>before its children go on</td><td>nothing more</td></tr>
 <tr><td>In-order</td><td>when its left side is finished</td><td>nothing more</td></tr>
@@ -428,4 +459,4 @@ int main(void) {
 <p>All three print a node at the moment it comes off.</p>
 <p>Why is one pointer enough? Post-order prints a subtree’s root last. So when the right side of a node has just finished, the last node printed is exactly that node’s right child.</p>
 <div class="warn"><b>Forget <code>done = high;</code> and the loop never ends.</b> The top node’s right child then always looks unfinished, so the loop walks the same right side again and again.</div>
-<details class="check"><summary>At M, the root of LT, the pile holds only M and <code>done</code> is C. What happens next?</summary><p>M’s right child is W, and W is not <code>done</code>. So the loop goes to W and leaves M on the pile. It prints Q, then W. Now <code>done</code> is W, so M is printed and taken off.</p></details>
+<details class="check"><summary>Take Q away, so that W is a leaf. How often does W come to the top, and what is printed after C?</summary><p>Once. W then has no right child, so the loop prints it the first time. After C it prints W, then M. M still comes to the top twice.</p></details>

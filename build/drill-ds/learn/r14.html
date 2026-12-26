@@ -74,6 +74,7 @@ int main(void) {
 
 <h3 data-id="r14.down">3. Remove the largest: sift down</h3>
 <p>The largest key is at index 0. To remove it, move the <b>last</b> key into index 0 (the shape stays complete, one cell shorter), then <b>sift down</b>: while the key is smaller than its <b>larger</b> child, swap it with that child. Swapping with the larger child is what keeps the rule: the child that rises must beat its sibling, which becomes its child.</p>
+<p><b>New in this cell:</b> <code>sift_down</code> and <code>main</code>. <code>list</code> is from idea 2.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 void sift_down(int heap[], int n, int here) {
@@ -118,6 +119,7 @@ took 64: 50 35 18</code></pre><p>Taking 90 moves 18 to the root; its children ar
 
 <h3 data-id="r14.build">4. Build a heap bottom up</h3>
 <p>Inserting n keys one at a time costs O(n log n). <b>Bottom up</b> is faster: the leaves are already heaps of one key, so sift down every node that has a child, from the last one, index <b>n / 2 − 1</b>, back to the root. When a node is sifted, both of its subtrees are already heaps.</p>
+<p><b>New in this cell:</b> only <code>main</code>. <code>sift_down</code> is from idea 3, and <code>list</code> from idea 2.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 void sift_down(int heap[], int n, int here) {
@@ -159,6 +161,7 @@ sifted 0: 92 66 55 47 38 13 21 30</code></pre><p>Index 3 (66) already beats its 
 
 <h3 data-id="r14.sort">5. Heap sort</h3>
 <p><b>Heap sort</b> sorts an array in place. Build a max-heap. Then, for <code>end</code> from n − 1 down to 1: swap index 0, the largest key left, into cell <code>end</code>, and sift down the heap of the <code>end</code> cells in front of it. Like selection sort (round 10), each pass moves one extreme key to its final cell; here the largest goes to the back. Each "find the largest" costs O(log n) instead of O(n).</p>
+<p><b>New in this cell:</b> only <code>main</code>. <code>sift_down</code> is from idea 3, and <code>list</code> from idea 2.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 void sift_down(int heap[], int n, int here) {
@@ -210,6 +213,7 @@ end 1: 11 19 36 44 58 72</code></pre><p>After each pass the last cells hold the 
 
 <h3 data-id="r14.queue">6. The priority queue</h3>
 <p>A <b>priority queue</b> is an abstract type with two main operations: <b>insert</b> a key, and <b>remove the largest</b> (or the most urgent). Round 5's queue removes the oldest; this one removes the highest priority. A max-heap does both in O(log n), and <b>peek</b>, reading the largest without removing it, is one read of index 0.</p>
+<p><b>New in this cell:</b> only <code>main</code>. <code>sift_up</code> is from idea 2, and <code>sift_down</code> from idea 3.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 void sift_up(int heap[], int here) {
@@ -269,6 +273,7 @@ served: 9 8 5 3 1</code></pre><table><tr><th>A priority queue as</th><th>Insert<
 <tr><td>Insert, remove the largest</td><td>O(log n)</td><td>one path, height ⌊log₂ n⌋</td></tr>
 <tr><td>Build bottom up</td><td>O(n)</td><td>most nodes sink only a level or two</td></tr>
 <tr><td>Heap sort</td><td>O(n log n) always, O(1) extra memory</td><td>n removals; sorts in place; not stable</td></tr></table>
+<p><b>New in this cell:</b> only <code>main</code>. <code>sift_down</code> is from idea 3, with a swap counter added.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 int swaps = 0;

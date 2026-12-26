@@ -207,6 +207,32 @@ LCS length 2</code></pre><p>For strings of lengths m (<code>tall</code>, the sid
 
 <h3 data-id="r15.knap">7. 0/1 knapsack</h3>
 <p>Items have weights and values; a bag holds a total weight W; each item is packed whole or not at all (<b>0/1</b>). State: <code>best[i][w]</code> = the best value from the first i items in a bag of w. Item i is either left out, <code>best[i − 1][w]</code>, or packed, <code>value + best[i − 1][w − weight]</code> when it fits. The table is (n + 1) × (W + 1), so the cost is O(nW).</p>
+<p>Build the table first. Items are numbered from 1 in the table and from 0 in the arrays, so item i is <code>kg[i - 1]</code>.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int main(void) {
+    int kg[] = {4, 3, 2};
+    int value[] = {9, 7, 4};
+    int best[4][10] = {0};               /* row 0: no items, so 0 */
+    for (int i = 1; i &lt;= 3; i++)
+        for (int w = 0; w &lt;= 9; w++) {
+            best[i][w] = best[i - 1][w];                 /* leave item i out */
+            if (kg[i - 1] &lt;= w) {
+                int packed = value[i - 1] + best[i - 1][w - kg[i - 1]];
+                if (packed &gt; best[i][w])                 /* or pack it */
+                    best[i][w] = packed;
+            }
+        }
+    for (int i = 0; i &lt;= 3; i++) {
+        for (int w = 2; w &lt;= 9; w++)
+            printf("%3d", best[i][w]);
+        printf("\n");
+    }
+    return 0;
+}</code></pre><pre class="out"><code>  0  0  0  0  0  0  0  0
+  0  0  9  9  9  9  9  9
+  0  7  9  9  9 16 16 16
+  4  7  9 11 13 16 16 20</code></pre><p>Each row adds one item, and each column is a bag size from 2 to 9. Sizes 0 and 1 are not printed: no item is that light, so they stay 0. Read the last cell, <code>best[3][9]</code>. Leave the 2 kg item out: the cell above, 16. Pack it: 4 + <code>best[2][7]</code> = 4 + 16 = 20. Keep the larger, 20.</p>
 <p>The rows only ever read the row before, so one array of W + 1 cells is enough, if each item's loop runs the capacity <b>downward</b>: then <code>best[w − weight]</code> still holds the previous item's row. Running it upward reads a cell this item has just improved, which packs the same item twice.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 

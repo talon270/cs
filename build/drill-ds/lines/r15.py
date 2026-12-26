@@ -209,6 +209,28 @@ LINES: dict[str, str] = {
         r'Print the answer, the bottom-right cell. It covers both whole words. The output shows 2.',
 
     # Cell 7: 0/1 knapsack
+    r'''int best[4][10] = {0};               /* row 0: no items, so 0 */''':
+        r"""The table: 4 rows for 0 to 3 items, and 10 columns for bag sizes 0 to 9. `{0}` fills it with 0. Row 0 is already right, because no items are worth nothing.""",
+    r'''for (int i = 1; i <= 3; i++)''':
+        r"""Fill one row for each item. Row i may use the first i items.""",
+    r'''for (int w = 0; w <= 9; w++) {''':
+        r"""Go through every bag size, from 0 to 9.""",
+    r'''best[i][w] = best[i - 1][w];                 /* leave item i out */''':
+        r"""First choice: leave item i out. The best is then the cell above, which used only the items before it.""",
+    r'''if (kg[i - 1] <= w) {''':
+        r"""Can the item go in at all? Its weight is `kg[i - 1]`, because arrays count from 0.""",
+    r'''int packed = value[i - 1] + best[i - 1][w - kg[i - 1]];''':
+        r"""Second choice: pack it. You get its value, plus the best for the space that is left, from the row above. The row above cannot contain item i, so the item is packed at most once.""",
+    r'''if (packed > best[i][w])                 /* or pack it */''':
+        r"""Is packing better than leaving it out?""",
+    r'''best[i][w] = packed;''':
+        r"""Yes: keep the larger value.""",
+    r'''for (int i = 0; i <= 3; i++) {''':
+        r"""Print the table, one row for each number of items.""",
+    r'''for (int w = 2; w <= 9; w++)''':
+        r"""Go along the row, one bag size at a time. Start at 2, the lightest item, because every value before it is 0.""",
+    r'''printf("%3d", best[i][w]);''':
+        r"""Print the value in 3 columns, so the numbers line up.""",
     r'int kg[] = {4, 3, 2};':
         r'The weight of each of 3 items, in kg.',
     r'int value[] = {9, 7, 4};':

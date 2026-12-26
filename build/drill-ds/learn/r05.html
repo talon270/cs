@@ -110,6 +110,17 @@ putchar('\n');</code></pre><pre class="out"><code>abc*-d-</code></pre>
 <pre class="code"><code>int slots[4];
 int front = -1;
 int rear = -1;
+front = 0;                           /* the first enqueue sets front */
+slots[++rear] = 10;                  /* enqueue 10, 20, 30 */
+slots[++rear] = 20;
+slots[++rear] = 30;
+int got = slots[front++];            /* dequeue: read, then move front */
+printf("got %d, front is now %d, rear %d\n", got, front, rear);
+printf("next out: %d\n", slots[front]);</code></pre><pre class="out"><code>got 10, front is now 1, rear 2
+next out: 20</code></pre><p>10 went in first and came out first. Slot 0 still holds 10, but the queue never looks there again. That lost slot is the problem the next cell shows: it fills the array, then takes two items out.</p>
+<pre class="code"><code>int slots[4];
+int front = -1;
+int rear = -1;
 for (int lap = 0; lap &lt; 4; lap++) {
     front = front &lt; 0 ? 0 : front;
     slots[++rear] = lap * 5;

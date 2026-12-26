@@ -117,6 +117,7 @@ int main(void) {
 <p><b>Time.</b> Halving a range of n values gives about log₂ n levels. At each level the merges together touch every value once, so a level costs O(n). The recurrence is <code>T(n) = 2T(n/2) + O(n)</code>, which solves to <b>Θ(n log n) in every case</b>: sorted, reversed or mixed input does the same number of levels, so merge sort has no bad input.</p>
 <p><b>Memory.</b> The merge needs the <code>spare</code> array, so merge sort uses O(n) extra memory and is <b>not in place</b>.</p>
 <p><b>The cutoff.</b> A recursive call has a price: a stack frame and a function call, which on 2 or 3 values costs more than sorting them directly. A <b>hybrid</b> merge sort stops recursing at <code>stop - start &lt;= N</code> and hands that range to insertion sort. N is a tuning knob. Too small and the overhead stays; too large and insertion sort's O(n²) grows back.</p>
+<p><b>New in this cell:</b> <code>hybrid_sort</code>, <code>fill</code> and <code>main</code>. <code>insertion_sort</code> is the sort of round 10 on a range. <code>merge_runs</code> is from idea 3, with a counter added.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 int calls, looks;
@@ -274,6 +275,7 @@ pivot 52 lands at 5: 25 17 12 31 40 52 70 66 84</code></pre>
 <details class="check"><summary>After the partition above, which index holds the pivot, and what is in the right side?</summary><p>Index 5 holds 52. The right side, indices 6 to 8, holds 70, 66 and 84: all larger, in no particular order.</p></details>
 <h3 data-id="r11.quick">7. Quick sort: recurse on both sides</h3>
 <p>After the partition the pivot is in its final place, so quick sort sorts <b>the two sides and not the pivot</b>: <code>[start, p)</code> and <code>[p + 1, stop)</code>. The base case is again a range of fewer than two values. There is nothing to combine.</p>
+<p><b>New in this cell:</b> <code>quick_sort</code> and <code>main</code>. <code>split</code> is the partition of idea 6 as a function, and it first moves the median of three to the front. <code>med_idx</code> is from idea 5, and <code>swap_cells</code> from idea 6.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 void swap_cells(int *p, int *q) {
@@ -342,6 +344,7 @@ int main(void) {
 <h3 data-id="r11.quick-cost">8. Quick sort: the worst case and the median of three</h3>
 <p>Quick sort's work depends on how the pivot splits the range. A <b>balanced</b> split halves the range, giving about log₂ n levels of O(n) partitions: <code>T(n) = 2T(n/2) + O(n)</code>, Θ(n log n). A <b>lopsided</b> split, one value on one side and n − 1 on the other, gives <code>T(n) = T(n − 1) + O(n)</code>, which is Θ(n²): n levels instead of log n.</p>
 <p>With the <b>first value</b> as pivot, an already sorted array is exactly that case. The first value is the smallest, so the partition peels off one value and leaves a range one shorter, and again, and again. A reversed array does the same with the largest. The cell counts comparisons on 64 sorted values with the first value as pivot and with the median of three.</p>
+<p><b>New in this cell:</b> <code>smaller</code>, which counts each comparison, and <code>main</code>. <code>split</code> and <code>quick_sort</code> are from idea 7, with two changes: they compare through <code>smaller</code>, and a new parameter, <code>use_median</code>, turns the median step on or off.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 int looks;

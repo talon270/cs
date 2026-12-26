@@ -346,6 +346,13 @@ int main(void) {
     return 0;
 }</code></pre>
 <pre class="out"><code>10 20 30 | 30 20 10 | 7 | |</code></pre>
+<p>The trace for 10, 20, 30. Each row is the state after one pass of the loop.</p>
+<table><tr><th>Pass</th><th>List from <code>behind</code></th><th>List from <code>now</code></th></tr>
+<tr><td>start</td><td>(empty)</td><td>10 20 30</td></tr>
+<tr><td>1</td><td>10</td><td>20 30</td></tr>
+<tr><td>2</td><td>20 10</td><td>30</td></tr>
+<tr><td>3</td><td>30 20 10</td><td>(empty): the loop ends</td></tr></table>
+<p>Each pass takes the first node off the right column and puts it at the front of the left one.</p>
 <ul><li><b>Cost: O(n) time, O(1) extra space.</b> One pass, three pointers, no new nodes.</li>
 <li>Skip step 1 and step 2 destroys the only link to the rest of the list. This is the "lost the list" bug of the next idea.</li>
 <li>Setting the head from <code>now</code> instead of <code>behind</code> is the other classic slip: <code>now</code> is NULL when the loop ends.</li>

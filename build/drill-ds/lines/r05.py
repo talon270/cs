@@ -129,6 +129,20 @@ LINES: dict[str, str] = {
         r"""Print a newline. The full output is `abc*-d-`.""",
 
     # Cell 6: a queue on an array
+    r'''front = 0;                           /* the first enqueue sets front */''':
+        r"""The queue is about to get its first item, in slot 0. So the front is slot 0.""",
+    r'''slots[++rear] = 10;                  /* enqueue 10, 20, 30 */''':
+        r"""Enqueue 10. `++rear` adds 1 first, so `rear` goes from -1 to 0, and 10 goes into slot 0.""",
+    r'''slots[++rear] = 20;''':
+        r"""Enqueue 20 behind it, in slot 1.""",
+    r'''slots[++rear] = 30;''':
+        r"""Enqueue 30, in slot 2. `front` has not moved.""",
+    r'''int got = slots[front++];            /* dequeue: read, then move front */''':
+        r"""Dequeue. `front++` uses the old value, 0, as the index, and then adds 1. So `got` is 10, the oldest item, and `front` is now 1.""",
+    r'''printf("got %d, front is now %d, rear %d\n", got, front, rear);''':
+        r"""Print the item that came out and both indexes. Only `front` moved.""",
+    r'''printf("next out: %d\n", slots[front]);''':
+        r"""Read the item at the front without removing it: 20 is the oldest one left.""",
     r'''int slots[4];''':
         r"""An array of 4 slots for the queue items.""",
     r'''int front = -1;''':

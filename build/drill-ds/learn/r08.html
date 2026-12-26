@@ -174,6 +174,7 @@ int main(void) {
 <pre class="plain" role="img" aria-label="Edges 0-1, 0-2, 1-3, 2-3, 2-4 and 4-5. Vertex 6 has no edge"><code>1 --- 3
 |     |
 0 --- 2 --- 4 --- 5     6</code></pre>
+<p><b>New in this cell:</b> only <code>main</code>, which holds the whole search. <code>push_arc</code> and <code>join</code> are from idea 4.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 #define VERTS 7
@@ -233,6 +234,7 @@ int main(void) {
 
 <h3 data-id="r08.dfs">6. Depth-first search</h3>
 <p><b>DFS</b> goes as deep as it can along one edge before it tries another: visit the vertex, mark it, and for each neighbour not yet marked, run DFS on it. The recursion <i>is</i> the stack: the calls waiting to resume are the path from the start to the vertex you are at.</p>
+<p><b>New in this cell:</b> <code>dfs</code> and <code>main</code>. <code>push_arc</code> and <code>join</code> are from idea 4.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 #define VERTS 7
@@ -295,6 +297,7 @@ peak 4 active calls</code></pre>
 <tr><td>12</td><td>0</td><td>1</td><td>marked; the list ends, so the walk is done</td><td>(none)</td></tr></table>
 <p><b>The peak of 4 active calls is the longest chain of waiting calls</b>, here 0, 2, 4, 5; a chain 0, 2, 3, 1 is just as long.</p>
 <p>Without recursion, use an array as a stack: look at the vertex on top; if it has an unmarked neighbour, mark it, print it and push it; if not, pop. It takes the same neighbour order, so it prints the same walk.</p>
+<p><b>New in this cell:</b> only the loop in <code>main</code>. The graph is the same.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 #define VERTS 7
@@ -353,6 +356,7 @@ int main(void) {
 <tr><td>Visits in the order</td><td>by distance from the start</td><td>branch by branch</td></tr>
 <tr><td>Best for</td><td>fewest-edge paths, levels</td><td>exploring everything, and (named only, not taught here) cycles and ordering</td></tr></table>
 <p>One start reaches one component. To <b>count components</b>, try every vertex as a start: each time you meet an unmarked vertex, you have found a new component, so count it and walk it.</p>
+<p><b>New in this cell:</b> <code>touch</code> and <code>main</code>. <code>push_arc</code> and <code>join</code> are from idea 4.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 #define VERTS 8

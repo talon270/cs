@@ -53,46 +53,58 @@ LINES: dict[str, str] = {
         r"""End the output line. The output is `4 9 1`.""",
 
     # Cell 3: inserting and deleting at the ends of a ring
+    r'''#include <stdio.h>''':
+        r"""Load the header that declares `printf`. This cell is a whole program, because `show` is a function of its own.""",
+    r'''int main(void) {''':
+        r"""The start of the program. `main` is the function that runs first.""",
+    r'''struct cell *rear = &y;''':
+        r"""The rear is `y`, so the front is `x`.""",
+    r'''return 0;''':
+        r"""End `main` and report success. 0 means "no error".""",
+    r'''static void show(const char *what, struct cell *rear) {''':
+        r"""Start a function that prints one label and then the whole ring. `what` is the label text. `rear` is a copy of the pointer, which is enough for reading.""",
+    r'''printf("%-13s", what);''':
+        r"""Print the label, padded with spaces to 13 characters, so the lists line up. The `-` puts the text on the left.""",
+    r'''} while (it != rear->next);''':
+        r"""Stop when the walk is back on the front: one lap is done.""",
+    r'''printf("(rear %d)\n", rear->v);''':
+        r"""Print which node is the rear, then end the line.""",
+    r'''show("start", rear);''':
+        r"""Print the ring before any change: 2 3.""",
+    r'''f.next = rear->next;                 /* front insert */''':
+        r"""Step 1 of the front insert: the new node `f` points at the old front. This comes first, because `rear->next` is the only place that holds the address of the front.""",
+    r'''rear->next = &f;''':
+        r"""Step 2: the rear now points at `f`, so `f` is the new front.""",
+    r'''show("front insert", rear);''':
+        r"""Print the ring: 1 is the new front, and the rear is still 3.""",
+    r'''g.next = rear->next;                 /* rear insert: the same two writes ... */''':
+        r"""Step 1 again, for a rear insert: the new node `g` points at the front.""",
+    r'''rear = &g;                           /* ... then rear moves on */''':
+        r"""The one extra step of a rear insert: `g` becomes the rear. The front insert and the rear insert differ only here.""",
+    r'''show("rear insert", rear);''':
+        r"""Print the ring: 4 is last, and it is the rear.""",
+    r'''rear->next = rear->next->next;       /* front delete */''':
+        r"""The one write that deletes the front. Read the right side from the left: from the rear, go to the front, then to the node after it. The rear now points there, so the old front is out of the ring.""",
+    r'''show("front delete", rear);''':
+        r"""Print the ring: 1 is gone, and the front is 2.""",
+    r'''struct cell *pred = rear->next;      /* rear delete: walk to the node before it */''':
+        r"""Start a walker on the front. To delete the rear, you need the node before it. A ring has no link backward, so you must walk.""",
+    r'''while (pred->next != rear)''':
+        r"""Walk until the next node is the rear. Then `pred` is the second-last node, the one whose link must change.""",
+    r'''pred->next = rear->next;''':
+        r"""The second-last node points at the front, which keeps the ring closed. The old rear is now out of the ring.""",
+    r'''show("rear delete", rear);''':
+        r"""Print the ring: 4 is gone, and the rear is 3 again.""",
     r'''struct cell x = {.v = 2}, y = {.v = 3}, f = {.v = 1}, g = {.v = 4};''':
         r"""Make four nodes. `x` and `y` form the starting ring. `f` and `g` are new nodes to insert.""",
     r'''x.next = &y; y.next = &x;''':
         r"""Link x and y into a two-node ring. Each points at the other.""",
-    r'''struct cell *rear = &y;                  /* two nodes */''':
-        r"""The rear is `y`. The front is `x`.""",
-    r'''struct cell *first = rear->next;''':
-        r"""Save the address of the front. You must save it before any link changes, because `rear->next` is the only place that holds it.""",
-    r'''f.next = first;                          /* front insert: first saved, ... */''':
-        r"""Step 1 of the front insert: the new node `f` points at the old front. This write comes first, while the old front is still reachable.""",
-    r'''rear->next = &f;                         /* ... then link the old tail to f */''':
-        r"""Step 2: the rear now points at `f`, so `f` is the new front. Do this first, and you overwrite the only copy of the old front's address. Then `f` would point at itself.""",
-    r'''first = rear->next;''':
-        r"""Read the front again. After the front insert, it is `f`. The same line is used again before the tail delete, to get the front at that time.""",
-    r'''g.next = first;                          /* rear insert: same writes ... */''':
-        r"""The same step 1 for a rear insert: the new node `g` points at the front.""",
     r'''rear->next = &g;''':
         r"""The old rear points at `g`. Step 2 is the same as for the front insert.""",
-    r'''rear = &g;                               /* ... rear moves on */''':
-        r"""The one extra step for a rear insert: `g` becomes the rear. The front insert and the rear insert differ only here.""",
-    r'''struct cell *gone = rear->next;          /* head delete: one write */''':
-        r"""Name the node to delete: the front. This is the pointer you would `free` if the nodes came from `malloc`.""",
-    r'''rear->next = gone->next;''':
-        r"""The one write that deletes the front: the rear skips over it to the second node. It costs O(1).""",
-    r'''struct cell *pred = rear->next;          /* tail delete: find its predecessor */''':
-        r"""Start a walker on the front. To delete the rear, you need the node before it. A ring has no link backward, so you must walk.""",
-    r'''int hops = 0;''':
-        r"""Count the hops of the walk. This is the cost of deleting the rear.""",
-    r'''while (pred->next != rear) {''':
-        r"""Walk until the next node is the rear. Then `pred` is the second-last node, the one whose link must change.""",
     r'''pred = pred->next;''':
         r"""Move one node on.""",
-    r'''hops++;''':
-        r"""Count one hop. `++` means "add 1".""",
-    r'''pred->next = first;''':
-        r"""The new rear points at the front, which keeps the ring closed. The old rear is now out of the ring.""",
     r'''rear = pred;''':
         r"""The second-last node becomes the rear.""",
-    r'''printf("rear %d, front %d, hops %d\n", rear->v, rear->next->v, hops);''':
-        r"""Print the final rear, front and hop count. The output is `rear 3, front 2, hops 1`: the rear delete needed a walk.""",
 
     # Cell 4: a doubly linked node
     r'''struct seg { char ch; struct seg *prev, *next; };''':

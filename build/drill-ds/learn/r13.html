@@ -3,6 +3,7 @@
 
 <h3 data-id="r13.why">1. Why a BST needs balancing</h3>
 <p>A BST's search, insert and delete each walk one path, so each costs O(h), where h is the height. The height depends only on the order the keys arrive in. The same seven keys give height 2 in a mixed order and height 6 in sorted order, which is a linked list with extra pointers.</p>
+<p><code>ht</code> and <code>fix_ht</code> keep each node's height in the node. Idea 2 explains why.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 struct node { int key; int ht; struct node *lc, *rc; };
@@ -17,10 +18,6 @@ int ht(struct node *t) {
 void fix_ht(struct node *t) {
     int left = ht(t-&gt;lc), right = ht(t-&gt;rc);
     t-&gt;ht = 1 + (left &gt; right ? left : right);
-}
-
-int tilt(struct node *t) {
-    return ht(t-&gt;lc) - ht(t-&gt;rc);
 }
 
 struct node *bst_add(struct node *t, int key) {
@@ -57,6 +54,7 @@ sorted order: height 6</code></pre><p>An <b>AVL tree</b> (Adelson-Velsky and Lan
 <h3 data-id="r13.factor">2. Height and the balance factor</h3>
 <p>The <b>height</b> of a node is the number of edges on the longest path down to a leaf: a leaf has height 0, and the empty tree −1, as in rounds 6 and 7. The <b>balance factor</b> of a node is <b>height(left subtree) − height(right subtree)</b>. The <b>AVL rule</b>: every node has a balance factor of <b>−1, 0 or 1</b>. A node with +2 or −2 is <b>unbalanced</b>, and the tree must be repaired there.</p>
 <p>An AVL tree stores each node's height in the node (<code>ht</code> here), so the balance factor is one subtraction, not a walk of the subtree.</p>
+<p><b>New in this cell:</b> <code>tilt</code>, <code>factors</code> and <code>main</code>. The rest is from idea 1.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 struct node { int key; int ht; struct node *lc, *rc; };
@@ -116,6 +114,7 @@ int main(void) {
 
 <h3 data-id="r13.rotate">3. Single rotations</h3>
 <p>A <b>rotation</b> changes the shape of a subtree and keeps the BST rule. A <b>right rotation</b> at <code>top</code> lifts its left child <code>up</code> into its place: <code>top</code> becomes the right child of <code>up</code>, and <code>up</code>'s old right subtree, whose keys lie between <code>up</code> and <code>top</code>, moves across to be <code>top</code>'s left subtree. A <b>left rotation</b> is the mirror. Three pointers change (two inside the subtree, and the parent's link, which the caller stores from the return value), so a rotation is O(1).</p>
+<p><b>New in this cell:</b> <code>turn_right</code>, <code>turn_left</code>, <code>show</code>, <code>walk</code> and <code>main</code>. The rest is from ideas 1 and 2.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 struct node { int key; int ht; struct node *lc, *rc; };
@@ -198,6 +197,7 @@ root 15, height 2</code></pre><pre class="plain" role="img" aria-label="Before: 
 
 <h3 data-id="r13.double">4. Double rotations</h3>
 <p>A single right rotation fixes a node that is heavy on the left when its left child also leans left (or is level). When the left child leans <b>right</b>, a zig-zag, a single rotation only moves the problem to the other side. The fix is a <b>double rotation</b>: rotate the child left first, which turns the zig-zag into a straight line, then rotate the node right. The middle key ends on top.</p>
+<p><b>New in this cell:</b> only <code>main</code>. The functions are from ideas 1 to 3.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 struct node { int key; int ht; struct node *lc, *rc; };
@@ -271,6 +271,7 @@ int main(void) {
 
 <h3 data-id="r13.insert">5. Insert, then repair on the way up</h3>
 <p><b>Insert</b> is the BST insert of round 7, plus one step on the way back up the recursion: at each node of the path, recompute its height and, if its balance factor is +2 or −2, repair it with a rotation. The recursive form returns the root of each subtree, so a rotation's new root is stored by the caller with <code>t-&gt;lc = avl_add(t-&gt;lc, key)</code>, as round 7 stores a new leaf.</p>
+<p><b>New in this cell:</b> <code>rebalance</code>, <code>fresh</code>, <code>avl_add</code> and <code>main</code>. The functions above them, and <code>show</code>, are from ideas 1 to 3.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 struct node { int key; int ht; struct node *lc, *rc; };
@@ -380,6 +381,7 @@ int main(void) {
 <tr><td>Left-right</td><td>+2</td><td>left child −1</td><td>left rotation at the child, then right rotation at the node</td></tr>
 <tr><td>Right-right</td><td>−2</td><td>right child −1 or 0</td><td>left rotation at the node</td></tr>
 <tr><td>Right-left</td><td>−2</td><td>right child +1</td><td>right rotation at the child, then left rotation at the node</td></tr></table>
+<p><b>New in this cell:</b> only <code>main</code>. The functions are from ideas 1 to 5.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 struct node { int key; int ht; struct node *lc, *rc; };
@@ -489,6 +491,7 @@ right-left  20 10 30</code></pre><p>All four end as the same tree, 20 with 10 an
 <tr><td>−2</td><td>right child −1 or <b>0</b></td><td>left rotation at the node</td></tr>
 <tr><td>−2</td><td>right child +1</td><td>right rotation at the child, then left rotation at the node</td></tr></table>
 <p>Do not read a tilt from the key you deleted; read it from the stored heights of the nodes on the path, from the bottom up. The same <code>rebalance</code> as for insert does it, so a delete is the insert code with a different step on the way down.</p>
+<p><b>New in this cell:</b> <code>avl_del</code> and <code>main</code>. <code>plain_add</code> only builds the second tree. The two rotations now also count themselves in <code>turns</code>. The rest is from ideas 1 to 5, so go straight to <code>avl_del</code>.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 struct node { int key; int ht; struct node *lc, *rc; };
@@ -665,6 +668,7 @@ height 10: at least 232 nodes; log2 of that 7.86</code></pre><p>An AVL tree of h
 
 <h3 data-id="r13.cost">9. What it costs</h3>
 <p>The repair is O(1) per level and the height is O(log n), so every operation is O(log n) in the worst case, not only on average.</p>
+<p><b>New in this cell:</b> only <code>main</code>. <code>plain_add</code> is <code>bst_add</code> of idea 1 under a new name. The other functions are from ideas 1 to 5.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 struct node { int key; int ht; struct node *lc, *rc; };
