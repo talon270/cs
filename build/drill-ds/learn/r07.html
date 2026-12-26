@@ -253,13 +253,22 @@ int main(void) {
     for (int at = 0; at &lt; 7; at++)
         top = add_key(top, keys[at]);
     top = erase(top, 12);
+    printf("-12: ");
+    pre(top);
+    printf("\n");
     top = erase(top, 21);
+    printf("-21: ");
+    pre(top);
+    printf("\n");
     top = erase(top, 38);
+    printf("-38: ");
     pre(top);
     printf("\n");
     drop(top);
     return 0;
-}</code></pre><pre class="out"><code>48 28 64 81</code></pre>
+}</code></pre><pre class="out"><code>-12: 38 21 28 64 48 81
+-21: 38 28 64 48 81
+-38: 48 28 64 81</code></pre>
 <pre class="plain" role="img" aria-label="The tree at the start and after each of the three deletes. The next paragraph gives the same steps in words"><code>start:
       38
      /  \

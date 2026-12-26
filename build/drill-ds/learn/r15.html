@@ -91,6 +91,21 @@ two values: fib(40) = 102334155</code></pre><p>The loop runs 39 times: O(n) time
 <tr><td>Base cases</td><td>Which cells need no recurrence?</td><td><code>ways[0] = 1</code> (do nothing), <code>ways[1] = 1</code></td></tr>
 <tr><td>Order and answer</td><td>Which way to fill, and which cell is the answer?</td><td>k upward; the answer is <code>ways[n]</code></td></tr></table>
 <p>The recurrence is only correct if the problem has <b>optimal substructure</b>: the best (or the count) for a problem is built from the best (or the counts) for its subproblems. Counting the ways by their last step is the habit: every way to climb k stairs ends with a step of 1 or of 2, and the two groups do not overlap.</p>
+<p>First the stairs, from 0 to 5 stairs, with the four decisions of the table.</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+int main(void) {
+    int ways[6];
+    ways[0] = 1;                         /* base cases */
+    ways[1] = 1;
+    for (int k = 2; k &lt;= 5; k++)         /* smallest first */
+        ways[k] = ways[k - 1] + ways[k - 2];
+    for (int k = 0; k &lt;= 5; k++)
+        printf("%d ", ways[k]);
+    printf("\n");
+    return 0;
+}</code></pre><pre class="out"><code>1 1 2 3 5 8</code></pre><p>There are 8 ways to climb 5 stairs: 5 ways end with a step of 1, and 3 ways end with a step of 2.</p>
+<p>The same recipe in two dimensions: the number of paths from the top-left corner to each cell, moving only right or down, around the blocked cells (0 in <code>open</code>). A path into a cell came from above or from the left, so a cell is the sum of those two; a blocked cell has 0. Row by row, left to right, fills every cell after its inputs.</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 int main(void) {
@@ -119,7 +134,7 @@ int main(void) {
   1  0  1  2  3
   1  1  2  0  3
   1  2  4  4  7
-  0  2  6 10 17</code></pre><p>The same recipe in two dimensions: the number of paths from the top-left corner to each cell, moving only right or down, around the blocked cells (0 in <code>open</code>). A path into a cell came from above or from the left, so a cell is the sum of those two; a blocked cell has 0. Row by row, left to right, fills every cell after its inputs. 17 paths reach the bottom-right corner.</p>
+  0  2  6 10 17</code></pre><p>17 paths reach the bottom-right corner.</p>
 <details class="check"><summary>For the stairs, what would <code>ways[k]</code> be if steps of 1, 2 or 3 were allowed?</summary><p><code>ways[k − 1] + ways[k − 2] + ways[k − 3]</code>, for k ≥ 3, with <code>ways[0] = 1</code>, <code>ways[1] = 1</code>, <code>ways[2] = 2</code>.</p></details>
 
 <h3 data-id="r15.coins">5. Fewest coins, and where greedy fails</h3>

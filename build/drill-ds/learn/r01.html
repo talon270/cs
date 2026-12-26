@@ -140,6 +140,7 @@ printf("%.0f  of which 7n is %.0f%%\n", f, 100.0 * 7 * n / f);</code></pre>
 
 <h3 data-id="r01.bounds">7. O, Ω and Θ</h3>
 <p>The three symbols describe sets of functions, with one definition each. Each says "for every n from some point on".</p>
+<p>Two letters in the table need words. <b>c</b> is a fixed number that you choose. <b>n₀</b>, read "n zero", is the input size where the promise starts. So f(n) ≤ c · g(n) for all n ≥ n₀ reads: from size n₀ on, f is never more than c times g.</p>
 <table><tr><th>Symbol</th><th>Reads</th><th>Means</th></tr>
 <tr><td><b>O(g)</b></td><td>upper bound</td><td>f(n) ≤ c · g(n) for all n ≥ n₀</td></tr>
 <tr><td><b>Ω(g)</b></td><td>lower bound</td><td>c · g(n) ≤ f(n) for all n ≥ n₀</td></tr>

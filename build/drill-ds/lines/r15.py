@@ -89,6 +89,20 @@ LINES: dict[str, str] = {
         r'Print the result. The output shows the same 102334155 as the table, in O(1) memory.',
 
     # Cell 4: grid paths
+    r'''int ways[6];''':
+        r"""The state: `ways[k]` is the number of ways to climb k stairs. There are 6 cells, for 0 to 5 stairs.""",
+    r'''ways[0] = 1;                         /* base cases */''':
+        r"""There is one way to climb 0 stairs: do nothing.""",
+    r'''ways[1] = 1;''':
+        r"""There is one way to climb 1 stair: one step of 1.""",
+    r'''for (int k = 2; k <= 5; k++)         /* smallest first */''':
+        r"""The order: go upward from 2, so that the two smaller cells are full before cell k reads them.""",
+    r'''ways[k] = ways[k - 1] + ways[k - 2];''':
+        r"""The recurrence. If the last step was 1, you stood on stair k - 1 before it. If it was 2, you stood on stair k - 2. Add the two counts.""",
+    r'''for (int k = 0; k <= 5; k++)''':
+        r"""Go through all six cells to print them.""",
+    r'''printf("%d ", ways[k]);''':
+        r"""Print one count and a space. The last one, `ways[5]`, is the answer for 5 stairs.""",
     r'int open[5][5] = {{1, 1, 1, 1, 1},':
         r'A 5 by 5 map. 1 means the cell is open and 0 means blocked. The first row is shown here, and the next four rows follow.',
     r'{1, 0, 1, 1, 1},':

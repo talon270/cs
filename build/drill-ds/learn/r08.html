@@ -1,4 +1,4 @@
-<div class="lesson-map"><b>What you need first:</b> round 5's queue (an array with a front and a back), round 3's insert at the head of a list, and round 6's recursion on a tree. A <b>graph</b> is a set of things and the links between them, with no root and no parent: any vertex may link to any other. Everything in this round is one question asked three ways: how do you <i>store</i> those links, and how do you <i>visit</i> every vertex once.
+<div class="lesson-map"><b>What you need first:</b> round 5's queue (an array with a front and a back), round 3's insert at the head of a list, and round 6's recursion on a tree. A <b>graph</b> is a set of things and the links between them, with no root and no parent: any vertex may link to any other. Everything in this round is one question asked three ways: how do you <i>store</i> those links, and how do you <i>visit</i> every vertex once. <b>The names change here:</b> a list node is a <code>struct arc</code>. Its pointer to the next node is <code>rest</code>, which does the job of <code>link</code> from round 2.
 <ol><li>The words</li><li>The adjacency matrix</li><li>The adjacency list</li><li>Matrix or list?</li><li>Breadth-first search</li><li>Depth-first search</li><li>What a walk costs, and what it reaches</li></ol></div>
 
 <h3 data-id="r08.terms">1. The words</h3>
@@ -31,7 +31,12 @@ int main(void) {
     return 0;
 }</code></pre><pre class="out"><code>2 2 2 2 1 1
 sum 10, edges 5</code></pre>
-<div class="warn"><b>An even sum is not enough for a list of degrees.</b> The list 3 3 3 1 adds up to 10, and still no simple graph on 4 vertices has it: each of the three vertices of degree 3 touches every other vertex, so the fourth would have degree 3, not 1. Two things must hold: an even sum, and a way to wire the degrees without repeating an edge. The usual test: take the largest degree d, remove that vertex, subtract 1 from the next d largest degrees, and repeat; a negative number means no graph.</div>
+<div class="warn"><b>An even sum is not enough for a list of degrees.</b> The list 3 3 3 1 adds up to 10, and still no simple graph on 4 vertices has it: each of the three vertices of degree 3 touches every other vertex, so the fourth would have degree 3, not 1. Two things must hold: an even sum, and a way to wire the degrees without repeating an edge. The usual test: take the largest degree d, remove that vertex, subtract 1 from the next d largest degrees, and repeat. A negative number means no graph, and all zeros means that a graph exists.</div>
+<p>The test on 3 3 3 1, one step at a time:</p>
+<table><tr><th>Degrees</th><th>Take away</th><th>Subtract 1 from</th><th>What is left</th></tr>
+<tr><td>3 3 3 1</td><td>a 3</td><td>the other three: 3 3 1</td><td>2 2 0</td></tr>
+<tr><td>2 2 0</td><td>a 2</td><td>the next two: 2 0</td><td>1 −1</td></tr></table>
+<p>−1 is negative, so no graph has the degrees 3 3 3 1. A triangle, 2 2 2, passes: take away a 2, and 1 1 is left. Take away a 1, and 0 is left.</p>
 <details class="check"><summary>A graph on 9 vertices is connected and has 8 edges. Can it have a cycle?</summary><p>No. A connected graph on n vertices has at least n − 1 edges, and with exactly n − 1 it is a tree, so it has no cycle. Every edge added after the 8th closes a cycle.</p></details>
 
 <h3 data-id="r08.matrix">2. The adjacency matrix</h3>

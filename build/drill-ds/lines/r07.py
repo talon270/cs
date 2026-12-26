@@ -171,6 +171,12 @@ LINES: dict[str, str] = {
         r'Free the whole tree.',
 
     # Cell 5: delete
+    r'''printf("-12: ");''':
+        r"""Print a label for the first delete. The pre-order after it follows on the same line.""",
+    r'''printf("-21: ");''':
+        r"""Print a label for the second delete.""",
+    r'''printf("-38: ");''':
+        r"""Print a label for the third delete.""",
     r'struct node *erase(struct node *t, int key) {':
         r'Start the delete function. It returns the new root of this subtree after the key is removed. The caller stores the result.',
     r'return NULL;':
