@@ -273,7 +273,7 @@ int main(void)
 <ul><li>Call with the bare name: <code>double_all(v, 4)</code>, not <code>v[]</code> or <code>v[4]</code>.</li>
 <li>The function cannot find the length: inside it, <code>sizeof a</code> is the size of an address (trace T10). <b>Pass the length</b> as a second parameter.</li>
 <li>A single element, <code>f(v[2])</code>, is an ordinary int, passed by value as usual.</li>
-<li>For a 2-D array the function must know the number of columns: <code>void add(int x[][25], int rows)</code>. Only the first size may be left empty.</li></ul>
+<li>For a 2-D array the function must know the number of columns: <code>void add(int x[][25], int rows)</code>. C stores the rows one after another, so <code>x[i][j]</code> is element i × 25 + j from the start (<a href="#r06/learn/r06.grid">round 6</a>). The compiler needs the 25 to work that out. It never needs the number of rows, so only the first size may be left empty.</li></ul>
 <p class="tip"><b>The deck calls array passing "call by reference".</b> Strictly, C has only call by value: what is copied is the address. The effect is what the deck describes — the function can change the caller's elements — and the precise version explains why <code>sizeof</code> stops working.</p>
 <div class="warn"><b>The deck's average example writes <code>int x[ASIZE]; x[] = {10, 20, 30, 40, 50};</code></b> That second line does not compile: a brace list is only allowed in the declaration itself. Write <code>int x[] = {10, 20, 30, 40, 50};</code> on one line.</div>
 <h4 class="part">The rule</h4>

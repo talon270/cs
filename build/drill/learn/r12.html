@@ -174,9 +174,11 @@ int main(void)
     printf("%s %d\n", a.name, a.age);
     return 0;
 }</code></pre><pre class="out"><code>Ravi 22</code></pre>
-<p>The first call changed a copy and was lost; the two pointer calls each changed <code>a</code>. Pass <code>const struct person *p</code> when a function only needs to read a large struct: no copy, and the compiler stops accidental writes.</p>
+<p>The first call changed a copy and was lost; the two pointer calls each changed <code>a</code>.</p>
+<p>To choose between the dot and the arrow, look at the left side. A struct takes the dot: <code>a.age</code>. A pointer to a struct takes the arrow: <code>p-&gt;age</code>.</p>
+<p>Pass <code>const struct person *p</code> when a function only needs to read a large struct: no copy, and the compiler stops accidental writes.</p>
 <h4 class="part">The rule</h4>
-<p><code>p-&gt;member</code> means <code>(*p).member</code>. The brackets matter: <code>*p.member</code> means <code>*(p.member)</code>.</p>
+<p>Use the dot on a struct and the arrow on a pointer to one. <code>p-&gt;member</code> means <code>(*p).member</code>. The brackets matter: <code>*p.member</code> means <code>*(p.member)</code>.</p>
 
 <h3>9. Size and padding</h3>
 <!--plate:r12.size-->
@@ -187,7 +189,9 @@ int main(void)
 <pre class="code"><code>struct A { char a; double b; char c; };
 struct B { double b; char a; char c; };
 printf("%zu %zu\n", sizeof(struct A), sizeof(struct B));</code></pre><pre class="out"><code>24 16</code></pre>
-<p>Both hold 10 bytes of data. A pads 7 bytes after <code>a</code> and 7 after <code>c</code>; B packs the chars together and pads 6. These numbers are for this machine (x86-64 Linux); the rule that sizeof may exceed the sum holds everywhere. Use <code>sizeof</code>, never your own addition.</p>
+<p>Both hold 10 bytes of data. In A, 7 bytes of padding follow <code>a</code>, so that <code>b</code> starts at byte 8. <code>b</code> ends at byte 15, and <code>c</code> is byte 16.</p>
+<p>A then has 7 more bytes after <code>c</code>, because of arrays. In an array of these structs, the next one starts right after this one, and its double must also start at a multiple of 8. So the size is rounded up from 17 to 24. B puts the two chars together after its double: 10 bytes, rounded up to 16.</p>
+<p>These numbers are for this machine (x86-64 Linux); the rule that sizeof may exceed the sum holds everywhere. Use <code>sizeof</code>, never your own addition.</p>
 <h4 class="part">The rule</h4>
 <p><code>sizeof</code> a struct is at least the sum of its members, and often more, because of padding. Use <code>sizeof</code>, never your own sum.</p>
 

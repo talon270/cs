@@ -23,7 +23,7 @@ int main(void) {
 <h3>2. What the machine understands</h3>
 <!--plate:r01.memory-->
 <h4 class="part">The machine</h4>
-<p>Picture memory as one long row of chests, each at its own numbered stop and each holding one byte: eight lamps, lit for 1. The plate shows the three variables from the table below as gcc really laid them out in one run: the table's addresses are made up, the plate's gaps are real. Nothing in the row says <code>int</code> or <code>char</code>. There are only bytes; the names and the types live in your code.</p>
+<p>Picture memory as one long row of byte slots, each at its own numbered stop. A slot holds one byte: eight lamps, lit for 1. A chest is a variable. It takes one slot, or several side by side. The plate shows the three variables from the table below as gcc really laid them out in one run: the table's addresses are made up, the plate's gaps are real. Nothing in the row says <code>int</code> or <code>char</code>. There are only bytes; the names and the types live in your code.</p>
 <h4 class="part">The C</h4>
 <p>A processor (the <b>CPU</b>) understands one language: <b>machine code</b>, a list of numbers that each mean "add these", "copy that", "jump there". Nobody writes it by hand. You write C, which people can read, and a <b>compiler</b> — <code>gcc</code> on this machine — translates the whole file into machine code once. Then you run the translation.</p>
 <p>While a program runs, everything it works on sits in <b>main memory</b> (RAM). Think of memory as a very long row of numbered boxes. Each box holds one byte, and its number is its <b>address</b>. A variable is a name you give to some of those boxes. Round 8 (pointers) is entirely about those addresses, so keep the picture.</p>
