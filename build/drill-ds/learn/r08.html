@@ -170,6 +170,10 @@ int main(void) {
 
 <h3 data-id="r08.bfs">5. Breadth-first search</h3>
 <p><b>BFS</b> visits a vertex, then every vertex one edge away, then every vertex two edges away, one distance at a time until no vertex is left. It keeps a <b>queue</b>: take a vertex from the front, and put each neighbour not seen before at the back. The rule that makes it work is to <b>mark a vertex when you put it in the queue</b>, not when you take it out. Mark late and a vertex that two queued vertices both reach goes in the queue twice.</p>
+<p>The graph in the cell below, and in the DFS cells of idea 6:</p>
+<pre class="plain" role="img" aria-label="Edges 0-1, 0-2, 1-3, 2-3, 2-4 and 4-5. Vertex 6 has no edge"><code>1 --- 3
+|     |
+0 --- 2 --- 4 --- 5     6</code></pre>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 #define VERTS 7

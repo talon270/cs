@@ -23,7 +23,15 @@ index 2 holds 81, parent 93, children 75 and 12
 index 3 holds 27, parent 68
 index 4 holds 54, parent 68
 index 5 holds 75, parent 81
-index 6 holds 12, parent 81</code></pre><p>Every key is below its parent: 68 and 81 under 93, 27 and 54 under 68, 75 and 12 under 81. The array is not sorted (81 comes after 68, 75 after 27), and a heap never needs it to be.</p>
+index 6 holds 12, parent 81</code></pre><pre class="plain" role="img" aria-label="The heap as a tree, 93 over 68 and 81, and the same keys as an array, index 0 to 6"><code>        93
+      /    \
+    68      81
+   /  \    /  \
+  27  54  75  12
+
+index 0  1  2  3  4  5  6
+key  93 68 81 27 54 75 12</code></pre>
+<p>Every key is below its parent: 68 and 81 under 93, 27 and 54 under 68, 75 and 12 under 81. The array is not sorted (81 comes after 68, 75 after 27), and a heap never needs it to be.</p>
 <div class="warn"><b>Indices from 1 change the arithmetic.</b> Many books leave cell 0 empty: then the children of i are 2i and 2i + 1, and the parent is i / 2. Mixing the two conventions is the classic heap bug; the fix-one-line card in this round is that bug.</div>
 <details class="check"><summary>In a heap stored from index 0, which indices hold the children of index 4?</summary><p>9 and 10: 2·4 + 1 and 2·4 + 2.</p></details>
 

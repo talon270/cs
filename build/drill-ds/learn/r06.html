@@ -4,6 +4,13 @@
 <h3 data-id="r06.words">1. Trees and their words</h3>
 <p>A <b>rooted tree</b> has one <b>root</b>, the node with no parent. Every other node has exactly one parent and any number of children. Each non-root node owns exactly one edge, the one up to its parent, so a tree of N nodes has <b>N − 1 edges</b>.</p>
 <p>One tree for the words below: the root X has the children Y, Z and W. Y has the children A, B and C. W has one child, D, and D has the children E and F.</p>
+<pre class="plain" role="img" aria-label="X over Y, Z and W; Y over A, B and C; W over D; D over E and F"><code>         X
+      /  |  \
+     Y   Z   W
+   / | \      \
+  A  B  C      D
+              / \
+             E   F</code></pre>
 <table><tr><th>Word</th><th>Meaning</th><th>In this tree</th></tr>
 <tr><td>Root</td><td>the one node with no parent</td><td>X</td></tr>
 <tr><td>Parent, child</td><td>joined by an edge, the child below</td><td>Y is a child of X</td></tr>
@@ -55,6 +62,13 @@ height 3</code></pre>
     struct node *lc, *rc;
 };</code></pre>
 <p>The tree used in the cells below, LT: M has the children C and W; C has the children X and H; H has the left child A; W has the right child Q.</p>
+<pre class="plain" role="img" aria-label="LT: M over C and W; C over X and H; A is the left child of H; Q is the right child of W"><code>      M
+    /   \
+   C     W
+  / \     \
+ X   H     Q
+    /
+   A</code></pre>
 <table><tr><th>Kind of node</th><th>Children</th><th>In LT</th></tr>
 <tr><td>Full node</td><td>both slots filled</td><td>M, C</td></tr>
 <tr><td>One-child node</td><td>exactly one slot filled</td><td>W, H</td></tr>

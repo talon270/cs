@@ -258,6 +258,33 @@ int main(void) {
     drop(top);
     return 0;
 }</code></pre><pre class="out"><code>48 28 64 81</code></pre>
+<pre class="plain" role="img" aria-label="The tree at the start and after each of the three deletes. The next paragraph gives the same steps in words"><code>start:
+      38
+     /  \
+   21    64
+  /  \  /  \
+ 12  28 48  81
+
+delete 12, a leaf:
+      38
+     /  \
+   21    64
+     \  /  \
+     28 48  81
+
+delete 21, one child:
+      38
+     /  \
+   28    64
+        /  \
+        48  81
+
+delete 38, two children:
+      48
+     /  \
+   28    64
+           \
+            81</code></pre>
 <p>Step by step: 12 is a leaf and goes. 21 now has one child, 28, which moves up under 38. 38 has two children; the smallest key of its right subtree 64, 48, 81 is 48, so the root becomes 48 and the old 48 node is deleted from the right.</p>
 <div class="warn"><b>Two faults the cards show.</b> The heir comes from the <b>right</b> subtree and goes <b>left</b> to its smallest. Take the wrong side and a key appears twice or out of order. And without the <code>t == NULL</code> case, deleting a key that is not there reads through NULL.</div>
 <details class="check"><summary>Delete 64 from the tree 48, 28, 64, 81 above (pre-order). What is the pre-order after?</summary><p>48 28 81. 64 has one child, 81, which takes its place.</p></details>
@@ -422,5 +449,5 @@ int main(void) {
 <tr><td>Linked list</td><td>O(n)</td><td>O(1) to insert after a node you hold; delete needs the node before it (O(n)), unless the list is doubly linked</td></tr>
 <tr><td>BST, balanced shape</td><td>O(log n)</td><td>O(log n)</td></tr>
 <tr><td>BST, worst shape (a chain)</td><td>O(n)</td><td>O(n)</td></tr></table>
-<p>A BST is the best case if your keys arrive in a mixed order, and a linked list in disguise if they arrive sorted. Trees that reshape themselves to hold the height near log n exist (AVL and red-black trees); the slides name them and teach no rotation. Round 13 teaches them from the textbook, since no lecture on disk does.</p>
+<p>A BST is the best case if your keys arrive in a mixed order, and a linked list in disguise if they arrive sorted. Trees that reshape themselves to hold the height near log n exist (AVL and red-black trees); the slides name them and teach no rotation. Round 13 teaches AVL trees from the textbook, since no lecture on disk does. No round teaches red-black trees.</p>
 <details class="check"><summary>A BST holds 1,000,000 keys. How many keys does a find compare with, at most, if the tree is balanced and if it is a chain?</summary><p>About 20 when balanced (the height is near lg of a million). Up to 1,000,000 when it is a chain.</p></details>

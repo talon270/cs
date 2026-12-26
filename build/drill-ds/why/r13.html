@@ -68,7 +68,7 @@
 </section>
 <section data-id="r13.del-flat">
 <p><b>The idea.</b> After a delete, the heavy child can have factor 0, and then one single rotation repairs the node.</p>
-<p>The tree before the delete is 86 49 18 53 96 in pre-order. 86 has two children, so 96, the smallest key of its right subtree, takes its place, and the right subtree is empty. The root has factor +2 (49's subtree has height 1, the right side −1), and 49 has two leaf children, so its factor is 0. A right rotation at the root lifts 49: 49 18 96 53, and the proof counts one rotation. The option 53 49 18 96 is what a double rotation (the left-right case) would give, and it is wrong here, because the child's factor is 0, not −1. 96 49 18 53 is the tree with no repair; 18 49 53 96 is the in-order walk.</p>
+<p>The tree before the delete is 86 49 18 53 96 in pre-order. 86 has two children, so 96, the smallest key of its right subtree, takes its place, and the right subtree is empty. The root has factor +2 (49's subtree has height 1, the right side −1), and 49 has two leaf children, so its factor is 0. A right rotation at the root lifts 49: 49 18 96 53, and the proof counts one rotation. The option 53 49 18 96 is what a double rotation (the left-right case) would give. That tree is balanced too, but the repair does not make it: the child's factor is 0, not −1, so the repair is one single rotation. 96 49 18 53 is the tree with no repair; 18 49 53 96 is the in-order walk.</p>
 </section>
 <section data-id="r13.del-claims">
 <p><b>The idea.</b> A delete is repaired on the way up like an insert, but the repair may shrink the subtree, so it may go on at the next level.</p>

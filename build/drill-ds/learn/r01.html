@@ -117,7 +117,7 @@ unsigned long long fact = 1, pow2 = 1;
 for (int i = 1; i &lt;= n; i++) { fact *= i; pow2 *= 2; }
 printf("n=%d n^2=%d n^3=%d 2^n=%llu n!=%llu\n", n, n * n, n * n * n, pow2, fact);</code></pre>
 <pre class="out"><code>n=20 n^2=400 n^3=8000 2^n=1048576 n!=2432902008176640000</code></pre>
-<p>At n = 20 the quadratic is 400 and the exponential is already over a million. The last four classes are the reason that exponential and factorial algorithms are useless past a small n, even on a fast machine. n log n sits just above n and far below n²: for n = 20 it is about 86.</p>
+<p>At n = 20 the quadratic is 400 and the exponential is already over a million. The last two classes, exponential and factorial, are useless past a small n, even on a fast machine. n log n sits just above n and far below n²: for n = 20 it is about 86.</p>
 <details class="check"><summary>Which grows faster, n² or n log n?</summary><p>n². Divide both by n: n against log n. The linear factor wins for large n.</p></details>
 
 <h3 data-id="r01.simplify">6. Dropping constants and small terms</h3>

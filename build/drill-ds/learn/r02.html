@@ -40,6 +40,10 @@ printf("%d %d\n", (int)((char *)&amp;a[4] - (char *)&amp;a[0]), (int)sizeof a[0]
 <tr><td>address 4200</td><td>10</td><td>9080</td></tr>
 <tr><td>address 9080</td><td>20</td><td>5640</td></tr>
 <tr><td>address 5640</td><td>30</td><td>NULL</td></tr></table>
+<pre class="plain" role="img" aria-label="head points to the node 10, which links to 20, which links to 30, whose link is NULL"><code>head
+ |
+ v
+[10|*]-&gt;[20|*]-&gt;[30|NULL]</code></pre>
 <p>The addresses are made up to show the shape. The list is 10 → 20 → 30. Nothing says the nodes are in address order, and in a real run they usually are not.</p>
 <ul><li>The <b>head</b> is a pointer to the first node. It is the one thing you must keep: lose it and every node is unreachable.</li>
 <li>The last node's link is <b>NULL</b>. That is how code knows it is at the end.</li>

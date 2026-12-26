@@ -187,8 +187,13 @@ int main(void) {
     return 0;
 }</code></pre><pre class="out"><code>28 15 7 19 34 | 7 15 19 28 34
 15 7 28 19 34 | 7 15 19 28 34
-root 15, height 2</code></pre><p>The pre-order changed, 28 15 7 19 34 to 15 7 28 19 34; the in-order did not. 19 moved from the right of 15 to the left of 28, and it still sits between them. The heights must be fixed <b>bottom up</b>: <code>top</code> first, because it is now below <code>up</code>, and <code>up</code>'s height is computed from <code>top</code>'s.</p>
-<div class="warn"><b>A right rotation needs a left child.</b> <code>turn_right</code> reads <code>top-&gt;lc-&gt;rc</code>; called on a node with no left child, it reads through NULL. The rotation that is legal at a node is the one toward its taller side's opposite: a node heavy on the left turns right.</div>
+root 15, height 2</code></pre><pre class="plain" role="img" aria-label="Before: 28 over 15 and 34, 15 over 7 and 19. After: 15 over 7 and 28, 28 over 19 and 34"><code>     28             15
+    /  \           /  \
+  15    34  --&gt;   7    28
+ /  \                 /  \
+7    19             19    34</code></pre>
+<p>The pre-order changed, 28 15 7 19 34 to 15 7 28 19 34; the in-order did not. 19 moved from the right of 15 to the left of 28, and it still sits between them. The heights must be fixed <b>bottom up</b>: <code>top</code> first, because it is now below <code>up</code>, and <code>up</code>'s height is computed from <code>top</code>'s.</p>
+<div class="warn"><b>A right rotation needs a left child.</b> <code>turn_right</code> reads <code>top-&gt;lc-&gt;rc</code>; called on a node with no left child, it reads through NULL. A node that is heavy on the left turns right. A node that is heavy on the right turns left.</div>
 <details class="check"><summary>In a left rotation at <code>top</code>, which subtree changes parent?</summary><p>The left subtree of <code>top</code>'s right child. Its keys are above <code>top</code> and below the lifted node, so it becomes <code>top</code>'s right subtree.</p></details>
 
 <h3 data-id="r13.double">4. Double rotations</h3>
@@ -256,7 +261,12 @@ int main(void) {
     printf("factor %d\n", tilt(twice));
     return 0;
 }</code></pre><pre class="out"><code>10 50 30 factor -2
-30 10 50 factor 0</code></pre><p>One right rotation at 50 made 10 the root with factor −2: still unbalanced, now leaning the other way. The left rotation at 10, then the right rotation at 50, put 30, the middle key, on top with factor 0. The mirror case, a node heavy on the right whose right child leans left, rotates the child right, then the node left.</p>
+30 10 50 factor 0</code></pre><pre class="plain" role="img" aria-label="Double rotation: 50 over 10 over 30 bent, then 50 over 30 over 10 straight, then 30 over 10 and 50"><code>  50        50       30
+ /         /        /  \
+10   --&gt;  30  --&gt;  10  50
+  \      /
+  30    10</code></pre>
+<p>One right rotation at 50 made 10 the root with factor −2: still unbalanced, now leaning the other way. The left rotation at 10, then the right rotation at 50, put 30, the middle key, on top with factor 0. The mirror case, a node heavy on the right whose right child leans left, rotates the child right, then the node left.</p>
 <details class="check"><summary>The keys 20, 60, 40 are inserted into an empty AVL tree. Which key ends at the root, and by which rotations?</summary><p>40. 20 is heavy on the right (−2) and its right child 60 leans left (+1): rotate 60 right, then 20 left. The middle key, 40, rises to the root.</p></details>
 
 <h3 data-id="r13.insert">5. Insert, then repair on the way up</h3>
@@ -472,7 +482,7 @@ right-left  20 10 30</code></pre><p>All four end as the same tree, 20 with 10 an
 <details class="check"><summary>A node has factor −2 and its right child has factor +1. Which repair?</summary><p>Right-left: rotate the right child right, then the node left.</p></details>
 
 <h3 data-id="r13.delete">7. Delete, then repair on the way up</h3>
-<p><b>Delete</b> is the BST delete of round 7 (a leaf goes, a node with one child is replaced by it, a node with two children takes the smallest key of its right subtree), plus the same step on the way back up the recursion: recompute each node's height and repair it if its balance factor is +2 or −2. The repair is the one of section 6, with <b>one new case</b>: the child on the heavy side can have factor <b>0</b>. An insert never makes that happen. A delete can, and then a <b>single</b> rotation is right: a double rotation would leave the node still tilted.</p>
+<p><b>Delete</b> is the BST delete of round 7 (a leaf goes, a node with one child is replaced by it, a node with two children takes the smallest key of its right subtree), plus the same step on the way back up the recursion: recompute each node's height and repair it if its balance factor is +2 or −2. The repair is the one of section 6, with <b>one new case</b>: the child on the heavy side can have factor <b>0</b>. An insert never makes that happen. A delete can. Then use a <b>single</b> rotation: it always repairs the node. A double rotation costs one more, and it can leave the child unbalanced. Take 50 over 20 and 60, 20 over 10 and 30, 5 left of 10, and 35 right of 30: a double rotation leaves 20 with factor +2.</p>
 <table><tr><th>Node</th><th>Child on the heavy side</th><th>Repair</th></tr>
 <tr><td>+2</td><td>left child +1 or <b>0</b></td><td>right rotation at the node</td></tr>
 <tr><td>+2</td><td>left child −1</td><td>left rotation at the child, then right rotation at the node</td></tr>

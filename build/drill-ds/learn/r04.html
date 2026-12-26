@@ -10,6 +10,12 @@ r.next = &amp;p;                 /* closes the loop */
 p.next = &amp;q;
 struct cell *rear = &amp;r;
 printf("rear %d, front %d\n", rear-&gt;v, rear-&gt;next-&gt;v);</code></pre><pre class="out"><code>rear 30, front 10</code></pre>
+<pre class="plain" role="img" aria-label="A ring: 10 links to 20, 20 to 30, and 30 back to 10. rear names 30, and the front is 10"><code> front             rear
+   |                 |
+   v                 v
++-&gt;[10]--&gt;[20]--&gt;[30]--+
+|                      |
++----------------------+</code></pre>
 <ol><li>Track the <b>rear</b>, not the front. From <code>rear</code> you reach both ends in one step: the rear is <code>rear</code>, the front is <code>rear-&gt;next</code>. Tracking only the front makes the rear a walk.</li><li>A one-node ring points at itself: <code>x.next = &amp;x</code>.</li><li>Walking <code>next</code> n times around an n-node ring lands you where you started, so a walk of k steps ends k mod n steps along. k mod n is the remainder of k divided by n.</li></ol>
 
 <h3 data-id="r04.ring-guard">2. Walking one lap, and the empty list</h3>
