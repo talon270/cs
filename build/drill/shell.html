@@ -378,7 +378,8 @@ details.check[open] summary::before { content: "✓"; background: var(--accent);
 .notes details.read dt code { display: inline-block; max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; background: var(--surface-2) }
 .notes details.read dd { margin: 0 0 8px; color: var(--ink); font-size: 14px; line-height: 1.55 }
 details.check summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
-details.check > :not(summary) { margin: 0; padding: 0 14px 12px 46px }
+details.check > :not(summary, pre) { margin: 0; padding: 0 14px 12px 46px }
+details.check > pre { margin: 0 14px 14px }   /* its own padding stays: the IN strip needs it */
 .ex { margin-top: 4px }
 .ex p { margin: 8px 0 }
 .ex ol, .ex ul { margin: 6px 0; padding-left: 1.3em }
@@ -1284,8 +1285,10 @@ __TEACHROUND__
         // write -> running -> verdict. self is set when the verdict is yours to give.
         let phase = "write", self = false;
         const live = () => session === me && box.isConnected;
-        const model = `<div class="fb neutral"><strong>Model answer</strong>${codeBlock(it.a)}${why}</div>`;
-        const ranIn = src => `<details class="check"><summary>The program your code ran in</summary>${codeBlock(src)}</details>`;
+        // The explanation often describes the test's data, so every verdict can open the test
+        // program: yours after a run, the model answer's when you mark yourself.
+        const ranIn = (src, whose = "your code") => `<details class="check"><summary>The program ${whose} ran in</summary>${codeBlock(src)}</details>`;
+        const model = (prog = "") => `<div class="fb neutral"><strong>Model answer</strong>${codeBlock(it.a)}${prog}${why}</div>`;
         // The verdict and its buttons come first, the model answer under them (A7): at
         // 1366 x 768 the old order put "I got it" 529 px below the screen.
         // Then both are brought into view: under a 7-line box they start below a laptop's screen.
@@ -1302,7 +1305,7 @@ __TEACHROUND__
         function selfMark(note) {
           phase = "verdict"; self = true; lock(); status.textContent = ""; revealBtn.hidden = true;
           show(`<div class="fb neutral enter"><strong>Mark yourself honestly</strong>${note ? `<p>${note}</p>` : ""}<p>Compare yours with the model answer below.</p></div>
-            <div class="row"><button class="btn good" id="gotIt" type="button">I got it <kbd>G</kbd></button><button class="btn bad" id="missIt" type="button">I missed parts <kbd>M</kbd></button></div>${model}`);
+            <div class="row"><button class="btn good" id="gotIt" type="button">I got it <kbd>G</kbd></button><button class="btn bad" id="missIt" type="button">I missed parts <kbd>M</kbd></button></div>${model(it.test ? ranIn(splice(it.test, it.a), "the model answer") : "")}`);
           $("#gotIt", fbHost).onclick = () => { record(entry, true, "s"); advance(); };
           $("#missIt", fbHost).onclick = () => { record(entry, false, "s"); advance(); };
           $("#gotIt", fbHost).focus({ preventScroll: true });
@@ -1313,7 +1316,7 @@ __TEACHROUND__
           const nextRow = extra => `<div class="row">${extra}<button class="btn" id="nextQ" type="button">${st.i + 1 < q.length ? "Next question" : "See score"} <kbd>Enter</kbd></button></div>`;
           if (r.verdict === "match") {
             record(entry, true, "r");
-            show(`<div class="fb good enter"><strong>Output matched.</strong><p>Compiled here with xcc and run against this card's test: the output matched, line for line. That holds for the test's inputs and says nothing beyond them.${it.ccBlind ? " " + esc(it.ccBlind) : ""}</p></div>${nextRow("")}${model}`);
+            show(`<div class="fb good enter"><strong>Output matched.</strong><p>Compiled here with xcc and run against this card's test: the output matched, line for line. That holds for the test's inputs and says nothing beyond them.${it.ccBlind ? " " + esc(it.ccBlind) : ""}</p>${ranIn(r.src)}</div>${nextRow("")}${model()}`);
             $("#nextQ", fbHost).onclick = advance;
           } else {
             const detail = {
@@ -1329,7 +1332,7 @@ __TEACHROUND__
             // One rule with output cards (D2): a mismatch may be xcc's fault, so it gets the override, once.
             // A compile error, a crash or an endless loop is a miss.
             show(`<div class="fb bad enter"><strong>${title}</strong>${detail}${said}${ranIn(r.src)}</div>
-              ${nextRow(r.verdict === "mismatch" ? `<button class="btn ghost" id="override" type="button">Mine is right — the check is wrong</button>` : "")}${model}`);
+              ${nextRow(r.verdict === "mismatch" ? `<button class="btn ghost" id="override" type="button">Mine is right — the check is wrong</button>` : "")}${model()}`);
             let counted = false;
             const commit = ok => { if (!counted) { counted = true; record(entry, ok, "r"); } };
             if ($("#override", fbHost)) $("#override", fbHost).onclick = () => { commit(true); advance(); };

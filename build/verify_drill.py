@@ -2454,6 +2454,11 @@ def page(course: str) -> None:
                     expect_title = {"right": "OUTPUT MATCHED", "next": "DOES NOT MATCH", "override": "DOES NOT MATCH", "endless": "DID NOT FINISH"}[how]
                     if expect_title not in fb.upper():
                         fail(f"cc: {iid} ({how}) shows {fb[:160]!r}")
+                    # Every verdict opens the program that ran, with the answer in it: the card's text
+                    # may describe data that only the test holds.
+                    folds = pg.locator("#fbHost details.check")
+                    if folds.count() != 1 or text.split("\n")[0].strip() not in folds.first.text_content():
+                        fail(f"cc: {iid} ({how}) shows {folds.count()} test programs, want 1 with the answer in it")
                     if how == "right":
                         # Run again after the verdict is practice: it reports and records nothing.
                         pg.fill("#codeIn", "count = 99;")
@@ -2500,6 +2505,10 @@ def page(course: str) -> None:
             pg.click("#runIt")
             pg.wait_for_selector("#gotIt")
             said = pg.inner_text("#fbHost .fb")
+            folds = pg.locator("#fbHost details.check")
+            if folds.count() != 1 or "The program the model answer ran in" not in folds.first.text_content() \
+                    or raw[cp["right"]]["a"].split("\n")[0].strip() not in folds.first.text_content():
+                fail(f"cc: a self-marked card shows {folds.count()} test programs under the model answer, want 1")
             pg.keyboard.press("g")
             log = store(pg)["log"]
             if "could not start its C compiler here: this browser has no Web Workers. Mark yourself." not in said or log != [[today, cp["right"], 1, 1, "s"]]:
@@ -2524,6 +2533,11 @@ def page(course: str) -> None:
                     geo = pg.evaluate("""() => { const f = document.querySelector('#fbHost .fb').getBoundingClientRect(),
                         n = document.querySelector('#nextQ').getBoundingClientRect(), o = document.querySelector('#override').getBoundingClientRect();
                         return [f.top, Math.max(n.bottom, o.bottom), innerHeight, document.documentElement.scrollWidth - innerWidth]; }""")
+                    pg.click("#fbHost details.check summary")
+                    hid = pg.evaluate("""() => { const p = document.querySelector('#fbHost details.check pre');
+                        return parseFloat(getComputedStyle(p, '::before').width) - parseFloat(getComputedStyle(p).paddingLeft); }""")
+                    if hid > 0:
+                        fail(f"cc: {scheme} {w}x{h}: the IN strip hides {hid:.0f} px of the test program's lines")
                     low = pg.evaluate(CONTRAST, pg.query_selector("#main"))
                     if geo[0] < 0 or geo[1] > geo[2] or geo[3] > 0 or low:
                         fail(f"cc: {scheme} {w}x{h}: verdict top {geo[0]:.0f}, buttons end {geo[1]:.0f} of {geo[2]}, "
