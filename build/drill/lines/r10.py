@@ -110,13 +110,23 @@ LINES: dict[str, str] = {
     r'printf("%s %zu\n", name1, strlen(name1));':
         r"Print the joined text and its length.",
 
-    # Cell 10: strcmp
+    # Cell 10: = on a pointer copies an address
+    r'char s[] = "cat";':
+        r"Make an array that holds its own copy of the text.",
+    r"char *t = s;            /* copies the address, not the letters */":
+        r"Make a pointer `t`. Here `*` in a declaration means `t` holds the address of a `char`. The array name `s` gives the address of its first letter, so `t` points at the letters of `s`. No letter is copied.",
+    r"t[0] = 'b';":
+        r"Change the first letter through `t`. It is the first letter of `s`, because both names lead to the same letters.",
+    r'printf("%s %s\n", s, t);':
+        r"Print the text through both names. They match, which shows that there is only one string.",
+
+    # Cell 11: strcmp
     r'printf("%d %d %d %d\n", strcmp("cat", "cat") == 0, strcmp("cat", "cow") < 0,':
         r"Print test results. `strcmp` returns 0 for equal texts, a negative number if the first comes earlier, and a positive number if it comes later. It compares character by character. Each `==` or `<` test gives 1 for true or 0 for false.",
     r'strcmp("cat", "ca") > 0, strcmp("Zoo", "apple") < 0);':
         r"The same line, continued. A longer text with the same start comes later. A capital letter has a smaller number than a lowercase letter, so `Zoo` comes before `apple`.",
 
-    # Cell 11: == on arrays
+    # Cell 12: == on arrays
     r"// warns: -Warray-compare, -Wtautological-compare":
         r"A comment, not code. It lists the compiler warnings that this cell triggers. The warnings point at the mistake in the next lines.",
     r'char str1[] = "Hello", str2[] = "Hello";':
@@ -126,15 +136,53 @@ LINES: dict[str, str] = {
     r'strcmp(str1, str2) == 0 ? "Equal" : "Unequal");':
         r"The right test. `strcmp` compares the letters, and returns 0 when they all match.",
 
-    # Cell 12: char * and a literal
+    # Cell 13: char * and a literal
     r'char *p = "abc";':
-        r"Make a pointer `p`. Here `*` in a declaration means `p` holds the address of a `char`. It holds the address of the first letter of the text `abc`. The text itself lives in memory the program must not change.",
+        r"Make a pointer `p`. It holds the address of the first letter of the text `abc`. The text itself lives in memory the program must not change.",
     r'printf("%s %s %c\n", p, p + 1, *(p + 2));':
         r"Print from three places. `%s` prints from an address up to the `\0`. `p + 1` is one letter on. `*(p + 2)` is the character at that address, and `%c` prints one character.",
 
-    # Cell 13: library functions by hand
+    # Cell 14: a copy, one step a line
     r"#include <stdio.h>":
         r"Copy in the standard header that declares `printf`. Without it, the compiler does not know `printf`.",
+    r"void copy_index(char dst[], const char src[])":
+        r"Start a copy function that uses an index. `dst` is the text to fill, and `src` is the text to read. An array parameter is an address, so the function writes in the caller's array. `const` promises not to change `src`.",
+    r"int i = 0;":
+        r"Start at slot 0. `i` is made before the loop, because the last line of the function still needs it.",
+    r"while (src[i] != '\0') {":
+        r"Go on while the character at `i` is a real character, not the end marker.",
+    r"dst[i] = src[i];":
+        r"Copy one character to the same slot of the other text.",
+    r"i++;":
+        r"Move on to the next slot.",
+    r"dst[i] = '\0';       /* the loop stopped before copying it */":
+        r"Write the end marker. `i` is now the slot after the last letter. Without this line, `dst` is not a string.",
+    r"void copy_ptr(char *dst, const char *src)":
+        r"Start the same function with pointers. `char *dst` as a parameter means the same as `char dst[]`.",
+    r"while (*src != '\0') {":
+        r"Go on while `src` points at a real character. `*src` is the character at that address.",
+    r"*dst = *src;":
+        r"Copy the character `src` points at into the place `dst` points at.",
+    r"dst++;":
+        r"Move `dst` one place on.",
+    r"src++;":
+        r"Move `src` one place on, so both pointers stay in step.",
+    r"*dst = '\0';":
+        r"Write the end marker. `dst` already points at the place after the last letter.",
+    r"int main(void)":
+        r"Start the program. `main` is where C begins running. `void` says it takes no arguments.",
+    r"char a[8], b[8];":
+        r"Make two arrays of 8 `char`. Each has room for the word and its `\0`.",
+    r'copy_index(a, "cat");':
+        r"Fill `a` with the index version.",
+    r'copy_ptr(b, "dog");':
+        r"Fill `b` with the pointer version.",
+    r'printf("%s %s\n", a, b);':
+        r"Print both copies, to check both functions.",
+    r"return 0;":
+        r"End `main` and report success. 0 means no error.",
+
+    # Cell 15: library functions by hand
     r"int my_strlen(const char *s)":
         r"Start your own `strlen`. The parameter `s` holds the address of the first character. `const` promises the function will not change the text.",
     r"int n = 0;":
@@ -151,18 +199,14 @@ LINES: dict[str, str] = {
         r"Copy one character, then test it. `*src++` reads a character and moves `src` on. `*dst++ =` stores it and moves `dst` on. The test is on the stored character, so the loop stops after it copies the `\0`.",
     r";                        /* copies the '\0' too, then stops */":
         r"An empty body. All the work is in the loop test. The `;` alone is a statement that does nothing.",
-    r"int main(void)":
-        r"Start the program. `main` is where C begins running. `void` says it takes no arguments.",
     r"char buf[16];":
         r"Make an array of 16 `char`, not yet filled. It is large enough for the copy and its `\0`.",
     r'my_strcpy(buf, "pointer");':
         r"Copy the text into `buf`. The function got the address of `buf`, so it fills the caller's array.",
     r'printf("%s %d\n", buf, my_strlen(buf));':
         r"Print the copy and its length, to check both functions.",
-    r"return 0;":
-        r"End `main` and report success. 0 means no error.",
 
-    # Cell 14: ctype.h
+    # Cell 16: ctype.h
     r"#include <ctype.h>":
         r"Copy in the header for character tests: `isalpha`, `isdigit` and `toupper`.",
     r'const char *s = "R2-D2 says hi";':
@@ -178,7 +222,7 @@ LINES: dict[str, str] = {
     r"""printf("%d %d %c\n", letters, digits, toupper('q'));""":
         r"Print both counts, then the capital of `q`. `toupper` returns the capital form of a letter, and `%c` prints it as a character.",
 
-    # Cell 15: a trace exercise
+    # Cell 17: a trace exercise
     r'char s1[] = "beautiful big sky country", s2[] = "how now brown cow";':
         r"Make two arrays with text. The next lines cut, copy and join them at positions inside the text.",
     r'printf("%zu\n", strlen(s1));':
@@ -196,7 +240,7 @@ LINES: dict[str, str] = {
     r'printf("%s\n", s1);':
         r"Print the final `s1`.",
 
-    # Cell 16: escapes
+    # Cell 18: escapes
     r'char try[] = "1234567890\n";':
         r"Make an array that holds ten digits and a new line. `\n` is one character. The compiler adds a `\0` after it.",
     r'char check[100] = "12345678\090";':

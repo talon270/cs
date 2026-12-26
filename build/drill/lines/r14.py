@@ -38,7 +38,7 @@ LINES: dict[str, str] = {
     r"/* … use f … */":
         r"A comment, not code. It marks where the reads or writes go.",
     r"fclose(f);":
-        r"Close the file. Written text can wait in memory, and `fclose` sends it to the file. A program that never closes a file it wrote can lose the end of it.",
+        r"Close the file. Written text can wait in memory, and `fclose` sends it to the file. A program that crashes before this line can lose the end of what it wrote.",
 
     # Cell 3: writing and appending
     r'FILE *f = fopen("marks.txt", "w");':
@@ -70,17 +70,25 @@ LINES: dict[str, str] = {
     r'printf("%d students, average %.2f\n", n, (double)total / n);':
         r"Print the count and the average. `(double)` is a cast. It turns the total into a decimal number first, so the division keeps its decimals. `%.2f` prints two digits after the point.",
 
-    # Cell 4: character by character
+    # Cell 4: print a file, character by character
     r'FILE *f = fopen("t.txt", "w");':
         r"Open a file for writing, so the next lines can put known text in it.",
     r'fputs("one two\nthree\n", f);':
-        r"Write two lines of text. The file now holds a known amount to count.",
+        r"Write two lines of text, so the file holds something to read back.",
     r'f = fopen("t.txt", "r");':
         r"Reopen the file for reading, from the start.",
-    r"int c, chars = 0, lines = 0, words = 0, in_word = 0;":
-        r"Make `c` to hold one character, and four counters at 0. `c` is an `int`, not a `char`, so it can hold the end-of-file value apart from every real character. `in_word` is a flag: 1 while the loop is inside a word.",
-    r"while ((c = fgetc(f)) != EOF) {":
+    r"int c;":
+        r"Make `c` to hold one character. It is an `int`, not a `char`, so it can hold the end-of-file value apart from every real character.",
+    r"while ((c = fgetc(f)) != EOF)":
         r"Read one character per turn, and stop at the end. `fgetc` returns the next character, or `EOF`, a value no character has. The brackets round `c = fgetc(f)` are required, so the read happens before the test.",
+    r"putchar(c);":
+        r"Print that one character on the screen. A new line in the file is a character too, so the lines break in the same places.",
+
+    # Cell 5: count characters, lines and words
+    r"int c, chars = 0, lines = 0, words = 0, in_word = 0;":
+        r"Make `c` as before, three counters at 0, and `in_word`. `in_word` is a flag: 1 while the loop is inside a word.",
+    r"while ((c = fgetc(f)) != EOF) {":
+        r"The same loop as before. The braces hold several steps for each character.",
     r"chars++;":
         r"Count the character.",
     r"if (c == '\n')":
@@ -100,7 +108,7 @@ LINES: dict[str, str] = {
     r'printf("%d lines, %d words, %d characters\n", lines, words, chars);':
         r"Print the three counts.",
 
-    # Cell 5: fgets
+    # Cell 6: fgets
     r'FILE *f = fopen("poem.txt", "w");':
         r"Open a file for writing, so the next line can put known text in it.",
     r'fputs("roses are red\nviolets are blue\n", f);':
@@ -118,7 +126,7 @@ LINES: dict[str, str] = {
     r'printf("%d: %s (%zu)\n", ++n, line, strlen(line));':
         r"Print the line number, the text and its length. `++n` adds 1 to `n` first, then uses the new value, so the first line is number 1. `%zu` is the print code for a length.",
 
-    # Cell 6: fscanf stops at a bad item
+    # Cell 7: fscanf stops at a bad item
     r'FILE *f = fopen("nums.txt", "w");':
         r"Open a file for writing, so the next line can put test data in it.",
     r'fputs("10 20 x 30\n", f);':
@@ -136,7 +144,7 @@ LINES: dict[str, str] = {
     r'printf("%d numbers, sum %d\n", count, sum);':
         r"Print how many numbers were read, and their sum. The numbers after the bad item are never read.",
 
-    # Cell 7: the feof trap
+    # Cell 8: the feof trap
     r'FILE *f = fopen("ab.txt", "w");':
         r"Open a file for writing, so the next line can put test data in it.",
     r'fputs("a\nb\n", f);':
@@ -152,7 +160,7 @@ LINES: dict[str, str] = {
     r'printf("%s", buf);':
         r"Print the line. After the failed read, it prints the old line a second time.",
 
-    # Cell 8: argc and argv
+    # Cell 9: argc and argv
     r"// args: in.txt 5 -v":
         r"A comment, not code. It shows the words typed after the program name when you start it.",
     r"#include <stdio.h>":
@@ -174,7 +182,7 @@ LINES: dict[str, str] = {
     r"return 0;":
         r"End `main` and report success. 0 means no error.",
 
-    # Cell 9: exit status and stderr
+    # Cell 10: exit status and stderr
     r"#include <string.h>":
         r"Copy in the header that declares `strerror`.",
     r"#include <errno.h>":

@@ -36,8 +36,8 @@ from machines import (START_NOTE, T, Plate, Proof, card, cell, chest, chest_fram
 LESSON = Path(__file__).resolve().parent.parent / "learn" / "r10.html"
 CELLS = [html.unescape(c) for c in re.findall(r'<pre class="code"><code>(.*?)</code></pre>',
                                                LESSON.read_text(encoding="utf-8"), re.S)]
-if len(CELLS) != 16:
-    raise ValueError(f"learn/r10.html holds {len(CELLS)} code cells, not the 16 these plates read")
+if len(CELLS) != 18:
+    raise ValueError(f"learn/r10.html holds {len(CELLS)} code cells, not the 18 these plates read")
 
 NEXT = "The highlighted line runs next."
 ONE_LINE = ("The for header is on one line, as the lesson writes it: gdb stops once per line, so the start, the "
@@ -450,7 +450,7 @@ LIB_PLATE = Plate(
 # --- 6 · strcmp, and why == fails ------------------------------------------------------------
 
 ZOO = 'char w1[] = "Zoo", w2[] = "apple";\nprintf("%d\\n", strcmp(w1, w2) < 0);'
-CMP = Proof((CELLS[10], ZOO), trace=True)
+CMP = Proof((CELLS[11], ZOO), trace=True)
 CMP_X, CMP_DX, CMP_N, CMP_Y = 104, 48, 6, (32, 150)    # chest k of a row at CMP_X + CMP_DX * k
 
 
@@ -544,7 +544,7 @@ CMP_PLATE = Plate(
 
 LIT_LINES = ['char s[] = "abc";', 'char *p = "abc";', "s[0] = 'x';", 'printf("%s %zu %zu\\n", s, sizeof s, sizeof p);']
 LIT_WRITE = ['char *p = "abc";', "p[0] = 'x';"]
-LIT = Proof((CELLS[11], "\n".join(LIT_LINES), "\n".join(LIT_WRITE)), sanitize=(False, False, "address"))
+LIT = Proof((CELLS[12], "\n".join(LIT_LINES), "\n".join(LIT_WRITE)), sanitize=(False, False, "address"))
 
 
 def lit_draw(runs: list) -> str:
@@ -566,7 +566,7 @@ def lit_draw(runs: list) -> str:
 
 def lit_readout(runs: list) -> str:
     read, copy, write = runs
-    return (listing(CELLS[11].split("\n"), prefix="R") + out_box(None, read["out"])
+    return (listing(CELLS[12].split("\n"), prefix="R") + out_box(None, read["out"])
             + listing(LIT_LINES, prefix="S") + out_box(None, copy["out"]) + listing(LIT_WRITE, prefix="W")
             + el("p", None, f"AddressSanitizer: {asan_fault(write['report'])}", "err")
             + '<p class="legend">The third program ran under ASan. On Linux the literal sits in memory the program '
@@ -584,9 +584,9 @@ LIT_PLATE = Plate(
 
 # --- 8 · writing strlen and strcpy: your own machines, stepped --------------------------------
 
-MINE_LINES = CELLS[12].split("\n")
-MINE = Proof(CELLS[12], trace=True)
-MINE_WORD = re.search(r'my_strcpy\(buf, "(\w+)"\)', CELLS[12]).group(1)
+MINE_LINES = CELLS[14].split("\n")
+MINE = Proof(CELLS[14], trace=True)
+MINE_WORD = re.search(r'my_strcpy\(buf, "(\w+)"\)', CELLS[14]).group(1)
 MINE_X, MINE_DX, MINE_SHOWN, MINE_BUF = 12, 39, 10, 16    # byte k of each row at MINE_X + MINE_DX * k
 MINE_LIT_Y, MINE_BUF_Y = 84, 214                           # the two rails: the literal's, buf's
 
@@ -681,7 +681,7 @@ MINE_PLATE = Plate(
 
 # --- 9 · ctype.h: filters over one row of letters ---------------------------------------------
 
-CT_WORD = re.search(r'const char \*s = "(.*?)";', CELLS[13]).group(1)
+CT_WORD = re.search(r'const char \*s = "(.*?)";', CELLS[15]).group(1)
 CT_TESTS = ("isalpha", "isdigit", "isspace")
 CT_LOOP = '    for (int i = 0; s[i]; i++)\n'
 CT_CODE = ("#include <stdio.h>\n#include <ctype.h>\n\nint main(void)\n{\n"
@@ -689,7 +689,7 @@ CT_CODE = ("#include <stdio.h>\n#include <ctype.h>\n\nint main(void)\n{\n"
            + "".join(f'{CT_LOOP}        printf("%d", {t}((unsigned char)s[i]) != 0);\n    printf("\\n");\n'
                      for t in CT_TESTS)
            + f'{CT_LOOP}        putchar(toupper((unsigned char)s[i]));\n    printf("\\n");\n    return 0;\n}}')
-CTYPE = Proof((CELLS[13], CT_CODE))
+CTYPE = Proof((CELLS[15], CT_CODE))
 CT_SAY = {"isalpha": "isalpha: is it a letter?", "isdigit": "isdigit: is it '0' to '9'?",
           "isspace": "isspace: is it a space?", "toupper": "toupper: its capital, or itself"}
 CT_X, CT_DX = 9, 30          # chest k at CT_X + CT_DX * k, 28 wide

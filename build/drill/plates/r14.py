@@ -34,10 +34,10 @@ from machines import (NL, START_NOTE, T, Plate, Proof, belt, card, chest, chest_
 
 LESSON = Path(__file__).resolve().parent.parent / "learn" / "r14.html"
 CELLS = [html.unescape(c) for c in re.findall(r'<pre class="code"><code>(.*?)</code></pre>',
-                                               # Idea 9, binary files, has no plate: its cells come after these nine.
+                                               # Idea 9, binary files, has no plate: its cells come after these ten.
                                                LESSON.read_text(encoding="utf-8").split('<h3 data-id="r14.binary">')[0], re.S)]
-if len(CELLS) != 9:
-    raise ValueError(f"learn/r14.html holds {len(CELLS)} code cells, not the 9 these plates read")
+if len(CELLS) != 10:
+    raise ValueError(f"learn/r14.html holds {len(CELLS)} code cells, not the 10 these plates read")
 
 NEXT = "The highlighted line runs next."
 
@@ -211,9 +211,9 @@ WRITE_PLATE = Plate(
 # --- 4 · fgetc: EOF needs an int chest ----------------------------------------------------------------
 
 FG_FILL = 'fputs("one two\\nthree\\n", f);'
-if FG_FILL not in CELLS[3] or "int c, chars = 0" not in CELLS[3]:
+if FG_FILL not in CELLS[4] or "int c, chars = 0" not in CELLS[4]:
     raise ValueError("r14.fgetc: the lesson's wc cell changed")
-FG_INT = CELLS[3].replace(FG_FILL, 'fputs("one two\\n", f);\nfputc(255, f);\nfputs("three\\n", f);')
+FG_INT = CELLS[4].replace(FG_FILL, 'fputs("one two\\n", f);\nfputc(255, f);\nfputs("three\\n", f);')
 FG_CHAR = FG_INT.replace("int c, chars = 0", "char c; int chars = 0")   # one line: the listing varies only it
 FG_DECL = line_of(FG_INT.split("\n"), "int c, chars = 0")
 FG = Proof((FG_INT, FG_CHAR), trace=True)
@@ -283,7 +283,7 @@ FG_PLATE = Plate(
 
 # --- 5 · fgets and fscanf -----------------------------------------------------------------------------
 
-LN = Proof((CELLS[4], CELLS[5]))
+LN = Proof((CELLS[5], CELLS[6]))
 LN_ROWS = 2
 LN_LINES = max(len(c.split("\n")) for c in LN.codes())
 
@@ -334,8 +334,8 @@ LN_PLATE = Plate(
 
 # --- 6 · the feof trap ------------------------------------------------------------------------------------
 
-EOF_LINES = CELLS[6].split("\n")
-EOF_P = Proof(CELLS[6], trace=True)
+EOF_LINES = CELLS[7].split("\n")
+EOF_P = Proof(CELLS[7], trace=True)
 E = {t: line_of(EOF_LINES, t) for t in ('FILE *f = fopen("ab.txt", "w")', 'fputs(', 'f = fopen("ab.txt", "r")',
                                           "char buf[16];", "while (!feof(f))", "fgets(", 'printf("%s"')}
 E_IF1, E_IF2 = line_of(EOF_LINES, "if (f == NULL)"), line_of(EOF_LINES, "if (f == NULL)", 1)
@@ -445,8 +445,8 @@ EOF_PLATE = Plate(
 
 # --- 7 · command-line arguments ----------------------------------------------------------------------
 
-ARG_LISTS = (tuple(re.search(r"// args: (.*)", CELLS[7]).group(1).split()), (), ("in.txt",))
-ARGS = Proof(CELLS[7], args=ARG_LISTS)
+ARG_LISTS = (tuple(re.search(r"// args: (.*)", CELLS[8]).group(1).split()), (), ("in.txt",))
+ARGS = Proof(CELLS[8], args=ARG_LISTS)
 ARG_PLACES = 4
 ARG_LABELS = ("in.txt 5 -v", "no arguments", "in.txt")
 
@@ -502,7 +502,7 @@ ARGS_PLATE = Plate(
     "Items on a belt keep their kind. Every argument is a string, even 5, and argv[0] is the name the program "
     "was started by, so argc counts it.",
     ARGS, args_draw, args_states,
-    lambda runs: (listing(CELLS[7].split("\n")) + out_box() + el("p", "note", "", "note")
+    lambda runs: (listing(CELLS[8].split("\n")) + out_box() + el("p", "note", "", "note")
                   + '<p class="legend">Each button is the words after the program\'s name. argv[0] shows (name): '
                     "this run's was a temporary path, so the plate does not print it. A chest that is not drawn "
                     "does not exist on that command line.</p>"))
@@ -510,8 +510,8 @@ ARGS_PLATE = Plate(
 
 # --- 8 · exit status and error messages ----------------------------------------------------------------
 
-EXIT_LINES = CELLS[8].split("\n")
-EXIT = Proof(CELLS[8], files=((), (("no-such-file.txt", ""),)))
+EXIT_LINES = CELLS[9].split("\n")
+EXIT = Proof(CELLS[9], files=((), (("no-such-file.txt", ""),)))
 
 
 def exit_states(runs: list) -> dict:

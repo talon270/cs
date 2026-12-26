@@ -105,6 +105,12 @@ strcpy(name2, "Roy");
 strcat(name1, name2);
 printf("%s %zu\n", name1, strlen(name1));</code></pre><pre class="out"><code>Amit Roy 8</code></pre>
 <p>A string assignment like <code>name1 = "Amit";</code> does not compile, for round 6's reason: arrays cannot be assigned. strcpy is the assignment.</p>
+<p>With a pointer on the left, <code>=</code> does compile, but it copies only an address:</p>
+<pre class="code"><code>char s[] = "cat";
+char *t = s;            /* copies the address, not the letters */
+t[0] = 'b';
+printf("%s %s\n", s, t);</code></pre><pre class="out"><code>bat bat</code></pre>
+<p>There is one string here, with two names, so a change through t shows in s. For a second string, make a second array and use strcpy.</p>
 <h4 class="part">The rule</h4>
 <p><code>strcpy(dst, src)</code> needs <code>strlen(src) + 1</code> bytes in dst; <code>strcat(dst, src)</code> needs room for both strings plus one. Use strcpy where you would want <code>=</code>: arrays cannot be assigned.</p>
 
@@ -148,6 +154,39 @@ printf("%s %s %c\n", p, p + 1, *(p + 2));</code></pre><pre class="out"><code>abc
 <p>Your own strcpy and strlen are two pointers moving along rows, like trains on rails. In my_strcpy, src moves along the literal and dst along buf, one byte a pass, and the loop ends just after it has copied the block. In my_strlen, s moves along buf and n counts the passes until s meets the block.</p>
 <h4 class="part">The C</h4>
 <p>The deck shows the library's versions; they are round 8's pointer idioms. Exam papers ask you to write them.</p>
+<p>Start with the copy, one step a line. These two functions do the same job, the first with an index and the second with pointers:</p>
+<pre class="code"><code>#include &lt;stdio.h&gt;
+
+void copy_index(char dst[], const char src[])
+{
+    int i = 0;
+    while (src[i] != '\0') {
+        dst[i] = src[i];
+        i++;
+    }
+    dst[i] = '\0';       /* the loop stopped before copying it */
+}
+
+void copy_ptr(char *dst, const char *src)
+{
+    while (*src != '\0') {
+        *dst = *src;
+        dst++;
+        src++;
+    }
+    *dst = '\0';
+}
+
+int main(void)
+{
+    char a[8], b[8];
+    copy_index(a, "cat");
+    copy_ptr(b, "dog");
+    printf("%s %s\n", a, b);
+    return 0;
+}</code></pre><pre class="out"><code>cat dog</code></pre>
+<p>Both loops test a character before they copy it. They stop at the <code>'\0'</code> without copying it, so the last line of each function writes it. In an exam, the index version is enough unless the question asks for pointers.</p>
+<p>The short form puts the copy, both moves and the test in one line. This program uses it for <code>my_strcpy</code>, and has a <code>my_strlen</code> too:</p>
 <pre class="code"><code>#include &lt;stdio.h&gt;
 
 int my_strlen(const char *s)
@@ -171,9 +210,9 @@ int main(void)
     printf("%s %d\n", buf, my_strlen(buf));
     return 0;
 }</code></pre><pre class="out"><code>pointer 7</code></pre>
-<p>In <code>my_strcpy</code>, the assignment copies a character and its value is that character; the loop stops after copying the <code>'\0'</code>. The deck's exercise 4 does the length with an index: <code>while (str[i++] != '\0'); return --i;</code> — the <code>--i</code> undoes the one extra step the post-increment took past the terminator.</p>
+<p>In <code>my_strcpy</code>, the assignment copies a character and its value is that character. The test comes after the copy, so the loop copies the <code>'\0'</code> itself, then stops, and needs no last line. The deck's exercise 4 does the length with an index: <code>while (str[i++] != '\0'); return --i;</code> — the <code>--i</code> undoes the one extra step the post-increment took past the terminator.</p>
 <h4 class="part">The rule</h4>
-<p>A copy loop must copy the <code>'\0'</code> too. <code>while ((*dst++ = *src++) != '\0');</code> does, because it tests each character after copying it. A length loop counts the characters before the <code>'\0'</code>.</p>
+<p>A copy must end with the <code>'\0'</code>. Write it after the loop, or use <code>while ((*dst++ = *src++) != '\0');</code>, which tests each character after copying it and so copies the <code>'\0'</code> too. A length loop counts the characters before the <code>'\0'</code>.</p>
 
 <h3>9. Character tests: ctype.h</h3>
 <!--plate:r10.ctype-->

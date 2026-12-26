@@ -37,7 +37,8 @@ fclose(f);</code></pre>
 <tr><td><code>"w"</code></td><td>writing</td><td><b>emptied first</b></td><td>created</td></tr>
 <tr><td><code>"a"</code></td><td>appending</td><td>writes go at the end</td><td>created</td></tr>
 <tr><td><code>"r+"</code></td><td>reading and writing</td><td>kept</td><td>NULL</td></tr></table>
-<p><b>Always check for NULL.</b> fopen fails for ordinary reasons — a typo in the name, a missing folder, no permission — and handing a NULL <code>FILE *</code> to any file function is undefined behaviour and usually crashes. <code>fclose</code> writes out anything still buffered (text you wrote that waits in memory, in a buffer, until <code>fclose</code> or a full buffer sends it to the file) and releases the file; a program that writes a file and never closes it can lose the last part of what it wrote.</p>
+<p><b>Always check for NULL.</b> fopen fails for ordinary reasons — a typo in the name, a missing folder, no permission — and handing a NULL <code>FILE *</code> to any file function is undefined behaviour and usually crashes.</p>
+<p><code>fclose</code> does two jobs. Text you write waits in memory first, in a <b>buffer</b>, and <code>fclose</code> sends what is left there to the file. Then it releases the file. A program that crashes before <code>fclose</code> can lose the last part of what it wrote.</p>
 <div class="warn"><b><code>"w"</code> erases the file the moment it opens.</b> Opening an existing file with "w" by mistake — when you meant "a" or "r" — deletes its contents before your program has written anything.</div>
 <h4 class="part">The rule</h4>
 <p>Check every fopen against NULL before the first read or write, and fclose every file you open. Choose the mode with care: <code>"w"</code> empties the file.</p>
@@ -79,6 +80,21 @@ printf("%d students, average %.2f\n", n, (double)total / n);</code></pre><pre cl
 <p>fgetc takes one byte off the belt per call and hands it over as a number. When the belt is empty it hands over EOF instead, a value that no byte has. Only an int chest holds every byte and EOF apart: in a char chest, one byte and EOF look the same.</p>
 <h4 class="part">The C</h4>
 <p><code>fgetc(f)</code> (or <code>getc</code>) returns the next character as an <b><code>int</code></b>, or <code>EOF</code> — a negative value, −1 here — when the file is finished. It must be an int: EOF has to differ from every one of the 256 possible bytes, and a <code>char</code> cannot hold 257 different values.</p>
+<p>This program makes a small file, then prints it one character at a time:</p>
+<pre class="code"><code>FILE *f = fopen("t.txt", "w");
+if (f == NULL) return 1;
+fputs("one two\nthree\n", f);
+fclose(f);
+
+f = fopen("t.txt", "r");
+if (f == NULL) return 1;
+int c;
+while ((c = fgetc(f)) != EOF)
+    putchar(c);
+fclose(f);</code></pre><pre class="out"><code>one two
+three</code></pre>
+<p>Read the condition from the inside out. <code>fgetc(f)</code> takes one character. <code>c =</code> stores it. <code>!= EOF</code> asks whether there was one to take. The brackets round <code>c = fgetc(f)</code> are required: without them, <code>!=</code> binds first and c gets 1 or 0.</p>
+<p>The next program keeps the same loop and counts instead of printing. <code>in_word</code> remembers whether the last character was part of a word:</p>
 <pre class="code"><code>FILE *f = fopen("t.txt", "w");
 if (f == NULL) return 1;
 fputs("one two\nthree\n", f);
@@ -100,7 +116,7 @@ while ((c = fgetc(f)) != EOF) {
 }
 fclose(f);
 printf("%d lines, %d words, %d characters\n", lines, words, chars);</code></pre><pre class="out"><code>2 lines, 3 words, 14 characters</code></pre>
-<p>That is the Unix <code>wc</code> command in twenty lines. The brackets in <code>(c = fgetc(f)) != EOF</code> are required: without them, <code>!=</code> binds first and c gets 1 or 0.</p>
+<p>That is the Unix <code>wc</code> command in twenty lines.</p>
 <h4 class="part">The rule</h4>
 <p>Keep fgetc's result in an <code>int</code>, and loop on <code>(c = fgetc(f)) != EOF</code>, brackets included.</p>
 
