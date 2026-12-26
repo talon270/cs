@@ -426,13 +426,19 @@ ITEMS = [
          line=_ln(POP_TO_EMPTY, "struct cell *it = rear->next;")),
 
     # ---- one line is wrong ------------------------------------------------
-    dict(id="r04.add-rear", see="r04.ring-ops", t="fixline", code=ADD_REAR,
+    dict(id="r04.add-rear", see="r04.ring-ops", t="fixline", 
+         q="<code>add_rear</code> puts a node at the rear of the ring. The program should print <code>10 20 30</code>. One line is wrong.",
+         code=ADD_REAR,
          bad=_ln(ADD_REAR, "nd->next = *end;"), fix="nd->next = (*end)->next;", alt=[],
          expect="10 20 30", broken=dict(stdout="20 30 20")),
-    dict(id="r04.put-after", see="r04.dins", t="fixline", code=PUT_AFTER,
+    dict(id="r04.put-after", see="r04.dins", t="fixline", 
+         q="<code>put_after</code> puts the node <code>nd</code> straight after <code>at</code>. The walk back from the last node should print <code>3 9 2 1</code>. One line is wrong.",
+         code=PUT_AFTER,
          bad=_ln(PUT_AFTER, "at->next->prev = at;"), fix="at->next->prev = nd;", alt=[],
          expect="3 9 2 1", broken=dict(stdout="3 2 1")),
-    dict(id="r04.lap-end", see="r04.ring-guard", t="fixline", code=LAP,
+    dict(id="r04.lap-end", see="r04.ring-guard", t="fixline", 
+         q="<code>show</code> prints each node of the ring once. The program should print <code>10 20 30</code>. One line is wrong.",
+         code=LAP,
          bad=_ln(LAP, "} while (it != rear);"), fix="} while (it != rear->next);", alt=[],
          expect="10 20 30", broken=dict(stdout="10 20")),
 

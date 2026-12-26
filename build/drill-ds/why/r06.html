@@ -72,16 +72,16 @@
 </section>
 <section data-id="r06.code-at-depth">
 <p><b>The idea.</b> The nodes <code>d</code> edges below <code>t</code> are the nodes <code>d - 1</code> edges below its children.</p>
-<p>At <code>d == 0</code> the node itself is the answer, 1. The empty tree gives 0 at any depth. TL has 1, 2, 3, 3 and 0 nodes at depths 0 to 4.</p>
+<p>At <code>d == 0</code> the node itself is the answer, 1. The empty tree gives 0 at any depth. The test's tree, with root K, has 1, 2, 3, 3 and 0 nodes at depths 0 to 4.</p>
 </section>
 <section data-id="r06.push-order">
 <p><b>The idea.</b> A stack gives back the last thing put on it. Here the right child goes on last, so it comes off first.</p>
 <p>The order is node, right, left. K; then R, its child D and then N; and only then F, which has waited at the bottom of the pile since the first turn; then B, G, S and P. For true pre-order, put the right child on first.</p>
 </section>
 <section data-id="r06.held-count">
-<p><b>The idea.</b> After a node is taken off, <code>held</code> counts the nodes above it that still wait to be printed.</p>
+<p><b>The idea.</b> After a node is taken off, <code>held</code> counts the nodes above it in the tree that still wait to be printed.</p>
 <table><tr><th>Printed</th><th>Still on the pile</th></tr><tr><td>P</td><td>F, so 1</td></tr><tr><td>F</td><td>nothing, so 0</td></tr><tr><td>S</td><td>B, so 1</td></tr><tr><td>B</td><td>0</td></tr><tr><td>G</td><td>0</td></tr></table>
-<p>F is taken off before the loop goes to its right side, so B and G do not wait under it. This tree is the left half of the one in the other cards, so F is its root.</p>
+<p>F is taken off before the loop goes to its right side, so B and G do not wait under it.</p>
 </section>
 <section data-id="r06.fix-done">
 <p><b>The idea.</b> The question at the top node is "is my <i>right</i> side still to do?". So compare the right child with <code>done</code>.</p>

@@ -8,23 +8,24 @@
 </section>
 <section data-id="r13.zigzag">
 <p><b>The idea.</b> A zig-zag, left then right, needs a double rotation, and the middle key ends on top.</p>
-<p>After 50 and 20, inserting 35 puts it right of 20. 50 has factor +2 and its left child 20 has factor −1: a left-right case. A left rotation at 20 makes 35 the left child of 50 with 20 under it; a right rotation at 50 lifts 35 to the root. The proof counts two rotations and prints 35 20 50. One right rotation alone would make 20 the root with factor −2, still unbalanced.</p>
+<p>After 50 and 20, inserting 35 puts it right of 20. 50 has factor +2 and its left child 20 has factor −1: a left-right case. A left rotation at 20 makes 35 the left child of 50 with 20 under it; a right rotation at 50 lifts 35 to the root. That is two rotations, and the tree is 35 20 50 in pre-order. One right rotation alone would make 20 the root with factor −2, still unbalanced.</p>
 </section>
 <section data-id="r13.fewest-four">
 <p><b>The idea.</b> The thinnest AVL tree of height h has one subtree of height h − 1 and one of h − 2, each as thin as possible: N(h) = 1 + N(h − 1) + N(h − 2).</p>
-<p>N(0) = 1, N(1) = 2, N(2) = 1 + 2 + 1 = 4, N(3) = 1 + 4 + 2 = 7, N(4) = 1 + 7 + 4 = 12. 31 is the most nodes a tree of height 4 can hold (the perfect tree), 16 is 2⁴, and 9 is a guess from adding N(3) and 2.</p>
+<p>N(0) = 1, N(1) = 2, N(2) = 1 + 2 + 1 = 4, N(3) = 1 + 4 + 2 = 7, N(4) = 1 + 7 + 4 = 12. 31 is the most nodes a tree of height 4 can hold (the perfect tree), 16 is 2⁴, and 9 is 7 + 2: it adds N(1) where N(2) = 4 belongs, and forgets the root.</p>
 </section>
 <section data-id="r13.avl-claims">
 <p><b>The idea.</b> An AVL tree is a BST that keeps every balance factor in −1 to 1, and one repair after an insert restores the subtree's old height.</p>
-<p>True: the in-order walk printed the ten keys sorted, as it must for any BST. False: over 70 inserts, the most rebalances any one insert needed was 1, a single or a double rotation. That one fix gives the subtree its old height back, so nothing above it changes. True: after each of 70 inserts, every node was within −1 to 1. False: 15 sorted keys gave height 3, not 14; that is the plain BST's worst case. False: a leaf has factor 0 and no children, so a 0 does not mean two children.</p>
+<p>True: an AVL tree is a BST, and an in-order walk of any BST prints the keys in order. False: one insert needs at most one repair, a single or a double rotation. That repair gives the subtree its old height back, so nothing above it changes. True: each insert checks every node from the new leaf up to the root and repairs the one that broke the rule. False: 1 to 15 in order give an AVL tree of height 3. Height 14 is what a plain BST gives. False: a leaf has factor 0 and no children, so a 0 does not mean two children.</p>
 </section>
 <section data-id="r13.rotate-claims">
 <p><b>The idea.</b> A rotation lifts one node, moves one subtree across, and keeps the in-order sequence.</p>
-<p>True: after <code>turn_right</code>, the root is the old left child. True: 30, the old right subtree of 20, became 40's left subtree. False: the in-order walk printed 10 20 30 40 50 before and after. True: computing <code>up</code>'s height first used <code>top</code>'s stale height 2 and gave 3; recomputing after <code>top</code> was fixed gave 2. True: top's right subtree, 50, is the same node before and after.</p>
+<p>Take 40 over 20 and 50, with 10 and 30 under 20. Turn right at 40, so <code>top</code> is 40 and <code>up</code> is 20.</p>
+<p>True: 20 is now the root. True: 30 was the right child of 20 and is now the left child of 40. False: the in-order walk is 10 20 30 40 50 before and after. True: 40 now has height 1. Work out 20 first and you use the old height of 40, 2, and get 3 in place of 2. True: 50 is still the right child of 40.</p>
 </section>
 <section data-id="r13.height-claims">
 <p><b>The idea.</b> N(h), the fewest nodes of height h, is 1, 2, 4, 7, 12, 20: it bounds the height from above, and the perfect tree bounds the node count from above.</p>
-<p>True: N(4) = 12, so 12 nodes can reach height 4. True: N(5) = 20. True: height 4 needs at least 12 nodes, so 7 cannot reach it; 7 nodes reach at most height 3. True: a perfect tree has every factor 0, and the proof built one and found every node within −1 to 1. True: 12 nodes at height 4 is above log₂ 12 ≈ 3.58. The AVL bound is about 1.44 log₂ n, not log₂ n. All five statements are true.</p>
+<p>True: N(4) = 12, so 12 nodes can reach height 4. True: N(5) = 20. True: height 4 needs at least 12 nodes, so 7 cannot reach it; 7 nodes reach at most height 3. True: a perfect tree has every factor 0. True: 12 nodes at height 4 is above log₂ 12 ≈ 3.58. The AVL bound is about 1.44 log₂ n, not log₂ n. All five statements are true.</p>
 </section>
 <section data-id="r13.left-turn">
 <p><b>The idea.</b> A left rotation lifts the right child; the lifted node's left subtree moves across to the old root's right.</p>
@@ -60,7 +61,7 @@
 </section>
 <section data-id="r13.code-fewest">
 <p><b>The idea.</b> N(h) = 1 + N(h − 1) + N(h − 2), with N(−1) = 0 and N(0) = 1.</p>
-<p>The test prints h from −1 to 9: 0 1 2 4 7 12 20 33 54 88 143. Without the base case for h &lt; 0, <code>fewest(1)</code> calls <code>fewest(-1)</code>, which never stops. Starting at N(1) = 1 counts a two-node tree as height 0.</p>
+<p>The test prints h from −1 to 9: 0 1 2 4 7 12 20 33 54 88 143. Without the base case for h &lt; 0, <code>fewest(1)</code> calls <code>fewest(-1)</code>, which never stops. N(1) = 1 is the slip of counting levels: a single node has height 0 here, so height 1 needs 2 nodes.</p>
 </section>
 <section data-id="r13.code-is-tilted">
 <p><b>The idea.</b> The balance factor is one subtraction of stored heights, and the rule allows −1, 0 and 1.</p>
@@ -68,11 +69,13 @@
 </section>
 <section data-id="r13.del-flat">
 <p><b>The idea.</b> After a delete, the heavy child can have factor 0, and then one single rotation repairs the node.</p>
-<p>The tree before the delete is 86 49 18 53 96 in pre-order. 86 has two children, so 96, the smallest key of its right subtree, takes its place, and the right subtree is empty. The root has factor +2 (49's subtree has height 1, the right side −1), and 49 has two leaf children, so its factor is 0. A right rotation at the root lifts 49: 49 18 96 53, and the proof counts one rotation. The option 53 49 18 96 is what a double rotation (the left-right case) would give. That tree is balanced too, but the repair does not make it: the child's factor is 0, not −1, so the repair is one single rotation. 96 49 18 53 is the tree with no repair; 18 49 53 96 is the in-order walk.</p>
+<p>The tree before the delete is 86 49 18 53 96 in pre-order. 86 has two children, so 96, the smallest key of its right subtree, takes its place, and the right subtree is empty. The root has factor +2 (49's subtree has height 1, the right side −1), and 49 has two leaf children, so its factor is 0. A right rotation at the root lifts 49: 49 18 96 53. The option 53 49 18 96 is what a double rotation (the left-right case) would give. That tree is balanced too, but the repair does not make it: the child's factor is 0, not −1, so the repair is one single rotation. 96 49 18 53 is the tree with no repair; 18 49 53 96 is the in-order walk.</p>
 </section>
 <section data-id="r13.del-claims">
 <p><b>The idea.</b> A delete is repaired on the way up like an insert, but the repair may shrink the subtree, so it may go on at the next level.</p>
-<p>True: deleting the leaf 24 made one node need a repair (the proof counts 1). True: with a left child of factor 0, one rotation was counted, the root became 49, and every node was within −1 to 1. False: in the thinnest tree of height 4, deleting 40 needed 2 repairs and 2 rotations, at two levels. False: deleting 47 took the tree from height 3 to height 2, so the repaired subtree was shorter than before. True: after each of 60 deletes from a 60-insert tree, every node was within −1 to 1.</p>
+<p>Take 47 over 28 and 61, with 24 under 28, 58 and 70 under 61, and 78 under 70. Delete the leaf 24. 47 now has factor −2, and one left rotation puts 61 on top.</p>
+<p>True: that delete of a leaf gave a node factor −2. False: the height was 3 and is now 2, so a repair can leave the subtree shorter. False: a node above a subtree that became shorter can then break the rule too, so one delete can need a repair at more than one level.</p>
+<p>True: take 86 over 49 and 96, with 18 and 53 under 49, and delete 96. 86 has factor +2 and its left child 49 has factor 0. One right rotation puts 49 on top, and every factor is −1, 0 or 1. True: the delete checks every node on the way back to the root, so none is left with factor +2 or −2.</p>
 </section>
 <section data-id="r13.del-trace">
 <p><b>The idea.</b> Delete the key by the BST rule, then repair each node from the bottom up from its stored heights.</p>

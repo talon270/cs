@@ -31,7 +31,7 @@
 <p>The pivot is 36. <code>lft</code> stops at 71 (index 1), <code>rgt</code> at 29 (index 7): swap 1 and 7. Then <code>lft</code> passes 14 and stops at 58 (index 3); <code>rgt</code> passes 45 and 90 and stops at 22 (index 4): swap 3 and 4. The pointers cross with <code>rgt</code> at 3. The pivot swaps with index 3, giving <code>22 29 14 36 58 90 45 71 63</code>.</p>
 </section>
 <section data-id="r11.quick-rows">
-<p><b>The idea.</b> Each printed line is a pivot that has found its final place; the pivot, then the whole left side, then the right.</p>
+<p><b>The idea.</b> Each printed line is a pivot that has found its final place. The pivot prints first. Then the whole left side runs, and then the right.</p>
 <p>The first pivot is 44: <code>9 18 35 27 44 51 63</code>, with 44 at index 4. The left side <code>[0, 4)</code> has the pivot 9, which stays at index 0. Its right side <code>[1, 4)</code> has the pivot 18 at index 1, and then <code>[2, 4)</code> has the pivot 35 at index 3. The right side of 44 is <code>[5, 7)</code>, with the pivot 51 at index 5. Ranges of a single value, 27 and 63, never print.</p>
 </section>
 <section data-id="r11.few-args">

@@ -12,11 +12,11 @@
 </section>
 <section data-id="r12.true-stmt">
 <p><b>The idea.</b> Chaining stores keys in lists outside the table, so it is the only scheme here whose load factor can pass 1.</p>
-<p>Nine keys went into 4 buckets and all nine stayed in their chains: L = 2.25. Open addressing stores every key in a cell, so n cannot exceed M. Marking a deleted cell EMPTY hides every key that was placed behind it: in the check, searching for 40 after cell 6 was emptied gave −1 although 40 is in the table. Quadratic probing removes primary clustering and keeps secondary clustering, because keys with one home follow one sequence.</p>
+<p>Put nine keys in 4 buckets, and all nine stay in their chains: L = 9 / 4 = 2.25. Open addressing stores every key in a cell, so n cannot exceed M. Marking a deleted cell EMPTY hides every key that was placed behind it: in a table of 7 cells, 19, 26 and 40 all have home 5 and take cells 5, 6 and 0. Mark cell 6 EMPTY, and a search for 40 stops there and reports it absent, although it is in cell 0. Quadratic probing removes primary clustering and keeps secondary clustering, because keys with one home follow one sequence.</p>
 </section>
 <section data-id="r12.hash-basics">
 <p><b>The idea.</b> A collision is two keys in one slot. It can happen in a roomy table, it is certain in a crowded one, and a hash function never gives one key two slots.</p>
-<p>7 and 11 both leave slot 3 under mod 4: the first statement is true. 21 keys cannot fit 20 slots one each, so one slot holds two (the count in the check reached 2). 6 and 26 share slot 6 in a table of 10 slots and 2 keys, so spare slots do not prevent a collision. A good hash function is deterministic: <code>slot_of(47)</code> gave 10 both times, and a function that moved a key between lookups would lose it. In C, <code>-17 % 6</code> is −5, so a negative key can give a negative remainder. It does not always: <code>-18 % 6</code> is 0, because 18 is a multiple of 6. That is why the statement says <i>can be</i>.</p>
+<p>7 and 11 both leave slot 3 under mod 4: two different keys can share a slot. 21 keys cannot fit 20 slots one each, so one slot holds two. 6 and 26 share slot 6 in a table of 10 slots and 2 keys, so spare slots do not prevent a collision. A good hash function is deterministic: the same key always gives the same slot. A function that moved a key between lookups would lose it. In C, <code>-17 % 6</code> is −5, so a negative key can give a negative remainder. It does not always: <code>-18 % 6</code> is 0, because 18 is a multiple of 6. That is why the statement says <i>can be</i>.</p>
 </section>
 <section data-id="r12.probe-claims">
 <p><b>The idea.</b> Work each scheme through the keys in order, then test each statement against the table it makes.</p>
@@ -24,7 +24,11 @@
 </section>
 <section data-id="r12.chain-claims">
 <p><b>The idea.</b> Chaining costs by the length of one chain, so insert at the front never walks, a miss walks one chain, and a resize touches every key.</p>
-<p>A front insert changes the head only: inserting 71 into a bucket holding 53 and four others made 71 the head with 53 behind it, whatever the length. A search for 20 in 4 buckets held by 8 keys walked 5 keys, all of bucket 0, and none of the other 3. Doubling 5 buckets to 10 moves 17 from slot 2 to slot 7, while 33 stays in slot 3: the work is to compute every slot again, and some keys end where they began. The longest chain is not n / M: 6 keys in 3 buckets all landed in one, a chain of 6 where n / M is 2. A load factor above 1 means more keys than buckets, so at least two keys share one: 6 keys in 3 buckets gave L = 2.00, all stored, with a longest chain of 4.</p>
+<p>True: a front insert changes the head only. With 3 buckets, 8, 17, 26, 44 and 53 are all in bucket 2, and 53 is at the front. Insert 71: it points at 53 and becomes the head. The other four are never read.</p>
+<p>True: put 4, 9, 12, 21, 8, 16, 13 and 24 in 4 buckets. A search for 20 reads bucket 0 only, which holds 4, 12, 8, 16 and 24: 5 comparisons, and none in the other buckets.</p>
+<p>True: when 5 buckets become 10, 17 moves from slot 2 to slot 7, and 33 stays in slot 3. You must compute the slot again to know which.</p>
+<p>False: 21, 36, 51, 66, 81 and 96 in 3 buckets all land in bucket 0. That is a chain of 6, where n / M is 2.</p>
+<p>True: a load factor above 1 means more keys than buckets, so at least two keys share one.</p>
 </section>
 <section data-id="r12.delete-claims">
 <p><b>The idea.</b> A search goes on until the key or an EMPTY cell, so a deleted cell must not look EMPTY, and may look free to an insert.</p>
@@ -72,7 +76,7 @@
 </section>
 <section data-id="r12.code-slot-of">
 <p><b>The idea.</b> A rolling hash multiplies the running value before it adds the next code, so position counts, and one final mod gives the slot.</p>
-<p>The running value is <code>unsigned</code>, so it wraps around on overflow by the rules of C, with no undefined behaviour. The mod comes once, at the end. <code>tape</code> and <code>pate</code> give slots 8 and 10: the same letters, a different order, a different slot. Reducing mod 11 inside the loop would also work for small words, but would give a different value from the one the question describes.</p>
+<p>The running value is <code>unsigned</code>, so it wraps around on overflow by the rules of C, with no undefined behaviour. The mod comes once, at the end. <code>tape</code> and <code>pate</code> give slots 8 and 10: the same letters, a different order, a different slot. Taking the mod inside the loop gives the same slot for a short word. A long word is different: here the running value wraps around, and that changes the remainder. <code>ordered</code> gives 0 with one mod at the end and 4 with the mod inside. The question asks for one mod at the end.</p>
 </section>
 <section data-id="r12.code-put-front">
 <p><b>The idea.</b> Link the node ahead of the old head, then make the node the new head.</p>
@@ -80,7 +84,7 @@
 </section>
 <section data-id="r12.code-put-lin">
 <p><b>The idea.</b> Walk from the home cell, wrap with mod m, and give up after m probes, because a full table has no empty cell to stop at.</p>
-<p>The test uses <code>tried &lt; m</code>, so the loop ends after every cell has been looked at once. 12, 7 and 22 take cells 2, 3 and 4. 3 has home 3 and walks 3, 4, 0. 17 has home 2 and walks 2, 3, 4, 0, 1. 27 meets five taken cells, and the function returns −1 after 5 probes.</p>
+<p>The loop condition is <code>tried &lt; m</code>, so the loop ends after every cell has been looked at once. 12, 7 and 22 take cells 2, 3 and 4. 3 has home 3 and walks 3, 4, 0. 17 has home 2 and walks 2, 3, 4, 0, 1. 27 meets five taken cells, and the function returns −1 after 5 probes.</p>
 </section>
 <section data-id="r12.code-find-lin">
 <p><b>The idea.</b> A search stops at EMPTY, never at a tombstone, and stops after m probes in a table with no EMPTY cell.</p>

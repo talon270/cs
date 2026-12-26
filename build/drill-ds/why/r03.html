@@ -1,25 +1,26 @@
 <section data-id="r03.why-address">
 <p><b>The idea.</b> A function gets a copy of its arguments. A copy of the head pointer cannot change the caller's head; the address of that pointer can.</p>
-<p>The proof ran both. <code>reset_copy(front)</code> set its own copy to NULL and left the caller's head alone, so <code>front != NULL</code> printed 1. <code>reset_real(&amp;front)</code> wrote through the address, so the next test printed 0.</p>
+<p>If the function took <code>struct cell *front</code>, an assignment to <code>front</code> would change its own copy, and the caller's head would stay as it was. With the address, <code>*front = n</code> writes to the caller's head.</p>
 <p><b>Common wrong answer.</b> "To save memory": a pointer is 8 bytes either way. The address is there for the write, not the size.</p>
 </section>
 <section data-id="r03.front-order">
 <p><b>The idea.</b> First point the new node at the old first node, then move the head to the new node.</p>
 <ol><li><code>n-&gt;link = *front;</code> the new node holds the address of the old first node.</li><li><code>*front = n;</code> the head now holds the new node.</li></ol>
-<p>The proof ran those two lines on 10 → 20 → 30 with a node holding 5: <code>5 10 20 30</code>. In the second option <code>*front = n</code> runs first, so <code>n-&gt;link = *front</code> then makes n point at itself and the old list is unreachable. The third drops the old list at once. The fourth links the old first node to the new one: a cycle.</p>
+<p>With a node holding 5, the list 10 → 20 → 30 becomes 5 → 10 → 20 → 30.</p>
+<p>The other options: if <code>*front = n</code> runs first, <code>n-&gt;link = *front</code> then makes n point at itself and the old list is unreachable. <code>n-&gt;link = NULL</code> drops the old list at once. <code>(*front)-&gt;link = n</code> links the old first node to the new one: a cycle.</p>
 </section>
 <section data-id="r03.rear-cost">
 <p><b>The idea.</b> The head names the first node, so the last node is n − 1 hops away. A tail pointer names the last node directly.</p>
-<p>The proof built six nodes and walked from the head to the last one: 5 hops. With a tail pointer there is no walk at all: <code>tail-&gt;link = new; tail = new;</code> is two statements, however long the list is. The program above does not print that second number, because a loop that does not exist has nothing to count; the claim rests on the code having no loop.</p>
+<p>With only the head, a list of 6 nodes takes 5 hops. With a tail pointer there is no walk at all: <code>tail-&gt;link = new; tail = new;</code> is two statements, however long the list is.</p>
 </section>
 <section data-id="r03.free-order">
 <p><b>The idea.</b> You need the old first node twice: to read its link, and to free it. Save it before the head moves.</p>
-<ol><li><code>old = *front;</code> save.</li><li><code>*front = old-&gt;link;</code> move.</li><li><code>free(old);</code> free. The proof printed <code>20 30</code> and freed the rest with no leak report.</li></ol>
+<ol><li><code>old = *front;</code> save.</li><li><code>*front = old-&gt;link;</code> move.</li><li><code>free(old);</code> free.</li></ol>
 <p><b>Common wrong answer.</b> "Free, then move": the move then reads the link of freed memory, a use after free. "Move, then free head" frees the new first node and leaks the old one.</p>
 </section>
 <section data-id="r03.first-match">
 <p><b>The idea.</b> <code>remove_val</code> stops at the first node that matches, unlinks it, and ends.</p>
-<p>10 → 20 → 20 → 30 loses its first 20 only: 10 → 20 → 30. The proof ran exactly that. Deleting every match needs a loop that keeps going after each unlink.</p>
+<p>10 → 20 → 20 → 30 loses its first 20 only: 10 → 20 → 30. Deleting every match needs a loop that keeps going after each unlink.</p>
 </section>
 <section data-id="r03.five-in-front">
 <p><b>The idea.</b> Each option was run on 10 → 20 → 30 with a node holding 5.</p>
@@ -27,10 +28,10 @@
 </section>
 <section data-id="r03.pop-bodies">
 <p><b>The idea.</b> A correct pop saves the old first node, moves the head, frees the saved node. Each option was run under the address and leak sanitizers.</p>
-<ol><li>Save, move, free: <code>20 30</code>, clean. Right.</li><li>Free, then read the freed node's link: the sanitizer reports a heap-use-after-free.</li><li>Move the head and never free: the sanitizer reports the leaked node.</li><li>As the first, then <code>old = NULL;</code>. The extra line does nothing harmful. <code>20 30</code>, clean. Right.</li><li>Free the first node and set the head to NULL: the other two nodes are unreachable, so the sanitizer reports them as leaked.</li></ol>
+<ol><li>Save, move, free: <code>20 30</code>, clean. Right.</li><li>Free, then read the freed node's link: the sanitizer reports a heap-use-after-free.</li><li>Move the head and never free: the sanitizer reports the leaked node.</li><li>Save, move, free, then <code>old = NULL;</code>. The extra line does nothing harmful. <code>20 30</code>, clean. Right.</li><li>Free the first node and set the head to NULL: the other two nodes are unreachable, so the sanitizer reports them as leaked.</li></ol>
 </section>
 <section data-id="r03.drop-head">
-<p><b>The idea.</b> Three pushes put 3 in front: the list is 3 → 2 → 1. Then <code>head = head-&gt;link</code> moves the head one node on, and the node holding 3 is no longer in the list.</p>
+<p><b>The idea.</b> Three pushes put 3 in front: the list is 3 → 2 → 1. Then <code>front = front-&gt;link</code> moves the front one node on, and the node holding 3 is no longer in the list.</p>
 <ol><li>After the move the list is 2 → 1.</li><li>The loop prints <code>2 1 </code>.</li><li><code>cat.val</code> is still 3: the node was only skipped, not changed.</li></ol>
 <p>Output: <code>2 1 | 3</code>. With malloc'd nodes this move would leak the node. That is the "lost the list" bug.</p>
 </section>
@@ -40,7 +41,7 @@
 <p>Output: <code>10 20 30 | 30 20 10</code>.</p>
 </section>
 <section data-id="r03.arrow-on-address">
-<p><b>The idea.</b> <code>head</code> in <code>drop_first</code> has type <code>struct cell **</code>. It points at a pointer, not at a node, so it has no field <code>link</code>. Write <code>(*head)-&gt;link</code>.</p>
+<p><b>The idea.</b> <code>front</code> in <code>drop_first</code> has type <code>struct cell **</code>. It points at a pointer, not at a node, so it has no field <code>link</code>. Write <code>(*front)-&gt;link</code>.</p>
 <p>Both compilers stop on line 4, the first line that uses it. gcc says it is a request for a member in something that is not a structure. clang says the type is a pointer and asks whether you meant <code>-&gt;</code>. Nothing runs.</p>
 </section>
 <section data-id="r03.wrong-name">

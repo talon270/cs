@@ -5,21 +5,21 @@
 </section>
 <section data-id="r02.after-is-cheap">
 <p><b>The idea.</b> Only the work that needs nodes you already hold is cheap. Inserting after spot touches spot and the new node, and both are in hand.</p>
-<ol><li><code>fresh.link = spot-&gt;link;</code> the new node takes over the node that came after spot.</li><li><code>spot-&gt;link = &amp;fresh;</code> spot now points at the new node. The program printed <code>10 20 30</code>.</li></ol>
+<ol><li><code>fresh.link = spot-&gt;link;</code> the new node takes over the node that came after spot.</li><li><code>spot-&gt;link = &amp;fresh;</code> spot's node now links to the new node.</li></ol>
 <p><b>Common wrong answer.</b> "Delete the node spot points to." Its predecessor's link must change, and a singly linked list has no way to find the predecessor except by walking from the head: O(n). Inserting before spot and finding the previous node need that same walk.</p>
 </section>
 <section data-id="r02.empty-list">
 <p><b>The idea.</b> A list is its head. No nodes means the head points at nothing.</p>
-<p>The walk <code>for (spot = head; spot != NULL; …)</code> ran zero passes: the count printed 0. A head that points at a node, even one holding 0 or ending in NULL, is a list of one node. An uninitialised head holds garbage, which is not "empty".</p>
+<p>The walk <code>for (spot = head; spot != NULL; …)</code> makes no pass at all, so a count of the nodes stays 0. A head that points at a node, even one holding 0 or ending in NULL, is a list of one node. An uninitialised head holds garbage, which is not "empty".</p>
 </section>
 <section data-id="r02.alloc-arg">
 <p><b>The idea.</b> <code>sizeof *c</code> is the size of the thing c points to, a whole node. It stays right if a field is added.</p>
 <ol><li><code>sizeof c</code> is the size of the pointer, 8 bytes on this machine.</li><li><code>sizeof(struct cell *)</code> is also the size of a pointer, 8.</li><li><code>sizeof(int)</code> is 4: room for <code>val</code> and nothing else.</li></ol>
-<p>The node needs 16 bytes here. The proof allocated with <code>sizeof *c</code>, set both fields and printed <code>7 1</code> with no sanitizer report. The other three allocate too little and make <code>c-&gt;link</code> a write past the block.</p>
+<p>The node needs 16 bytes here. <code>sizeof *c</code> gives all 16. The other three allocate too little and make <code>c-&gt;link</code> a write past the block.</p>
 </section>
 <section data-id="r02.array-or-list">
 <p><b>The idea.</b> The array stores items side by side in a size set at declaration. The list stores nodes anywhere, joined by pointers, and creates them as needed.</p>
-<p>The fourth option is wrong in two ways: a list's nodes are not contiguous, and a plain array cannot grow at run time either way.</p>
+<p>"Both are contiguous" is wrong in two ways: a list's nodes are not contiguous, and a plain array cannot grow at run time either way.</p>
 </section>
 <section data-id="r02.declares">
 <p><b>The idea.</b> Each option was compiled, and the two that compile were run.</p>
@@ -27,7 +27,7 @@
 </section>
 <section data-id="r02.walks">
 <p><b>The idea.</b> Each loop was run on 10 → 20 → 30, printing the count and whether <code>front</code> was NULL afterwards.</p>
-<ol><li><code>spot != NULL</code>: <code>3 0</code>. Right.</li><li><code>spot-&gt;link != NULL</code>: <code>2 0</code>. It stops on the last node and never counts it.</li><li><code>spot</code> alone as the test: <code>3 0</code>. A pointer in a condition is true when it is not NULL, so this is the same loop. Right.</li><li>The loop that moves <code>head</code>: <code>3 1</code>. It counted 3 and left head NULL: the list is lost.</li><li><code>spot = spot-&gt;link-&gt;link</code>: it counts the first node, jumps to the third, and then reads the link of NULL. The sanitizers name a null pointer.</li></ol>
+<ol><li><code>spot != NULL</code>: <code>3 0</code>. Right.</li><li><code>spot-&gt;link != NULL</code>: <code>2 0</code>. It stops on the last node and never counts it.</li><li><code>spot</code> alone as the test: <code>3 0</code>. A pointer in a condition is true when it is not NULL, so this is the same loop. Right.</li><li>The loop that moves <code>front</code>: <code>3 1</code>. It counted 3 and left <code>front</code> NULL: the list is lost.</li><li><code>spot = spot-&gt;link-&gt;link</code>: it counts the first node, jumps to the third, and then reads the link of NULL. The sanitizers name a null pointer.</li></ol>
 </section>
 <section data-id="r02.walk-from-second">
 <p><b>The idea.</b> A walk goes from wherever you start to the end. Starting at <code>bee</code> skips <code>ant</code> altogether, because no link leads back to it.</p>
@@ -66,7 +66,7 @@
 </section>
 <section data-id="r02.make-cell">
 <p><b>The idea.</b> Reserve a node, check the answer, set both fields, return the pointer.</p>
-<p><code>malloc(sizeof *c)</code> asks for one node. If it returns NULL, nothing is touched and NULL goes back to the caller, who checks. Without <code>c-&gt;link = NULL;</code> the link would hold garbage. The test frees the node, so the run is clean under the sanitizers.</p>
+<p><code>malloc(sizeof *fresh)</code> asks for one node. If it returns NULL, nothing is touched and NULL goes back to the caller, who checks. Without <code>fresh-&gt;link = NULL;</code> the link would hold garbage. The test frees the node, so the run is clean under the sanitizers.</p>
 </section>
 <section data-id="r02.count-cells">
 <p><b>The idea.</b> One walk, one count per node. A spare pointer <code>spot</code> keeps <code>head</code> where it is.</p>

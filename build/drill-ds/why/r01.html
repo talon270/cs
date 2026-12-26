@@ -19,8 +19,8 @@
 <p><b>Common wrong answer.</b> 4 is the depth, the number of calls open at once, not the number of calls. 8 counts only the last level; 7 forgets <code>spread(0)</code>.</p>
 </section>
 <section data-id="r01.best-worst">
-<p><b>The idea.</b> The cost depends on which input of size 8 you get. A match at the first element stops at once. No match goes through every element.</p>
-<p>The program ran both inputs: 1 comparison and 8 comparisons. The worst case is n comparisons, O(n).</p>
+<p><b>The idea.</b> The cost depends on which input of size 8 you get. A match at the first element stops at once. If nothing matches, the scan goes through every element.</p>
+<p>So the best case is 1 comparison, and the worst case is 8. For n elements the worst case is n comparisons, O(n).</p>
 </section>
 <section data-id="r01.exactly-n">
 <p><b>The idea.</b> Count passes from the bounds, then check by running. Each option was run for n = 12.</p>

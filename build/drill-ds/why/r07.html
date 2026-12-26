@@ -4,7 +4,8 @@
 </section>
 <section data-id="r07.preorder-valid">
 <p><b>The idea.</b> A pre-order list is valid exactly when inserting it in order rebuilds a tree whose pre-order is the same list.</p>
-<p>In <code>44 26 11 35 61 52 78</code> each parent comes before its subtree: 44, then the whole left subtree 26 11 35, then the whole right subtree 61 52 78. In the second list, 78 comes before 52, so 78 becomes the parent of 52 and the tree prints 61 52 78. The third starts the right side (61) before the left, and the fourth lists 35 before 11, so the tree prints 26 11 35. Both lists are the wrong order for their tree.</p>
+<p>In <code>44 26 11 35 61 52 78</code> each parent comes before its subtree: 44, then the whole left subtree 26 11 35, then the whole right subtree 61 52 78. </p>
+<p>The other three lists all build that same tree, so none of them is its pre-order. The list with 78 before 52 puts the right child of 61 before its left child. The list with 61 straight after 44 starts the right side before the left. The list with 35 before 11 puts the right child of 26 before its left child.</p>
 </section>
 <section data-id="r07.delete-root">
 <p><b>The idea.</b> A node with two children takes the smallest key of its right subtree.</p>
@@ -12,7 +13,7 @@
 </section>
 <section data-id="r07.sorted-height">
 <p><b>The idea.</b> Ascending input is the worst case: each new key is the largest so far.</p>
-<p>Every key goes to the right of the previous one, so the 8 keys form a chain with 7 edges. The height is 7. 8 counts nodes, and 3 is the height of a perfect tree of 8 to 15 keys.</p>
+<p>Every key goes to the right of the previous one, so the 8 keys form a chain with 7 edges. The height is 7. 8 counts nodes, and 3 is the smallest height that 8 keys can have.</p>
 </section>
 <section data-id="r07.rule-true">
 <p><b>The idea.</b> The rule covers whole subtrees, and the minimum is the leftmost node, not a leaf.</p>
@@ -31,8 +32,8 @@
 <p>44 is the root. 27 goes left, 61 right. 15 and 33 go under 27; 52 goes under 61 on the left, and 90 on the right. The second 27 and the second 33 are already present, so they add nothing. The pre-order is 44 27 15 33 61 52 90. The pool counter used counts 7 nodes, not 9.</p>
 </section>
 <section data-id="r07.erase-trace">
-<p><b>The idea.</b> Deleting a node with two children copies up the smallest key of its right subtree, then removes that smaller node.</p>
-<p>The tree is 56 (31 (22, 44), 78 (63 (-, 70), 91)). Deleting 56: go right to 78, then left to 63. 63 becomes the root key. Then 63 is removed from the right subtree. It has no left child, so its right child 70 takes its place. Deleting 100 finds nothing: the walk falls off a NULL slot and the tree stays the same. Pre-order: 63 31 22 44 78 70 91.</p>
+<p><b>The idea.</b> Deleting a node with two children copies up the smallest key of its right subtree, then removes the node that key came from.</p>
+<p>The tree is 56 (31 (22, 44), 78 (63 (-, 70), 91)). Deleting 56: go right to 78, then left to 63. 63 becomes the root key. Then 63 is removed from the right subtree. It has no left child, so its right child 70 takes its place. Deleting 100 goes right until the next pointer is NULL. The key is not in the tree, so nothing changes. Pre-order: 63 31 22 44 78 70 91.</p>
 </section>
 <section data-id="r07.add-void">
 <p><b>The idea.</b> A function declared <code>void</code> returns no value, so its call cannot be assigned.</p>

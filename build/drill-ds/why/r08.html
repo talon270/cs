@@ -8,7 +8,7 @@
 </section>
 <section data-id="r08.bfs-order">
 <p><b>The idea.</b> Each join goes in front of the list, so the lists read in reverse of the order of the calls, and BFS follows list order.</p>
-<p>The list of 0 is <code>2 4</code>, so 2 is queued before 4. Take 2: its list is <code>5 1 0</code>, so 5 and 1 are queued. Take 4: 1 and 0 are marked already. Take 5: the list is <code>7 2</code>, so 7 is queued. Take 1: the list is <code>6 2 4</code>, so 6 is queued. Then 7 and 6. The order is <code>0 2 4 5 1 7 6</code>. The second option reads each list in call order, which is the trap.</p>
+<p>The list of 0 is <code>2 4</code>, so 2 is queued before 4. Take 2: its list is <code>5 1 0</code>, so 5 and 1 are queued. Take 4: 1 and 0 are marked already. Take 5: the list is <code>7 2</code>, so 7 is queued. Take 1: the list is <code>6 2 4</code>, so 6 is queued. Then 7 and 6. The order is <code>0 2 4 5 1 7 6</code>. <code>0 4 2 1 5 6 7</code> reads each list in call order, which is the trap.</p>
 </section>
 <section data-id="r08.components-count">
 <p><b>The idea.</b> A vertex with no edge is a component by itself, so count it.</p>

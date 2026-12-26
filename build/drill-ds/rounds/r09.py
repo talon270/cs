@@ -86,12 +86,32 @@ void build(const char *text, int directed) {
     }
 }
 """
+# What a card shows is only the helpers it uses; the proofs keep the full kit above.
+SHOWN_BUILD = r"""
+void build(const char *text) {
+    int p, q, cost, used;
+    while (sscanf(text, " %1d%1d:%d%n", &p, &q, &cost, &used) == 3) {
+        tie(p, q, cost);
+        text += used;
+    }
+}
+"""
+SHOWN_LIST = ("int pa[32], pb[32], pc[32], lines;\n\n" + STORE[STORE.index("void tie"):STORE.index("void arrow")]
+              .replace("    price[p][q] = cost;\n    price[q][p] = cost;\n", "")
+              + STORE[STORE.index("void by_price"):] + SHOWN_BUILD)
+SHOWN_TABLE = """int price[VERTS][VERTS];
+
+void tie(int p, int q, int cost) {
+    price[p][q] = cost;
+    price[q][p] = cost;
+}
+""" + SHOWN_BUILD
 KRUSKAL = r"""
 int accepted;
 
 int kruskal(int show) {
     int team[VERTS], total = 0;
-    int taken = total;
+    int taken = 0;
     for (int at = 0; at < VERTS; at++)
         team[at] = at;
     by_price();
@@ -206,6 +226,16 @@ def ties(edges: list[tuple[int, int, int]]) -> str:
     return 'build("' + " ".join(f"{p}{q}:{c}" for p, q, c in edges) + '", 0);\n'
 
 
+def shown(edges: list[tuple[int, int, int]]) -> str:
+    """ties() for a card: build() there takes no direction."""
+    return ties(edges).replace(", 0);", ");")
+
+
+def list_head(n: int) -> str:
+    """head() without BIG, which Kruskal does not use."""
+    return head(n).replace("#define BIG 1000\n", "")
+
+
 def arrows(edges: list[tuple[int, int, int]]) -> str:
     return 'build("' + " ".join(f"{p}{q}:{c}" for p, q, c in edges) + '", 1);\n'
 
@@ -229,14 +259,14 @@ GD = [(0, 1, 7), (0, 2, 3), (2, 1, 2), (1, 3, 4), (2, 3, 8), (3, 4, 1), (2, 4, 1
 
 # ---- cards that show a whole program ------------------------------------------------------
 
-KRUSKAL_TRACE = head(6) + STORE + BUILD + KRUSKAL + "\n" + r"""int main(void) {
-""" + ind(ties(GZ)) + r"""    int total = kruskal(1);
+KRUSKAL_TRACE = list_head(6) + SHOWN_LIST + KRUSKAL.replace("int accepted;\n\n", "").replace("    accepted = taken;\n", "") + "\n" + r"""int main(void) {
+""" + ind(shown(GZ)) + r"""    int total = kruskal(1);
     printf("total %d\n", total);
     return 0;
 }"""
 
-PRIM_TRACE = head(6) + STORE + BUILD + PRIM + "\n" + r"""int main(void) {
-""" + ind(ties(GX)) + r"""    int total = prim(3, 1);
+PRIM_TRACE = head(6) + SHOWN_TABLE + PRIM + "\n" + r"""int main(void) {
+""" + ind(shown(GX)) + r"""    int total = prim(3, 1);
     printf("total %d\n", total);
     return 0;
 }"""
@@ -295,9 +325,9 @@ int main(void) {
     return 0;
 }"""
 
-MEAN_REJECTED = head(5) + STORE + BUILD + r"""
+MEAN_REJECTED = list_head(5) + SHOWN_LIST + r"""
 int main(void) {
-    build("34:2 13:5 12:6 01:4", 0);
+    build("34:2 13:5 12:6 01:4");
     int team[VERTS], accepted = 0, refused = 0, refused_total = 0;
     for (int at = 0; at < VERTS; at++)
         team[at] = at;
@@ -319,10 +349,10 @@ int main(void) {
     return 0;
 }"""
 
-FIX_ACCEPT = head(6) + STORE + BUILD + r"""
+FIX_ACCEPT = list_head(6) + SHOWN_LIST + r"""
 int kruskal(void) {
     int team[VERTS], total = 0;
-    int taken = total;
+    int taken = 0;
     for (int at = 0; at < VERTS; at++)
         team[at] = at;
     by_price();
@@ -340,11 +370,11 @@ int kruskal(void) {
 }
 
 int main(void) {
-""" + ind(ties(GY_SHOWN)) + r"""    printf("%d\n", kruskal());
+""" + ind(shown(GY_SHOWN)) + r"""    printf("%d\n", kruskal());
     return 0;
 }"""
 
-FIX_PRIM = head(6) + STORE + BUILD + r"""
+FIX_PRIM = head(6) + SHOWN_TABLE + r"""
 int prim(int start) {
     int total = 0;
     int best[VERTS], inn[VERTS] = {0};
@@ -366,11 +396,11 @@ int prim(int start) {
 }
 
 int main(void) {
-""" + ind(ties(GY_SHOWN)) + r"""    printf("%d\n", prim(0));
+""" + ind(shown(GY_SHOWN)) + r"""    printf("%d\n", prim(0));
     return 0;
 }"""
 
-FIX_RELAX = head(6) + STORE + BUILD + r"""
+FIX_RELAX = head(6) + SHOWN_TABLE + r"""
 void dijkstra(int src, int dist[]) {
     int fixed[VERTS] = {0};
     for (int at = 0; at < VERTS; at++)
@@ -392,7 +422,7 @@ void dijkstra(int src, int dist[]) {
 
 int main(void) {
     int dist[VERTS];
-""" + ind(ties(GY_SHOWN)) + r"""    dijkstra(0, dist);
+""" + ind(shown(GY_SHOWN)) + r"""    dijkstra(0, dist);
     for (int at = 0; at < VERTS; at++)
         printf("%d ", dist[at]);
     printf("\n");
@@ -688,7 +718,7 @@ printf("%d %d %d %d\n", first, second, third, fourth);"""),
          q="The edges <code>pa[i]</code>, <code>pb[i]</code>, <code>pc[i]</code> (two ends and the weight), <code>i</code> from 0 to "
            "<code>lines - 1</code>, are <b>already sorted</b> by weight. Write <code>int kruskal(void)</code>: the weight of a minimum "
            "spanning tree of the connected graph. Keep a label for each vertex and merge labels when you accept an edge.",
-         a="int kruskal(void)\n{\n    int team[VERTS], total = 0;\n    int taken = total;\n    for (int at = 0; at < VERTS; at++)\n        team[at] = at;\n"
+         a="int kruskal(void)\n{\n    int team[VERTS], total = 0;\n    int taken = 0;\n    for (int at = 0; at < VERTS; at++)\n        team[at] = at;\n"
            "    for (int pick = 0; pick < lines && taken < VERTS - 1; pick++) {\n        int mine = team[pa[pick]], yours = team[pb[pick]];\n"
            "        if (mine == yours)\n            continue;\n        for (int at = 0; at < VERTS; at++)\n            if (team[at] == yours)\n"
            "                team[at] = mine;\n        total += pc[pick];\n        taken++;\n    }\n    return total;\n}",

@@ -479,7 +479,7 @@ ITEMS = [
            "A dequeue removes the only node and frees it. What else must it do?",
          opts=["Set `rear` to `NULL` as well as `front`",
                "Nothing: `rear` is not read when `front` is `NULL`",
-               "Set `rear` to the freed node's `next`",
+               "Set `front` to `rear`",
                "Free `rear` a second time"], a=0,
          proof=dict(code=LQ_STALE, ub="heap-use-after-free")),
 
@@ -493,13 +493,19 @@ ITEMS = [
          line=_ln(DEQ_EMPTY, "int v = front->val;")),
 
     # ---- one line is wrong ------------------------------------------------
-    dict(id="r05.push-index", see="r05.stack", t="fixline", code=PUSH_INDEX,
+    dict(id="r05.push-index", see="r05.stack", t="fixline", 
+         q="<code>push</code> puts a value on the stack and <code>pop</code> takes the newest one off. The program should print <code>5 8</code>. One line is wrong.",
+         code=PUSH_INDEX,
          bad=_ln(PUSH_INDEX, "slot[top++] = v;"), fix="slot[++top] = v;", alt=[],
          expect="5 8", broken=dict(ub="out of bounds")),
-    dict(id="r05.cq-wrap", see="r05.queue-circ", t="fixline", code=CQ_WRAP,
+    dict(id="r05.cq-wrap", see="r05.queue-circ", t="fixline", 
+         q="This is a circular queue with 5 slots. The program should print <code>44 55 66 77</code>. One line is wrong.",
+         code=CQ_WRAP,
          bad=_ln(CQ_WRAP, "int nxt = 1 + rear;"), fix="int nxt = (1 + rear) % MAX;", alt=[],
          expect="44 55 66 77", broken=dict(ub="out of bounds")),
-    dict(id="r05.prec-tie", see="r05.postfix", t="fixline", code=PREC_TIE,
+    dict(id="r05.prec-tie", see="r05.postfix", t="fixline", 
+         q="The program turns the infix expression <code>p-q-r</code> into postfix. It should print <code>pq-r-</code>. One line is wrong.",
+         code=PREC_TIE,
          bad=_ln(PREC_TIE, "rank(hold[top]) > rank(*ch)"), fix="while (top >= 0 && rank(hold[top]) >= rank(*ch))", alt=[],
          expect="pq-r-", broken=dict(stdout="pqr--")),
 

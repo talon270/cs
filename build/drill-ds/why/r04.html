@@ -1,6 +1,7 @@
 <section data-id="r04.ring-facts">
 <p><b>The idea.</b> In a ring, the rear's <code>next</code> is the front, and no <code>next</code> is ever <code>NULL</code>.</p>
-<p>True: <code>rear-&gt;next</code> is the first node (1); no node holds <code>NULL</code> (0 of 3 do); three steps around a three-node ring land on the start (the check prints 1). False: the <code>NULL</code> test never fires, so a walk that waits for it is still going after 20 steps; and a front insert is two writes, with no walk (the new node 9 becomes the front, the old front 1 comes second).</p>
+<p>Take the ring 1 → 2 → 3 → 1, with <code>rear</code> on 3.</p>
+<p>True: <code>rear-&gt;next</code> is 1, the first node. True: 3 points back at 1, so no <code>next</code> is <code>NULL</code>. True: three steps from 1 go 2, 3, 1, and the same holds from any node. False: <code>it</code> never becomes <code>NULL</code>, so the walk never stops. False: a new front needs two writes and no walk. The new node points at 1, and 3 points at the new node.</p>
 </section>
 <section data-id="r04.unlink-half">
 <p><b>The idea.</b> A doubly linked list stores every link twice. Repair one copy and the list reads differently forwards and backwards.</p>
@@ -12,7 +13,7 @@
 </section>
 <section data-id="r04.front-order">
 <p><b>The idea.</b> Save where the old front is before you overwrite <code>rear-&gt;next</code>. The old front's address lives only there.</p>
-<p>The first pair points the new node at the old front, then points the rear at the new node: one lap reads 9 1 2 3. In the second pair, <code>rear-&gt;next = nd</code> runs first, so the next line copies the new node's own address into <code>nd-&gt;next</code>: the lap reads 9 9 9 9 and nodes 1, 2 and 3 are cut off. The third pair points the new node at the rear: the lap reads 9 3 9 3. The fourth reads <code>nd-&gt;next</code> before anything has set it.</p>
+<p>The right pair, <code>nd-&gt;next = rear-&gt;next</code> then <code>rear-&gt;next = nd</code>, points the new node at the old front, then points the rear at the new node: one lap reads 9 1 2 3. If <code>rear-&gt;next = nd</code> runs first, the next line copies the new node's own address into <code>nd-&gt;next</code>: the lap reads 9 9 9 9 and nodes 1, 2 and 3 are cut off. <code>nd-&gt;next = rear</code> points the new node at the rear: the lap reads 9 3 9 3. <code>rear-&gt;next = nd-&gt;next</code> reads <code>nd-&gt;next</code> before anything has set it.</p>
 </section>
 <section data-id="r04.d-chain">
 <p><b>The idea.</b> <code>next</code> moves one node on, <code>prev</code> moves one back. Count +1 and −1 from the start.</p>
@@ -20,7 +21,7 @@
 </section>
 <section data-id="r04.which-walks">
 <p><b>The idea.</b> To delete the last node you must change the <code>next</code> of the node before it, and a ring has no pointer back.</p>
-<p>The front is <code>rear-&gt;next</code>, so deleting the front, inserting at the front and inserting at the rear touch only <code>rear</code> and the new node. For the last node, the check walks from the front until <code>pred-&gt;next</code> is <code>rear</code>: 1 hop in a three-node ring, and n − 2 hops in a ring of n.</p>
+<p>The front is <code>rear-&gt;next</code>, so deleting the front, inserting at the front and inserting at the rear touch only <code>rear</code> and the new node. For the last node, you walk from the front until <code>pred-&gt;next</code> is <code>rear</code>: 1 hop in a three-node ring, and n − 2 hops in a ring of n.</p>
 </section>
 <section data-id="r04.ring-trace">
 <p><b>The idea.</b> <code>add_front</code> puts the node in front of the first node and leaves <code>rear</code> alone. <code>add_back</code> does the same and then returns the new node as the rear.</p>
@@ -45,7 +46,7 @@
 </section>
 <section data-id="r04.add-rear">
 <p><b>The idea.</b> A new rear must point at the old <em>front</em>, <code>(*end)-&gt;next</code>, not at the old rear.</p>
-<p>Line 9 sets <code>nd-&gt;next = *end</code>. With <code>nd</code> as the new rear, the ring does not close on the front: after the two inserts the walk from <code>rear-&gt;next</code> reads 20 30 20 instead of 10 20 30. The right line is <code>nd-&gt;next = (*end)-&gt;next;</code>.</p>
+<p>Line 9 sets <code>nd-&gt;next = *end</code>. With <code>nd</code> as the new rear, the ring does not close on the front: after the two inserts the walk from <code>end-&gt;next</code> reads 20 30 20 instead of 10 20 30. The right line is <code>nd-&gt;next = (*end)-&gt;next;</code>.</p>
 </section>
 <section data-id="r04.put-after">
 <p><b>The idea.</b> The old follower's <code>prev</code> must point at the new node. Pointing it at <code>at</code> leaves a forward walk correct and a backward walk wrong.</p>

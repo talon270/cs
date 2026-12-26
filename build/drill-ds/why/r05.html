@@ -1,26 +1,27 @@
 <section data-id="r05.postfix-val">
 <p><b>The idea.</b> Read postfix left to right with one stack. An operator pops twice: the first pop is the right operand, the second the left.</p>
-<p>In <code>942*-63/+</code>: push 9, 4, 2. The <code>*</code> pops 2 and 4 and pushes 8. The <code>-</code> pops 8 (right) and 9 (left) and pushes 9 - 8 = 1. Push 6 and 3; the <code>/</code> pushes 6 / 3 = 2. The <code>+</code> gives 1 + 2 = 3, and the check prints 3. The wrong options come from swapping the operands of <code>-</code> (8 - 9 = -1) or ignoring the order.</p>
+<p>In <code>942*-63/+</code>: push 9, 4, 2. The <code>*</code> pops 2 and 4 and pushes 8. The <code>-</code> pops 8 (right) and 9 (left) and pushes 9 - 8 = 1. Push 6 and 3; the <code>/</code> pushes 6 / 3 = 2. The <code>+</code> gives 1 + 2 = 3.</p>
+<p>The wrong options are slips. 1 swaps the operands of the minus only: 8 - 9 = -1, then -1 + 2 = 1. -1 swaps them at the division too: 3 / 6 is 0 in integer division, and -1 + 0 = -1. 11 is 9 + 2: the 8 was never subtracted.</p>
 </section>
 <section data-id="r05.linear-left">
 <p><b>The idea.</b> In a linear queue only <code>rear</code> decides whether an enqueue succeeds. Dequeues free slots that <code>rear</code> never returns to.</p>
-<p>Five enqueues write slots 0 to 4, so <code>rear</code> is 4. The three dequeues move <code>front</code> to 3 and change nothing else. The check shows one more enqueue works (it writes slot 5, the last of six) and the next is refused, so the answer is 1. Slots 0, 1 and 2 are free but unreachable: this is false overflow, and the circular queue exists to cure it.</p>
+<p>Five enqueues write slots 0 to 4, so <code>rear</code> is 4. The three dequeues move <code>front</code> to 3 and change nothing else. One more enqueue works: it writes slot 5, the last of six. The next is refused, so the answer is 1. Slots 0, 1 and 2 are free but unreachable: this is false overflow, and the circular queue exists to cure it.</p>
 </section>
 <section data-id="r05.cq-facts">
 <p><b>The idea.</b> A circular queue is full when advancing <code>rear</code> would land on <code>front</code>, not when <code>rear</code> reaches the last slot. With -1 for empty, all <code>MAX</code> slots can be used.</p>
-<p>True: four enqueues leave <code>front = 0</code>, <code>rear = 3</code> (the check prints 0 3); the full test <code>(rear + 1) % MAX == front</code> reads 0 after four items and 1 after the fifth; <code>front</code> can exceed <code>rear</code> (front 3, rear 1 after the wrap, printed 3 1). False: with <code>rear == MAX - 1</code> and <code>front</code> at 3, an enqueue still succeeds (it returns 1); and with five items and one dequeue, the next enqueue does wrap, so <code>rear</code> becomes 0.</p>
+<p>True: four enqueues leave <code>front = 0</code>, <code>rear = 3</code>; the full test <code>(rear + 1) % MAX == front</code> is false after four items and true after the fifth; <code>front</code> can exceed <code>rear</code> (front 3, rear 1 after the wrap). False: with <code>rear == MAX - 1</code> and <code>front</code> at 3, an enqueue still succeeds; and with five items and one dequeue, the next enqueue does wrap, so <code>rear</code> becomes 0.</p>
 </section>
 <section data-id="r05.stack-state">
 <p><b>The idea.</b> Pop moves <code>top</code> and nothing else. The value stays in the array until a later push overwrites it.</p>
-<p>Trace: push 4, push 9, pop (first = 9), push 6 over the 9, push 2, pop (second = 2). The array is now 4, 6, 2 with <code>top = 1</code>. So <code>top</code> is 1, not 2 (printed 1); <code>box[2]</code> still holds the popped 2 (printed 2); <code>first</code> is 9 and <code>second</code> is 2, not the other way round (printed 9 2). <code>box[1]</code> holds 6, not 9 (printed 6), and the stack holds <code>top + 1</code> = 2 values, not four. Only the statement about <code>box[2]</code> is true.</p>
+<p>Trace: push 4, push 9, pop (first = 9), push 6 over the 9, push 2, pop (second = 2). The array is now 4, 6, 2 with <code>top = 1</code>. So <code>top</code> is 1, not 2; <code>box[2]</code> still holds the popped 2; <code>first</code> is 9 and <code>second</code> is 2, not the other way round. <code>box[1]</code> holds 6, not 9, and the stack holds <code>top + 1</code> = 2 values, not four. Only the statement about <code>box[2]</code> is true.</p>
 </section>
 <section data-id="r05.stack-order">
 <p><b>The idea.</b> A stack can only pop the newest item still on it. An output order is impossible when it needs an older item that has a newer one sitting on top.</p>
-<p>For 20 40 10 50 30: after pops of 20 and 40, the stack holds 10 and 30 with 30 on top (30 was pushed to reach 40). The next output is 10, but 30 is above it. The other three orders can be made, and the check prints 0 for the first and 1 for each of the others.</p>
+<p>For 20 40 10 50 30: after pops of 20 and 40, the stack holds 10 and 30 with 30 on top (30 was pushed to reach 40). The next output is 10, but 30 is above it. The other three orders can be made.</p>
 </section>
 <section data-id="r05.lq-last">
 <p><b>The idea.</b> A linked queue has two pointers to one list. When the last node goes, both must be cleared, or the one you forgot dangles.</p>
-<p>If the dequeue only moves <code>front</code> to <code>NULL</code> and frees the node, <code>rear</code> still holds the freed address. The next enqueue sees <code>rear != NULL</code> and writes <code>rear-&gt;next</code>. AddressSanitizer reports <code>heap-use-after-free</code> on that write. The other options leave <code>rear</code> dangling or free memory twice.</p>
+<p>If the dequeue only moves <code>front</code> to <code>NULL</code> and frees the node, <code>rear</code> still holds the freed address. The next enqueue sees <code>rear != NULL</code> and writes <code>rear-&gt;next</code>. The address sanitizer (the run-time checker) reports <code>heap-use-after-free</code> on that write. Setting <code>front</code> to <code>rear</code> makes both point at freed memory, and freeing <code>rear</code> again frees the same node twice.</p>
 </section>
 <section data-id="r05.to-postfix">
 <p><b>The idea.</b> Operands go straight out. An operator first pops every operator of higher or equal precedence, then waits on the stack. A <code>)</code> pops back to its <code>(</code>.</p>
@@ -32,7 +33,7 @@
 </section>
 <section data-id="r05.push-value">
 <p><b>The idea.</b> A function that changes a struct needs its address. Take a <code>struct pile</code> by value and the caller must pass the struct itself.</p>
-<p>The call <code>push(&amp;s, val)</code> passes two arguments to a function that declares two parameters, but the first has type <code>struct pile</code> and the argument has type <code>struct pile *</code>. Both compilers refuse the program at that call, and nothing prints. The fix is <code>struct pile *p</code> with <code>p-&gt;slot[++p-&gt;top]</code>; even with the types matched, a by-value copy would change only the copy.</p>
+<p><code>push</code> wants a <code>struct pile</code>. The call gives it <code>&amp;s</code>, which is a <code>struct pile *</code>. Both compilers refuse the program at that call, and nothing prints. The fix is <code>struct pile *p</code> with <code>p-&gt;slot[++p-&gt;top]</code>; even with the types matched, a by-value copy would change only the copy.</p>
 </section>
 <section data-id="r05.pop-empty">
 <p><b>The idea.</b> A pop on an empty linked stack reads through <code>NULL</code>. The caller must test for empty first, and a closing bracket with no opener is exactly that case.</p>
@@ -44,11 +45,11 @@
 </section>
 <section data-id="r05.push-index">
 <p><b>The idea.</b> Push and pop are not mirror images. Push moves <code>top</code> before the write (<code>++top</code>); pop reads before it moves (<code>top--</code>).</p>
-<p>With <code>top</code> at -1, <code>slot[top++] = v</code> writes to <code>slot[-1]</code> and only then makes <code>top</code> 0. UBSan reports <code>index -1 out of bounds</code> on that line. The values then sit one place too low, so the pops read the wrong cells. With <code>slot[++top] = v</code> the program prints <code>5 8</code>.</p>
+<p>With <code>top</code> at -1, <code>slot[top++] = v</code> writes to <code>slot[-1]</code> and only then makes <code>top</code> 0. gcc's run-time checker reports <code>index -1 out of bounds</code> on that line. The values then sit one place too low, so the pops read the wrong cells. With <code>slot[++top] = v</code> the program prints <code>5 8</code>.</p>
 </section>
 <section data-id="r05.cq-wrap">
 <p><b>The idea.</b> The wrap is the whole point of a circular queue. Without <code>% MAX</code> it is a linear queue that writes past its array.</p>
-<p>Four enqueues, three dequeues and a fifth enqueue bring <code>rear</code> to 4. The sixth call computes <code>nxt = 5</code>, which is not <code>front</code>, so the write goes to <code>slots[5]</code> in a five-slot array. UBSan reports an out-of-bounds index. With <code>(1 + rear) % MAX</code> the index is 0 and the program prints <code>44 55 66 77</code>.</p>
+<p>Four enqueues, three dequeues and a fifth enqueue bring <code>rear</code> to 4. The sixth call computes <code>nxt = 5</code>, which is not <code>front</code>, so the write goes to <code>slots[5]</code> in a five-slot array. gcc's run-time checker reports an out-of-bounds index. With <code>(1 + rear) % MAX</code> the index is 0 and the program prints <code>44 55 66 77</code>.</p>
 </section>
 <section data-id="r05.prec-tie">
 <p><b>The idea.</b> Equal precedence pops. That is what makes <code>-</code> left-associative: <code>p-q-r</code> must mean <code>(p-q)-r</code>.</p>
@@ -64,7 +65,7 @@
 </section>
 <section data-id="r05.eval">
 <p><b>The idea.</b> Evaluate with one stack of numbers and take the right operand off first. For <code>-</code> and <code>/</code> the order decides the answer.</p>
-<p>The test prints <code>24 1 1 7 2</code>: <code>62+3*</code> is (6 + 2) * 3 = 24; <code>93-4/</code> is (9 - 3) / 4 = 1 in integer division; <code>82/3-</code> is 8 / 2 - 3 = 1; a lone <code>7</code> is 7; <code>51-2-</code> is (5 - 1) - 2 = 2. Pop the left operand first and the last result would be -2 from 2 - (5 - 1).</p>
+<p>The test prints <code>24 1 1 7 2</code>: <code>62+3*</code> is (6 + 2) * 3 = 24; <code>93-4/</code> is (9 - 3) / 4 = 1 in integer division; <code>82/3-</code> is 8 / 2 - 3 = 1; a lone <code>7</code> is 7; <code>51-2-</code> is (5 - 1) - 2 = 2. Pop the left operand first and <code>51-2-</code> gives 6: the first minus becomes 1 - 5 = -4, and the second becomes 2 - (-4) = 6.</p>
 </section>
 <section data-id="r05.enqueue">
 <p><b>The idea.</b> Compute the next slot once, test it against <code>front</code> before changing anything, and only then store. A full queue must return 0 with both indexes untouched.</p>

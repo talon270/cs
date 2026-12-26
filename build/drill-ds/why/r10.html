@@ -1,5 +1,5 @@
 <section data-id="r10.flag-passes">
-<p><b>The idea.</b> The flagged bubble sort needs one pass more than the number of places its slowest value must move left.</p>
+<p><b>The idea.</b> The flagged bubble sort needs one pass more than the number of places its slowest value must move left, but never more than n − 1 passes.</p>
 <p>A pass moves a small value left by one place, so the value with the most bigger values ahead of it sets the count. In <code>23 8 41 17 56 62 70</code>, the 17 has two bigger values ahead of it (23 and 41), the 8 has one, and the rest have none. Pass 1 gives <code>8 23 17 41 56 62 70</code>, pass 2 gives <code>8 17 23 41 56 62 70</code>, and pass 3 moves nothing, so the flag stops the run. 2 counts only the passes that move something. 6 is the plain version's n − 1.</p>
 </section>
 <section data-id="r10.shift-total">
@@ -8,11 +8,11 @@
 </section>
 <section data-id="r10.which-sort">
 <p><b>The idea.</b> Insertion sort pays for the distance each value must travel; the other three pay for the size of the array.</p>
-<p>The same shape at 200 readings, counted by running it: insertion sort makes 790 comparisons, and selection sort, the plain bubble sort and the flagged bubble sort each make 19,900. The sorted part costs insertion sort about one comparison per value, and each of the three small values then travels past about 200 values. Selection sort and the plain bubble sort ignore the input's order. The flagged bubble sort cannot stop early here: a small value moves left one place per pass, so it needs about 198 passes.</p>
+<p>The same shape at 200 readings, counted by running it: insertion sort makes 790 comparisons, and selection sort, the plain bubble sort and the flagged bubble sort each make 19,900. The sorted part costs insertion sort about one comparison per value, and each of the three small values then travels past about 200 values. Selection sort and the plain bubble sort ignore the input's order. The flagged bubble sort cannot stop early here: a small value moves left one place per pass, so it needs all 199 passes.</p>
 </section>
 <section data-id="r10.stable-claims">
 <p><b>The idea.</b> Stability depends on the exact comparison and on whether a swap can jump over equal keys.</p>
-<p>The five records were <code>4a 4b 2c 3d 1e</code>. Insertion sort with a strict <code>&gt;</code> and bubble sort with a strict <code>&gt;</code> both gave <code>ecdab</code>: a before b, as they came in. Selection sort gave <code>ecdba</code>: round 0 swapped 4a with the far-away 1e, which dropped a behind b. Insertion sort with <code>&gt;=</code> also gave <code>ecdba</code>, because the held 4b passed its equal 4a. The last statement is the two-key trick: after a sort by tag and then a stable sort by key, the records came out <code>1b 1c 2a 2b 2d</code>, with the tags in order inside each key.</p>
+<p>Take the five records <code>4a 4b 2c 3d 1e</code>. Insertion sort with a strict <code>&gt;</code> and bubble sort with a strict <code>&gt;</code> both give <code>ecdab</code>: a before b, as they came in. Selection sort gives <code>ecdba</code>: round 0 swaps 4a with the far-away 1e, which drops a behind b. Insertion sort with <code>&gt;=</code> also gives <code>ecdba</code>, because the held 4b passes its equal 4a. Sorting by tag first is the two-key trick: a stable sort by key then keeps the tags in order inside each key, as in <code>1b 1c 2a 2b 2d</code>.</p>
 </section>
 <section data-id="r10.bubble-trace">
 <p><b>The idea.</b> Trace the rows pass by pass; the number of moves equals the number of inversions.</p>
@@ -36,7 +36,7 @@
 </section>
 <section data-id="r10.swap-by-value">
 <p><b>The idea.</b> A parameter of type <code>int *</code> wants an address, not a value.</p>
-<p><code>swap_cells(vals[k], vals[low])</code> passes two ints where the function takes two pointers. Both compilers refuse an integer converted to a pointer without a cast. The call must read <code>swap_cells(&amp;vals[k], &amp;vals[low])</code>. The swap function itself is correct, which is why the error is on the call.</p>
+<p><code>swap_cells(vals[step], vals[low])</code> passes two ints where the function takes two pointers. Both compilers refuse an integer converted to a pointer without a cast. The call must read <code>swap_cells(&amp;vals[step], &amp;vals[low])</code>. The swap function itself is correct, which is why the error is on the call.</p>
 </section>
 <section data-id="r10.empty-first">
 <p><b>The idea.</b> Code that reads <code>vals[0]</code> before checking <code>n</code> fails for an empty array.</p>

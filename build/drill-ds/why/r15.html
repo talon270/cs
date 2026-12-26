@@ -4,7 +4,7 @@
 </section>
 <section data-id="r15.greedy-coins">
 <p><b>The idea.</b> Greedy takes the largest coin that fits and never looks back; DP tries every last coin.</p>
-<p>Greedy takes 20, leaving 7, which only seven 1s can make: 8 coins. DP finds 13 + 14 = 27, 2 coins. The proof printed 2 8. A coin set where greedy is right for every amount is the exception that needs a proof, not the rule.</p>
+<p>Greedy takes 20, leaving 7, which only seven 1s can make: 8 coins. DP finds 13 + 14 = 27, 2 coins. A coin set where greedy is right for every amount is the exception that needs a proof, not the rule.</p>
 </section>
 <section data-id="r15.lcs-len">
 <p><b>The idea.</b> A subsequence may skip letters but keeps their order, so look for the longest chain of letters that appears in order in both.</p>
@@ -51,7 +51,7 @@
 <p>Running upward, a bag of 10 kg reads <code>best[5]</code>, which the 5 kg item has just filled, and packs the 5 kg item twice: 16. At 13 kg it packs 5 + 5 + 3 for 20. Downward, each item is considered once per capacity: the 13 kg bag holds 11 kg worth 17 at most, as no two items fit with a better total.</p>
 </section>
 <section data-id="r15.code-ways">
-<p><b>The idea.</b> The last step was 1, 2 or 3, so <code>ways[k] = ways[k − 1] + ways[k − 2] + ways[k − 3]</code>, with each term only when k is large enough.</p>
+<p><b>The idea.</b> The last step was 1, 2 or 3, so <code>count[step] = count[step - 1] + count[step - 2] + count[step - 3]</code>, with each term only when <code>step</code> is large enough.</p>
 <p>ways(0) = 1, ways(1) = 1, ways(2) = 2, ways(3) = 4, and the test checks 0, 5, 10 up to 30 (53,798,080 fits an int). A plain recursion gives the same numbers but makes tens of millions of calls for 30; the bottom-up loop takes 30 steps. Missing the base case for 0 makes every count wrong.</p>
 </section>
 <section data-id="r15.code-fewest-coins">

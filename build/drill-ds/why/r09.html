@@ -12,7 +12,7 @@
 </section>
 <section data-id="r09.negative-edge">
 <p><b>The idea.</b> Dijkstra finalises a vertex and never looks at it again, so a negative edge found later is ignored.</p>
-<p>Vertex 1 is the nearest unfinished vertex at cost 3, so it is finalised at 3. Then vertex 2 (4) is taken. Its edge to 1 costs −2, but 1 is already final, so it is skipped. The program prints 3, while the path 0, 2, 1 costs 4 − 2 = 2. It does not check every path.</p>
+<p>Vertex 1 is the nearest unfinished vertex at cost 3, so it is finalised at 3. Then vertex 2 (4) is taken. Its edge to 1 costs −2, but 1 is already final, so it is skipped. <code>dist[1]</code> stays 3, while the path 0, 2, 1 costs 4 − 2 = 2. It does not check every path.</p>
 </section>
 <section data-id="r09.mixed-claims">
 <p><b>The idea.</b> Read each claim against its own algorithm: Kruskal sorts edges, Prim grows from a vertex, Dijkstra measures paths.</p>
@@ -80,7 +80,7 @@
 </section>
 <section data-id="r09.find-test">
 <p><b>The idea.</b> A group is known by its root. Two vertices of one group can have different bosses.</p>
-<p>Take the chain 0 → 1 → 2. The bosses of 0 and 2 are 1 and 2, which differ, but both climb to the root 2. The edge 0–2 would close a cycle, and only <code>find(p) != find(q)</code> refuses it. <code>p != q</code> is true for every edge, so it refuses nothing.</p>
+<p>Take the chain 0 → 1 → 2. The bosses of 0 and 2 are 1 and 2, which differ, but both climb to the root 2. The edge 0–2 would close a cycle, and only <code>find(p) != find(q)</code> refuses it. <code>p != q</code> is true for every edge, so it refuses nothing. <code>boss[p] != q</code> asks only whether q is the direct boss of p.</p>
 </section>
 <section data-id="r09.fix-tie-root">
 <p><b>The idea.</b> Merging means that one <b>root</b> gets a new boss. The whole group hangs from its root, so the whole group moves.</p>

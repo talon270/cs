@@ -67,7 +67,7 @@ int main(void) {
 }
 """, stdout="799")),
     dict(id="r02.after-is-cheap", see="r02.costs", t="mcq",
-         q="You hold a pointer <code>spot</code> to a node in the middle of a singly linked list. Which job then takes a fixed number of steps, however long the list is?",
+         q="You hold a pointer <code>spot</code> to a node in the middle of a singly linked list. Which job then takes a fixed number of steps, however long the list is? No value is copied from one node to another.",
          opts=["Insert a new node right after the node spot points to",
                "Insert a new node right before the node spot points to",
                "Delete the node spot points to",
